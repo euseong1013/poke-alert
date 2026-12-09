@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POKÉ ALERT</title>
+<style>
+:root{--bg:#eef1f6;--panel:#fff;--ink:#222;--sub:#5d6675;--line:#dde2ea;--red:#e3350d;--yellow:#ffcb05;--link:#b5290a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1d2128;--ink:#eef0f4;--sub:#a3acba;--line:#2e343e;--link:#ff8a6b;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;--lamp:#b8bec9}
+body[data-state=ok]{--lamp:#2fb344}
+body[data-state=error]{--lamp:#e3350d}
+main{max-width:960px;margin:0 auto;padding:24px 16px 56px}
+header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
+.ball{width:46px;height:46px;border-radius:50%;border:3px solid #222;position:relative;background:linear-gradient(#e3350d 0 45%,#222 45% 55%,#fff 55%);flex:none}
+.ball i{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #222;background:var(--lamp)}
+h1{font-size:26px;margin:0;letter-spacing:.02em}
+header p{margin:0;color:var(--sub);font-size:14px}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.status div{padding:16px 18px;border-left:1px solid var(--line)}
+.status div:first-child{border-left:0}
+.status dt{font-size:13px;color:var(--sub)}
+.status dd{margin:2px 0 0;font-size:18px;font-weight:700}
+.status small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
+.cols{display:grid;gap:16px;margin:16px 0}
+@media (min-width:760px){.cols{grid-template-columns:1fr 1fr}.status div{border-left:1px solid var(--line)}}
+@media (max-width:759px){.status div{border-left:0;border-top:1px solid var(--line)}.status div:first-child{border-top:0}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+h2{font-size:17px;margin:0 0 10px;padding-left:10px;border-left:4px solid var(--red)}
+h2.y{border-color:var(--yellow)}
+ul{list-style:none;margin:0;padding:0}
+li{padding:10px 0;border-top:1px solid var(--line)}
+li:first-child{border-top:0}
+li a{color:var(--link);font-weight:600;text-decoration:none;word-break:keep-all}
+li a:hover,li a:focus-visible{text-decoration:underline}
+li time{display:block;font-size:13px;color:var(--sub)}
+.empty{color:var(--sub);font-size:15px;margin:4px 0}
+#err{display:none;background:#fff3cd;color:#5c4400;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:15px}
+footer{margin-top:24px;font-size:13px;color:var(--sub)}
+</style>
+</head>
+<body data-state="idle">
+<main>
+<header>
+  <div class="ball" aria-hidden="true"><i></i></div>
+  <div><h1>POKÉ ALERT</h1><p>포켓몬코리아 공식 소식을 대신 확인해 카카오톡으로 알려드려요</p></div>
+</header>
+
+<div id="err" role="alert">확인 기록 파일(data.json)을 불러오지 못했어요. 파일 더블클릭이 아니라 GitHub Pages 주소로 열어 주세요.</div>
+
+<dl class="status">
+  <div><dt>모니터링 상태</dt><dd id="mon">불러오는 중</dd></div>
+  <div><dt>카카오톡 연결</dt><dd id="kko">불러오는 중</dd></div>
+  <div><dt>마지막 확인</dt><dd id="last">불러오는 중</dd></div>
+</dl>
+
+<div class="cols">
+  <section><h2>최근 신상품</h2><ul id="products"></ul></section>
+  <section><h2 class="y">최근 추첨 이벤트</h2><ul id="raffles"></ul></section>
+</div>
+
+<section><h2>예정된 출시·응모 일정</h2><ul id="schedule"></ul></section>
+
+<footer>이 화면은 공지 제목, 링크, 날짜만 보여줍니다. 자세한 내용과 응모는 공식 사이트에서 확인하세요.</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = iso => {
+  const d = new Date(iso);
+  return isNaN(d) ? "기록 없음" : d.toLocaleString("ko-KR", {timeZone:"Asia/Seoul", month:"long", day:"numeric", hour:"2-digit", minute:"2-digit"});
+};
+const safeUrl = u => (typeof u === "string" && u.startsWith("https://")) ? u : null;
+
+function fillList(id, items, emptyText) {
+  const ul = $(id);
+  ul.textContent = "";
+  if (!Array.isArray(items) || items.length === 0) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = emptyText;
+    ul.appendChild(li);
+    return;
+  }
+  for (const it of items) {
+    const li = document.createElement("li");
+    const url = safeUrl(it.url);
+    const title = document.createElement(url ? "a" : "span");
+    title.textContent = it.title || "제목 없음";
+    if (url) { title.href = url; title.target = "_blank"; title.rel = "noopener"; }
+    li.appendChild(title);
+    if (it.date) { const t = document.createElement("time"); t.textContent = it.date; li.appendChild(t); }
+    ul.appendChild(li);
+  }
+}
+
+function render(d) {
+  const mon = d.monitor || {}, kko = d.kakao || {};
+  document.body.dataset.state = mon.state === "ok" ? "ok" : mon.state === "error" ? "error" : "idle";
+  $("mon").textContent = mon.state === "ok" ? "정상 확인 중" : mon.state === "error" ? "오류가 있어요" : "아직 시작 전";
+  if (mon.state === "error" && mon.message) { const s = document.createElement("small"); s.textContent = mon.message; $("mon").appendChild(s); }
+  $("kko").textContent = kko.state === "connected" ? "연결됨" : kko.state === "error" ? "연결 오류" : "연결 안 됨";
+  $("last").textContent = d.updatedAt ? fmt(d.updatedAt) : "기록 없음";
+  fillList("products", d.products, "아직 감지된 신상품이 없어요.");
+  fillList("raffles", d.raffles, "아직 감지된 추첨 이벤트가 없어요.");
+  const sch = Array.isArray(d.schedule) ? [...d.schedule].sort((a, b) => String(a.date).localeCompare(String(b.date))) : [];
+  fillList("schedule", sch, "예정된 일정이 아직 없어요.");
+}
+
+fetch("data.json?t=" + Date.now(), {cache:"no-store"})
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(render)
+  .catch(() => {
+    $("err").style.display = "block";
+    ["mon","kko","last"].forEach(id => $(id).textContent = "확인 불가");
+  });
+</script>
+</body>
+</html>
