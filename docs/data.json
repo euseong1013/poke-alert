@@ -1,0 +1,8 @@
+{
+  "updatedAt": null,
+  "monitor": { "state": "idle" },
+  "kakao": { "state": "not_connected" },
+  "products": [],
+  "raffles": [],
+  "schedule": []
+}
