@@ -1,0 +1,38 @@
+name: monitor
+
+on:
+  schedule:
+    # 시간은 UTC 기준입니다. 한국 시간 = UTC + 9시간
+    - cron: '45 22 * * 0-4'  # 평일 07:45 (한국)
+    - cron: '0 8 * * 1-5'    # 평일 17:00
+    - cron: '0 13 * * 1-5'   # 평일 22:00
+    - cron: '0 23 * * 5,6'   # 주말 08:00
+    - cron: '0 7 * * 0,6'    # 주말 16:00
+    - cron: '0 14 * * 0,6'   # 주말 23:00
+  workflow_dispatch:         # 수동 실행 버튼
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 공식 홈페이지 확인
+        run: node monitor.mjs
+      - name: 결과 저장
+        if: always()
+        run: |
+          git config user.name "poke-alert-bot"
+          git config user.email "poke-alert-bot@users.noreply.github.com"
+          git add docs/data.json data/state.json
+          git diff --cached --quiet || (git commit -m "확인 결과 업데이트" && git push)
