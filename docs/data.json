@@ -1,8 +1,39 @@
 {
-  "updatedAt": null,
-  "monitor": { "state": "idle" },
-  "kakao": { "state": "not_connected" },
-  "products": [],
-  "raffles": [],
+  "updatedAt": "2026-12-10T08:40:04.127Z",
+  "monitor": {
+    "state": "ok"
+  },
+  "kakao": {
+    "state": "not_connected"
+  },
+  "products": [
+    {
+      "title": "포켓몬 카드 게임 MEGA 확장팩 「파동시커」12월 대발매!",
+      "url": "https://pokemoncard.co.kr/card/1004",
+      "date": "2026년 12월 04일"
+    },
+    {
+      "title": "포켓몬 카드 게임 MEGA 스페셜 덱 세트 MEGA 「메가장크로다일・메가망나뇽・메가팬텀」발매!",
+      "url": "https://pokemoncard.co.kr/card/1003",
+      "date": "2026년 12월 04일"
+    },
+    {
+      "title": "포켓몬 카드 게임 MEGA「30th CELEBRATION 카드 세트」발매!",
+      "url": "https://pokemonstore.co.kr/pages/pokemoncardgame30th/product/cardset/index.html",
+      "date": "2026년 11월 27일"
+    },
+    {
+      "title": "「답할 거다몽! Pokémon Pokopia」카카오 이모티콘 출시!!",
+      "url": "https://nnz.kr/fwkE0IhmrA",
+      "date": "2026년 11월 26일"
+    }
+  ],
+  "raffles": [
+    {
+      "title": "포켓몬 카드 게임 MEGA「30th CELEBRATION 프리미엄 덱 세트 에브이·블래키」 추첨 응모 일정 안내",
+      "url": "https://pokemonkorea.co.kr/news/2/21588",
+      "date": "2026년 11월 27일"
+    }
+  ],
   "schedule": []
 }
