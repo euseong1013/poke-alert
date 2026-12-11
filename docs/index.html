@@ -1,81 +1,423 @@
+
 <!DOCTYPE html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>POKÉ ALERT</title>
+
+<link rel="canonical" href="https://euseong1013.github.io/poke-alert/">
+<meta property="og:url" content="https://euseong1013.github.io/poke-alert/">
+<meta property="og:title" content="POKÉ ALERT">
+<meta property="og:description" content="포켓몬 카드 신상품 출시와 추첨·응모 소식을 알려드려요.">
+<meta property="og:type" content="website">
+
 <style>
-:root{--bg:#eef1f6;--panel:#fff;--ink:#222;--sub:#5d6675;--line:#dde2ea;--red:#e3350d;--yellow:#ffcb05;--link:#b5290a;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1d2128;--ink:#eef0f4;--sub:#a3acba;--line:#2e343e;--link:#ff8a6b;color-scheme:dark}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;--lamp:#b8bec9}
-body[data-state=ok]{--lamp:#2fb344}
-body[data-state=error]{--lamp:#e3350d}
-main{max-width:960px;margin:0 auto;padding:24px 16px 56px}
-header{display:flex;align-items:center;gap:14px;margin-bottom:24px}
-.ball{width:46px;height:46px;border-radius:50%;border:3px solid #222;position:relative;background:linear-gradient(#e3350d 0 45%,#222 45% 55%,#fff 55%);flex:none}
-.ball i{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;border:3px solid #222;background:var(--lamp)}
-h1{font-size:26px;margin:0;letter-spacing:.02em}
-header p{margin:0;color:var(--sub);font-size:14px}
-.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.status div{padding:16px 18px;border-left:1px solid var(--line)}
-.status div:first-child{border-left:0}
-.status dt{font-size:13px;color:var(--sub)}
-.status dd{margin:2px 0 0;font-size:18px;font-weight:700}
-.status small{display:block;font-weight:400;font-size:13px;color:var(--sub)}
-.cols{display:grid;gap:16px;margin:16px 0}
-@media (min-width:760px){.cols{grid-template-columns:1fr 1fr}.status div{border-left:1px solid var(--line)}}
-@media (max-width:759px){.status div{border-left:0;border-top:1px solid var(--line)}.status div:first-child{border-top:0}}
-section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
-h2{font-size:17px;margin:0 0 10px;padding-left:10px;border-left:4px solid var(--red)}
-h2.y{border-color:var(--yellow)}
-ul{list-style:none;margin:0;padding:0}
-li{padding:10px 0;border-top:1px solid var(--line)}
-li:first-child{border-top:0}
-li a{color:var(--link);font-weight:600;text-decoration:none;word-break:keep-all}
-li a:hover,li a:focus-visible{text-decoration:underline}
-li time{display:block;font-size:13px;color:var(--sub)}
-.empty{color:var(--sub);font-size:15px;margin:4px 0}
-#err{display:none;background:#fff3cd;color:#5c4400;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:15px}
-footer{margin-top:24px;font-size:13px;color:var(--sub)}
+:root {
+  --red:#e51b2b;
+  --red-dark:#b90d20;
+  --yellow:#ffca28;
+  --ink:#20212a;
+  --sub:#737987;
+  --line:#ececf1;
+  --green:#20a866;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  min-height:100vh;
+  font-family:"Pretendard","Malgun Gothic",sans-serif;
+  color:var(--ink);
+  background:linear-gradient(135deg,#f01d30,#c80d24);
+}
+
+.page {
+  max-width:1450px;
+  margin:auto;
+  padding:34px 30px;
+}
+
+header {
+  display:flex;
+  align-items:center;
+  gap:18px;
+  color:white;
+  margin-bottom:30px;
+}
+
+.logo {
+  width:76px;
+  height:76px;
+  object-fit:cover;
+  border-radius:21px;
+  border:2px solid rgba(255,255,255,.8);
+  box-shadow:0 7px 20px #70000040;
+  flex-shrink:0;
+}
+
+.brand-name {
+  font-size:40px;
+  font-weight:900;
+  letter-spacing:-1.5px;
+}
+
+.brand-name span { color:#ffdf59; }
+
+.brand-description {
+  margin-top:5px;
+  color:#ffe6e8;
+  font-size:15px;
+}
+
+.status-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:16px;
+  margin-bottom:22px;
+}
+
+.status-card {
+  display:flex;
+  align-items:center;
+  gap:16px;
+  min-width:0;
+  padding:22px;
+  background:white;
+  border-radius:19px;
+  border-left:6px solid var(--red);
+  box-shadow:0 8px 22px #78001425;
+}
+
+.status-card.green { border-left-color:var(--green); }
+.status-card.yellow { border-left-color:var(--yellow); }
+
+.status-icon {
+  width:50px;
+  height:50px;
+  display:grid;
+  place-items:center;
+  border-radius:15px;
+  background:#fff0f1;
+  color:var(--red);
+  font-size:25px;
+  font-weight:900;
+  flex-shrink:0;
+}
+
+.green .status-icon {
+  background:#e8f8ef;
+  color:var(--green);
+}
+
+.yellow .status-icon {
+  background:#fff6dc;
+  color:#c38a00;
+}
+
+.status-label {
+  color:var(--sub);
+  font-size:14px;
+}
+
+.status-value {
+  margin-top:5px;
+  font-size:20px;
+  font-weight:850;
+  overflow-wrap:anywhere;
+}
+
+.content-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:18px;
+  margin-bottom:20px;
+}
+
+.panel {
+  min-width:0;
+  overflow:hidden;
+  background:white;
+  border-radius:20px;
+  box-shadow:0 9px 25px #78001425;
+}
+
+.panel-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:19px 22px;
+  color:white;
+  background:var(--red);
+}
+
+.panel-heading.yellow {
+  background:var(--yellow);
+  color:#29230d;
+}
+
+.panel-heading h2 {
+  margin:0;
+  font-size:21px;
+  font-weight:900;
+}
+
+.panel-heading span {
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:1px;
+}
+
+.panel-content { padding:8px 22px 16px; }
+
+.notice-list,
+.schedule-list {
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+
+.notice-item {
+  padding:16px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.notice-item:last-child { border-bottom:0; }
+
+.notice-link,
+.notice-title {
+  display:block;
+  color:#d52b31;
+  font-size:16px;
+  line-height:1.55;
+  font-weight:800;
+  overflow-wrap:anywhere;
+}
+
+.notice-link { text-decoration:none; }
+.notice-link:hover { text-decoration:underline; }
+
+.notice-date {
+  margin-top:5px;
+  color:var(--sub);
+  font-size:13px;
+}
+
+.category-tag {
+  display:inline-block;
+  margin-top:8px;
+  padding:4px 10px;
+  border-radius:30px;
+  background:#ffe8e9;
+  color:#c51c28;
+  font-size:11px;
+  font-weight:800;
+}
+
+.yellow-tag {
+  background:#fff3cc;
+  color:#946900;
+}
+
+.empty {
+  padding:35px 10px;
+  text-align:center;
+  color:var(--sub);
+  font-size:15px;
+}
+
+.schedule-panel {
+  padding:22px;
+  background:white;
+  border-radius:20px;
+  box-shadow:0 9px 25px #78001425;
+}
+
+.schedule-title {
+  margin:0 0 14px;
+  padding-bottom:15px;
+  border-bottom:1px solid var(--line);
+  font-size:21px;
+  font-weight:900;
+}
+
+.schedule-item {
+  padding:14px 0;
+  border-bottom:1px solid var(--line);
+}
+
+.schedule-item:last-child { border-bottom:0; }
+
+.schedule-date {
+  color:var(--red);
+  font-size:14px;
+  font-weight:900;
+}
+
+.schedule-name {
+  margin-top:5px;
+  font-size:15px;
+  font-weight:750;
+  overflow-wrap:anywhere;
+}
+
+.schedule-link {
+  display:block;
+  color:inherit;
+  text-decoration:none;
+}
+
+.schedule-link:hover .schedule-name {
+  color:var(--red);
+  text-decoration:underline;
+}
+
+#error {
+  display:none;
+  margin-bottom:18px;
+  padding:14px 17px;
+  border-radius:12px;
+  background:#fff3cd;
+  color:#694d00;
+}
+
+footer {
+  display:flex;
+  justify-content:space-between;
+  gap:15px;
+  margin-top:22px;
+  padding:18px 20px;
+  border-radius:15px;
+  background:#8d0b1b;
+  color:#ffe8eb;
+  font-size:13px;
+}
+
+footer strong { color:white; }
+
+@media(max-width:850px) {
+  .page { padding:22px 18px; }
+  .status-grid { grid-template-columns:1fr; }
+  .content-grid { grid-template-columns:1fr; }
+  .brand-name { font-size:32px; }
+}
+
+@media(max-width:480px) {
+  .page { padding:17px 12px; }
+  .logo { width:58px; height:58px; border-radius:16px; }
+  .brand-name { font-size:26px; }
+  .brand-description { font-size:12px; }
+  .status-card { padding:16px; }
+  .status-value { font-size:17px; }
+  .panel-heading h2,
+  .schedule-title { font-size:18px; }
+  footer { flex-direction:column; }
+}
 </style>
 </head>
-<body data-state="idle">
-<main>
+
+<body>
+<div class="page">
+
 <header>
-  <div class="ball" aria-hidden="true"><i></i></div>
-  <div><h1>POKÉ ALERT</h1><p>포켓몬코리아 공식 소식을 대신 확인해 카카오톡으로 알려드려요</p></div>
+  <img class="logo" src="logo.png" alt="POKÉ ALERT 로고">
+  <div>
+    <div class="brand-name">POKÉ <span>ALERT</span></div>
+    <div class="brand-description">
+      포켓몬코리아 공식 소식을 대신 확인해 카카오톡으로 알려드려요!
+    </div>
+  </div>
 </header>
-
-<div id="err" role="alert">확인 기록 파일(data.json)을 불러오지 못했어요. 파일 더블클릭이 아니라 GitHub Pages 주소로 열어 주세요.</div>
-
-<dl class="status">
-  <div><dt>모니터링 상태</dt><dd id="mon">불러오는 중</dd></div>
-  <div><dt>카카오톡 연결</dt><dd id="kko">불러오는 중</dd></div>
-  <div><dt>마지막 확인</dt><dd id="last">불러오는 중</dd></div>
-</dl>
-
-<div class="cols">
-  <section><h2>최근 신상품</h2><ul id="products"></ul></section>
-  <section><h2 class="y">최근 추첨 이벤트</h2><ul id="raffles"></ul></section>
+<div id="error">
+  확인 기록 파일(data.json)을 불러오지 못했어요.
+  GitHub Pages 주소로 다시 접속해 주세요.
 </div>
 
-<section><h2>예정된 출시·응모 일정</h2><ul id="schedule"></ul></section>
+<section class="status-grid">
+  <div class="status-card green">
+    <div class="status-icon">✓</div>
+    <div>
+      <div class="status-label">모니터링 상태</div>
+      <div class="status-value" id="mon">불러오는 중</div>
+    </div>
+  </div>
 
-<footer>이 화면은 공지 제목, 링크, 날짜만 보여줍니다. 자세한 내용과 응모는 공식 사이트에서 확인하세요.</footer>
-</main>
+  <div class="status-card yellow">
+    <div class="status-icon">●</div>
+    <div>
+      <div class="status-label">카카오톡 연결</div>
+      <div class="status-value" id="kko">불러오는 중</div>
+    </div>
+  </div>
+
+  <div class="status-card">
+    <div class="status-icon">◷</div>
+    <div>
+      <div class="status-label">마지막 확인</div>
+      <div class="status-value" id="last">불러오는 중</div>
+    </div>
+  </div>
+</section>
+
+<div class="content-grid">
+
+  <section class="panel">
+    <div class="panel-heading">
+      <h2>최근 신상품</h2>
+      <span>PRODUCT</span>
+    </div>
+    <div class="panel-content">
+      <ul class="notice-list" id="products"></ul>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-heading yellow">
+      <h2>최근 추첨 이벤트</h2>
+      <span>EVENT</span>
+    </div>
+    <div class="panel-content">
+      <ul class="notice-list" id="raffles"></ul>
+    </div>
+  </section>
+
+</div>
+
+<section class="schedule-panel">
+  <h2 class="schedule-title">▦ 예정된 출시 · 응모 일정</h2>
+  <ul class="schedule-list" id="schedule"></ul>
+</section>
+
+<footer>
+  <span>공지 제목, 링크, 날짜를 제공합니다. 자세한 내용과 응모는 공식 사이트에서 확인하세요.</span>
+  <strong>POKÉ ALERT · v2.0</strong>
+</footer>
+
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
+
 const fmt = iso => {
   const d = new Date(iso);
-  return isNaN(d) ? "기록 없음" : d.toLocaleString("ko-KR", {timeZone:"Asia/Seoul", month:"long", day:"numeric", hour:"2-digit", minute:"2-digit"});
+  return isNaN(d) ? "기록 없음" :
+    d.toLocaleString("ko-KR", {
+      timeZone:"Asia/Seoul",
+      month:"long",
+      day:"numeric",
+      hour:"2-digit",
+      minute:"2-digit"
+    });
 };
-const safeUrl = u => (typeof u === "string" && u.startsWith("https://")) ? u : null;
 
-function fillList(id, items, emptyText) {
+const safeUrl = u =>
+  typeof u === "string" && /^https:\/\//i.test(u) ? u : null;
+
+function fillList(id, items, emptyText, category) {
   const ul = $(id);
   ul.textContent = "";
+
   if (!Array.isArray(items) || items.length === 0) {
     const li = document.createElement("li");
     li.className = "empty";
@@ -83,38 +425,132 @@ function fillList(id, items, emptyText) {
     ul.appendChild(li);
     return;
   }
+
   for (const it of items) {
     const li = document.createElement("li");
+    li.className = "notice-item";
+
     const url = safeUrl(it.url);
     const title = document.createElement(url ? "a" : "span");
+
+    title.className = url ? "notice-link" : "notice-title";
     title.textContent = it.title || "제목 없음";
-    if (url) { title.href = url; title.target = "_blank"; title.rel = "noopener"; }
+
+    if (url) {
+      title.href = url;
+      title.target = "_blank";
+      title.rel = "noopener noreferrer";
+    }
+
     li.appendChild(title);
-    if (it.date) { const t = document.createElement("time"); t.textContent = it.date; li.appendChild(t); }
+
+    if (it.date) {
+      const date = document.createElement("div");
+      date.className = "notice-date";
+      date.textContent = it.date;
+      li.appendChild(date);
+    }
+
+    const tag = document.createElement("span");
+    tag.className = category === "raffle"
+      ? "category-tag yellow-tag"
+      : "category-tag";
+    tag.textContent = category === "raffle" ? "추첨 이벤트" : "신상품";
+
+    li.appendChild(tag);
     ul.appendChild(li);
   }
 }
 
 function render(d) {
-  const mon = d.monitor || {}, kko = d.kakao || {};
-  document.body.dataset.state = mon.state === "ok" ? "ok" : mon.state === "error" ? "error" : "idle";
-  $("mon").textContent = mon.state === "ok" ? "정상 확인 중" : mon.state === "error" ? "오류가 있어요" : "아직 시작 전";
-  if (mon.state === "error" && mon.message) { const s = document.createElement("small"); s.textContent = mon.message; $("mon").appendChild(s); }
-  $("kko").textContent = kko.state === "connected" ? "연결됨" : kko.state === "error" ? "연결 오류" : "연결 안 됨";
-  $("last").textContent = d.updatedAt ? fmt(d.updatedAt) : "기록 없음";
-  fillList("products", d.products, "아직 감지된 신상품이 없어요.");
-  fillList("raffles", d.raffles, "아직 감지된 추첨 이벤트가 없어요.");
-  const sch = Array.isArray(d.schedule) ? [...d.schedule].sort((a, b) => String(a.date).localeCompare(String(b.date))) : [];
-  fillList("schedule", sch, "예정된 일정이 아직 없어요.");
+  const mon = d.monitor || {};
+  const kko = d.kakao || {};
+
+  $("mon").textContent =
+    mon.state === "ok" ? "정상 확인 중" :
+    mon.state === "error" ? "오류가 있어요" :
+    "아직 시작 전";
+
+  $("kko").textContent =
+    kko.state === "connected" ? "연결됨" :
+    kko.state === "error" ? "연결 오류" :
+    "연결 안 됨";
+
+  $("last").textContent =
+    d.updatedAt ? fmt(d.updatedAt) : "기록 없음";
+
+  fillList(
+    "products",
+    d.products,
+    "아직 감지된 신상품이 없어요.",
+    "product"
+  );
+
+  fillList(
+    "raffles",
+    d.raffles,
+    "아직 감지된 추첨 이벤트가 없어요.",
+    "raffle"
+  );
+
+  const schedule = Array.isArray(d.schedule)
+    ? [...d.schedule].sort((a,b) =>
+        String(a.date).localeCompare(String(b.date))
+      )
+    : [];
+
+  const ul = $("schedule");
+  ul.textContent = "";
+
+  if (schedule.length === 0) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "예정된 일정이 아직 없어요.";
+    ul.appendChild(li);
+    return;
+  }
+
+  for (const item of schedule) {
+    const li = document.createElement("li");
+    li.className = "schedule-item";
+
+    const url = safeUrl(item.url);
+    const content = document.createElement(url ? "a" : "div");
+    content.className = url ? "schedule-link" : "";
+
+    if (url) {
+      content.href = url;
+      content.target = "_blank";
+      content.rel = "noopener noreferrer";
+    }
+
+    const date = document.createElement("div");
+    date.className = "schedule-date";
+    date.textContent = item.date || "날짜 미정";
+
+    const name = document.createElement("div");
+    name.className = "schedule-name";
+    name.textContent = item.title || "일정 제목 없음";
+
+    content.append(date, name);
+    li.appendChild(content);
+    ul.appendChild(li);
+  }
 }
 
 fetch("data.json?t=" + Date.now(), {cache:"no-store"})
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(r => {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  })
   .then(render)
   .catch(() => {
-    $("err").style.display = "block";
-    ["mon","kko","last"].forEach(id => $(id).textContent = "확인 불가");
+    $("error").style.display = "block";
+    ["mon","kko","last"].forEach(id => {
+      $(id).textContent = "확인 불가";
+    });
   });
 </script>
+
 </body>
 </html>
