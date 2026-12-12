@@ -22,7 +22,23 @@ const text = h => h
   .replace(/\s+/g, ' ').trim();
 
 async function get(url) {
-  if (process.env.MONITOR_FIXTURE) return url === BASE ? fs.readFileSync(process.env.MONITOR_FIXTURE, 'utf8') : '';
+
+if (process.env.MONITOR_FIXTURE) {
+  const fixture = process.env.MONITOR_FIXTURE;
+
+  if (fs.existsSync(fixture) && fs.statSync(fixture).isDirectory()) {
+    const file = path.join(fixture, 'list.html');
+    if (!fs.existsSync(file)) throw new Error('fixture/list.html이 없습니다.');
+    return url === BASE ? fs.readFileSync(file, 'utf8') : '';
+  }
+
+  if (!fs.existsSync(fixture) || !fs.statSync(fixture).isFile()) {
+    throw new Error('MONITOR_FIXTURE가 올바른 파일 또는 폴더가 아닙니다.');
+  }
+
+  return url === BASE ? fs.readFileSync(fixture, 'utf8') : '';
+}
+
   let err;
   for (let i = 0; i < 3; i++) {
     try {
