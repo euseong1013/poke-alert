@@ -6,8 +6,8 @@ import path from 'node:path';
 
 const BASE = 'https://pokemonkorea.co.kr/';
 const UA = 'POKE-ALERT/0.1 (personal non-commercial notifier; github.com/euseong1013/poke-alert)';
-const DATA = 'docs/data.json';
-const STATE = 'data/state.json';
+const DATA = process.env.MONITOR_DATA || 'docs/data.json';
+const STATE = process.env.MONITOR_STATE || 'data/state.json';
 const CATS = ['카드 게임', '애니 & 영화', '애니메이션', '게임', '상품', '이벤트', '뉴스'];
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
