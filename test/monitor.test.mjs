@@ -8,7 +8,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MONITOR = path.join(ROOT, 'monitor.mjs');
 const REAL_FILES = ['data/state.json', 'docs/data.json'].map(f => path.join(ROOT, f));
@@ -41,9 +40,27 @@ function setFixture(sb, { items, extra = '', details, robots }) {
 
 function run(sb, { useDefaultPaths = false } = {}) {
   const env = { ...process.env, MONITOR_FIXTURE: sb.fx };
-  delete env.MONITOR_DATA; delete env.MONITOR_STATE;
-  if (!useDefaultPaths) { env.MONITOR_DATA = sb.data; env.MONITOR_STATE = sb.state; }
-  const r = spawnSync(process.execPath, [MONITOR], { cwd: sb.dir, env, encoding: 'utf8', timeout: 60000 });
+  delete env.MONITOR_DATA;
+  delete env.MONITOR_STATE;
+
+  if (!useDefaultPaths) {
+    env.MONITOR_DATA = sb.data;
+    env.MONITOR_STATE = sb.state;
+  }
+
+  const r = spawnSync(process.execPath, [MONITOR], {
+    cwd: sb.dir,
+    env,
+    encoding: 'utf8',
+    timeout: 60000
+  });
+
+  if (r.status !== 0) {
+    console.error('MONITOR EXIT:', r.status);
+    console.error('MONITOR STDOUT:', r.stdout);
+    console.error('MONITOR STDERR:', r.stderr);
+  }
+
   return { code: r.status, out: r.stdout + r.stderr };
 }
 const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
