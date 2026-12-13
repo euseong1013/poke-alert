@@ -29,6 +29,16 @@ jobs:
         with:
           node-version: '24'
 
+      - name: GitHub App 인증
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.POKE_ALERT_APP_ID }}
+          private-key: ${{ secrets.POKE_ALERT_APP_PRIVATE_KEY }}
+          owner: euseong1013
+          repositories: poke-alert
+          permission-secrets: write
+
       - name: 공식 홈페이지 확인
         run: node monitor.mjs
 
@@ -38,6 +48,7 @@ jobs:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
           KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
           KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
 
       - name: 결과 저장
         if: always()
