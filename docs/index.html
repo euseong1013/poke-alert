@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e51b2b">
 <title>POKÉ ALERT</title>
-
 <link rel="canonical" href="https://euseong1013.github.io/poke-alert/">
 <meta property="og:url" content="https://euseong1013.github.io/poke-alert/">
 <meta property="og:title" content="POKÉ ALERT">
@@ -14,96 +14,135 @@
 
 <style>
 :root {
+  color-scheme:light;
   --red:#e51b2b;
   --red-dark:#b90d20;
   --yellow:#ffca28;
   --ink:#20212a;
   --sub:#737987;
   --line:#ececf1;
-  --green:#20a866;
+  --green:#168653;
+  --panel:#fff;
+  --page:#f7f7fa;
+  --error:#b42318;
+}
+
+@media(prefers-color-scheme:dark) {
+  :root {
+    color-scheme:dark;
+    --ink:#f2f3f6;
+    --sub:#b0b6c2;
+    --line:#383d48;
+    --panel:#20242c;
+    --page:#14171d;
+    --red:#ff6571;
+    --red-dark:#ff8790;
+    --green:#65d99b;
+    --error:#ff887e;
+  }
 }
 
 * { box-sizing:border-box; }
 
+html {
+  min-width:320px;
+  overflow-x:hidden;
+}
+
 body {
   margin:0;
   min-height:100vh;
-  font-family:"Pretendard","Malgun Gothic",sans-serif;
+  background:var(--page);
   color:var(--ink);
-  background:linear-gradient(135deg,#f01d30,#c80d24);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  line-height:1.6;
+  overflow-wrap:anywhere;
 }
 
 .page {
-  max-width:1450px;
+  width:min(100% - 32px,1450px);
   margin:auto;
-  padding:34px 30px;
+  padding:30px 0;
 }
 
 header {
   display:flex;
   align-items:center;
   gap:18px;
-  color:white;
-  margin-bottom:30px;
+  margin-bottom:24px;
+  min-width:0;
 }
 
 .logo {
-  width:76px;
-  height:76px;
+  width:68px;
+  height:68px;
   object-fit:cover;
-  border-radius:21px;
-  border:2px solid rgba(255,255,255,.8);
-  box-shadow:0 7px 20px #70000040;
+  border-radius:18px;
+  border:2px solid var(--line);
+  box-shadow:0 5px 16px #00000012;
   flex-shrink:0;
 }
 
 .brand-name {
-  font-size:40px;
+  font-size:36px;
   font-weight:900;
-  letter-spacing:-1.5px;
+  letter-spacing:-1.2px;
+  line-height:1.2;
 }
 
-.brand-name span { color:#ffdf59; }
+.brand-name span { color:var(--red); }
 
 .brand-description {
   margin-top:5px;
-  color:#ffe6e8;
-  font-size:15px;
+  color:var(--sub);
+  font-size:14px;
+}
+
+#fetch-error {
+  display:none;
+  margin:0 0 16px;
+  padding:13px 16px;
+  border-radius:12px;
+  background:#fff3cd;
+  color:#694d00;
+  border:1px solid #f0d98a;
+  font-size:14px;
 }
 
 .status-grid {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:16px;
-  margin-bottom:22px;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:14px;
+  margin-bottom:16px;
 }
 
 .status-card {
   display:flex;
-  align-items:center;
-  gap:16px;
+  align-items:flex-start;
+  gap:13px;
   min-width:0;
-  padding:22px;
-  background:white;
-  border-radius:19px;
-  border-left:6px solid var(--red);
-  box-shadow:0 8px 22px #78001425;
+  padding:18px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-left:5px solid var(--red);
+  border-radius:16px;
+  box-shadow:0 5px 18px #00000008;
 }
 
 .status-card.green { border-left-color:var(--green); }
 .status-card.yellow { border-left-color:var(--yellow); }
 
 .status-icon {
-  width:50px;
-  height:50px;
+  width:42px;
+  height:42px;
   display:grid;
   place-items:center;
-  border-radius:15px;
+  flex-shrink:0;
+  border-radius:13px;
   background:#fff0f1;
   color:var(--red);
-  font-size:25px;
+  font-size:22px;
   font-weight:900;
-  flex-shrink:0;
 }
 
 .green .status-icon {
@@ -113,43 +152,62 @@ header {
 
 .yellow .status-icon {
   background:#fff6dc;
-  color:#c38a00;
+  color:#a97900;
 }
+
+.status-copy { min-width:0; }
 
 .status-label {
   color:var(--sub);
-  font-size:14px;
+  font-size:13px;
+  line-height:1.4;
 }
 
 .status-value {
   margin-top:5px;
-  font-size:20px;
+  font-size:17px;
   font-weight:850;
+  line-height:1.45;
+  overflow-wrap:anywhere;
+}
+
+.status-value.ok { color:var(--green); }
+.status-value.error { color:var(--error); }
+
+.status-detail {
+  display:block;
+  margin-top:5px;
+  color:var(--sub);
+  font-size:12px;
+  font-weight:500;
+  line-height:1.5;
   overflow-wrap:anywhere;
 }
 
 .content-grid {
   display:grid;
-  grid-template-columns:1fr 1fr;
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:18px;
-  margin-bottom:20px;
+  margin-bottom:18px;
 }
 
 .panel {
   min-width:0;
   overflow:hidden;
-  background:white;
-  border-radius:20px;
-  box-shadow:0 9px 25px #78001425;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:0 7px 22px #00000008;
 }
 
 .panel-heading {
   display:flex;
   align-items:center;
   justify-content:space-between;
-  padding:19px 22px;
-  color:white;
+  gap:12px;
+  padding:17px 20px;
   background:var(--red);
+  color:white;
 }
 
 .panel-heading.yellow {
@@ -159,44 +217,47 @@ header {
 
 .panel-heading h2 {
   margin:0;
-  font-size:21px;
+  font-size:19px;
   font-weight:900;
 }
 
 .panel-heading span {
-  font-size:12px;
-  font-weight:800;
+  flex-shrink:0;
+  font-size:11px;
+  font-weight:850;
   letter-spacing:1px;
 }
 
-.panel-content { padding:8px 22px 16px; }
+.panel-content { padding:5px 20px 12px; }
 
-.notice-list,
-.schedule-list {
+.notice-list,.schedule-list {
   list-style:none;
   padding:0;
   margin:0;
 }
 
 .notice-item {
-  padding:16px 0;
+  min-width:0;
+  padding:15px 0;
   border-bottom:1px solid var(--line);
 }
 
 .notice-item:last-child { border-bottom:0; }
 
-.notice-link,
-.notice-title {
+.notice-link,.notice-title {
   display:block;
-  color:#d52b31;
-  font-size:16px;
-  line-height:1.55;
+  color:var(--red-dark);
+  font-size:15px;
+  line-height:1.6;
   font-weight:800;
   overflow-wrap:anywhere;
+  text-decoration:none;
 }
 
-.notice-link { text-decoration:none; }
-.notice-link:hover { text-decoration:underline; }
+.notice-link:hover,.notice-link:focus-visible {
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
 
 .notice-date {
   margin-top:5px;
@@ -207,43 +268,45 @@ header {
 .category-tag {
   display:inline-block;
   margin-top:8px;
-  padding:4px 10px;
+  padding:3px 9px;
   border-radius:30px;
   background:#ffe8e9;
-  color:#c51c28;
+  color:#b71925;
   font-size:11px;
-  font-weight:800;
+  font-weight:850;
 }
 
 .yellow-tag {
   background:#fff3cc;
-  color:#946900;
+  color:#805d00;
 }
 
 .empty {
-  padding:35px 10px;
+  padding:28px 10px;
   text-align:center;
   color:var(--sub);
-  font-size:15px;
+  font-size:14px;
 }
 
 .schedule-panel {
-  padding:22px;
-  background:white;
-  border-radius:20px;
-  box-shadow:0 9px 25px #78001425;
+  display:none;
+  padding:20px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  box-shadow:0 7px 22px #00000008;
 }
 
 .schedule-title {
-  margin:0 0 14px;
-  padding-bottom:15px;
+  margin:0 0 10px;
+  padding-bottom:13px;
   border-bottom:1px solid var(--line);
-  font-size:21px;
+  font-size:19px;
   font-weight:900;
 }
 
 .schedule-item {
-  padding:14px 0;
+  padding:13px 0;
   border-bottom:1px solid var(--line);
 }
 
@@ -251,15 +314,14 @@ header {
 
 .schedule-date {
   color:var(--red);
-  font-size:14px;
+  font-size:13px;
   font-weight:900;
 }
 
 .schedule-name {
-  margin-top:5px;
+  margin-top:4px;
   font-size:15px;
   font-weight:750;
-  overflow-wrap:anywhere;
 }
 
 .schedule-link {
@@ -273,46 +335,87 @@ header {
   text-decoration:underline;
 }
 
-#error {
-  display:none;
-  margin-bottom:18px;
-  padding:14px 17px;
-  border-radius:12px;
-  background:#fff3cd;
-  color:#694d00;
-}
-
 footer {
   display:flex;
   justify-content:space-between;
-  gap:15px;
-  margin-top:22px;
-  padding:18px 20px;
-  border-radius:15px;
+  gap:14px;
+  margin-top:20px;
+  padding:16px 18px;
+  border-radius:14px;
   background:#8d0b1b;
   color:#ffe8eb;
-  font-size:13px;
+  font-size:12px;
+  line-height:1.6;
 }
 
-footer strong { color:white; }
+footer strong {
+  color:white;
+  flex-shrink:0;
+}
 
 @media(max-width:850px) {
-  .page { padding:22px 18px; }
-  .status-grid { grid-template-columns:1fr; }
-  .content-grid { grid-template-columns:1fr; }
-  .brand-name { font-size:32px; }
+  .page {
+    width:min(100% - 28px,700px);
+    padding:22px 0;
+  }
+  .status-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .content-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
 }
 
 @media(max-width:480px) {
-  .page { padding:17px 12px; }
-  .logo { width:58px; height:58px; border-radius:16px; }
-  .brand-name { font-size:26px; }
-  .brand-description { font-size:12px; }
-  .status-card { padding:16px; }
-  .status-value { font-size:17px; }
-  .panel-heading h2,
-  .schedule-title { font-size:18px; }
-  footer { flex-direction:column; }
+  .page {
+    width:calc(100% - 24px);
+    padding:17px 0;
+  }
+  header {
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .logo {
+    width:54px;
+    height:54px;
+    border-radius:15px;
+  }
+  .brand-name { font-size:27px; }
+  .brand-description {
+    font-size:12px;
+    line-height:1.45;
+  }
+  .status-grid {
+    grid-template-columns:minmax(0,1fr);
+    gap:9px;
+  }
+  .status-card {
+    padding:13px 14px;
+    gap:11px;
+  }
+  .status-icon {
+    width:38px;
+    height:38px;
+  }
+  .status-value { font-size:16px; }
+  .panel-heading { padding:15px 16px; }
+  .panel-heading h2,.schedule-title { font-size:17px; }
+  .panel-content { padding:4px 15px 10px; }
+  .notice-item { padding:13px 0; }
+  .notice-link,.notice-title { font-size:14px; }
+  .schedule-panel { padding:16px; }
+  footer {
+    flex-direction:column;
+    gap:5px;
+    padding:14px;
+  }
+}
+
+@media(max-width:360px) {
+  .page { width:calc(100% - 20px); }
+  .brand-name { font-size:25px; }
+  .status-card { padding:12px; }
+  .notice-link,.notice-title { font-size:13px; }
 }
 </style>
 </head>
@@ -329,39 +432,52 @@ footer strong { color:white; }
     </div>
   </div>
 </header>
-<div id="error">
+
+<div id="fetch-error" role="alert" hidden>
   확인 기록 파일(data.json)을 불러오지 못했어요.
-  GitHub Pages 주소로 다시 접속해 주세요.
+  잠시 후 다시 접속해 주세요.
 </div>
 
-<section class="status-grid">
+<section class="status-grid" aria-label="서비스 상태">
+
   <div class="status-card green">
-    <div class="status-icon">✓</div>
-    <div>
+    <div class="status-icon" aria-hidden="true">✓</div>
+    <div class="status-copy">
       <div class="status-label">모니터링 상태</div>
-      <div class="status-value" id="mon">불러오는 중</div>
+      <div class="status-value" id="mon" aria-live="polite">불러오는 중</div>
+      <small class="status-detail" id="monMessage" hidden></small>
     </div>
   </div>
 
   <div class="status-card yellow">
-    <div class="status-icon">●</div>
-    <div>
-      <div class="status-label">카카오톡 연결</div>
-      <div class="status-value" id="kko">불러오는 중</div>
+    <div class="status-icon" aria-hidden="true">●</div>
+    <div class="status-copy">
+      <div class="status-label">마지막 카카오 확인 결과</div>
+      <div class="status-value" id="kko" aria-live="polite">불러오는 중</div>
+      <small class="status-detail" id="kkoMessage" hidden></small>
+      <small class="status-detail" id="kkoNotice" hidden></small>
     </div>
   </div>
 
   <div class="status-card">
-    <div class="status-icon">◷</div>
-    <div>
-      <div class="status-label">마지막 확인</div>
+    <div class="status-icon" aria-hidden="true">◷</div>
+    <div class="status-copy">
+      <div class="status-label">마지막 정상 확인</div>
       <div class="status-value" id="last">불러오는 중</div>
     </div>
   </div>
+
+  <div class="status-card">
+    <div class="status-icon" aria-hidden="true">◴</div>
+    <div class="status-copy">
+      <div class="status-label">마지막 카카오 확인 시각</div>
+      <div class="status-value" id="kkoTime">불러오는 중</div>
+    </div>
+  </div>
+
 </section>
 
 <div class="content-grid">
-
   <section class="panel">
     <div class="panel-heading">
       <h2>최근 신상품</h2>
@@ -381,42 +497,108 @@ footer strong { color:white; }
       <ul class="notice-list" id="raffles"></ul>
     </div>
   </section>
-
 </div>
 
-<section class="schedule-panel">
-  <h2 class="schedule-title">▦ 예정된 출시 · 응모 일정</h2>
+<section class="schedule-panel" id="schedulePanel"
+  aria-labelledby="scheduleTitle" hidden>
+  <h2 class="schedule-title" id="scheduleTitle">
+    ▦ 예정된 출시 · 응모 일정
+  </h2>
   <ul class="schedule-list" id="schedule"></ul>
 </section>
 
 <footer>
-  <span>공지 제목, 링크, 날짜를 제공합니다. 자세한 내용과 응모는 공식 사이트에서 확인하세요.</span>
-  <strong>POKÉ ALERT · v2.0</strong>
+  <span>
+    공지 제목, 링크, 날짜를 제공합니다.
+    자세한 내용과 응모는 공식 사이트에서 확인하세요.<br>
+    POKÉ ALERT는 포켓몬코리아와 관련 없는 비공식 개인 프로젝트입니다.
+  </span>
+  <strong>POKÉ ALERT · 비공식 개인 프로젝트</strong>
 </footer>
 
 </div>
 
 <script>
+"use strict";
+
 const $ = id => document.getElementById(id);
 
-const fmt = iso => {
-  const d = new Date(iso);
-  return isNaN(d) ? "기록 없음" :
-    d.toLocaleString("ko-KR", {
-      timeZone:"Asia/Seoul",
-      month:"long",
-      day:"numeric",
-      hour:"2-digit",
-      minute:"2-digit"
-    });
-};
+function setText(id,value) {
+  $(id).textContent = value;
+}
 
-const safeUrl = u =>
-  typeof u === "string" && /^https:\/\//i.test(u) ? u : null;
+function formatTimestamp(value) {
+  if (value === null || value === undefined || value === "") {
+    return "확인 기록 없음";
+  }
 
-function fillList(id, items, emptyText, category) {
+  if (
+    typeof value !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(value)
+  ) {
+    return "확인 불가";
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "확인 불가";
+  }
+
+  return new Intl.DateTimeFormat("ko-KR",{
+    timeZone:"Asia/Seoul",
+    year:"numeric",
+    month:"2-digit",
+    day:"2-digit",
+    hour:"2-digit",
+    minute:"2-digit",
+    second:"2-digit",
+    hourCycle:"h23"
+  }).format(date);
+}
+
+function formatItemDate(value) {
+  if (typeof value !== "string" || !value.trim()) return "";
+
+  if (/^\d{4}-\d{2}-\d{2}T/.test(value)) {
+    return formatTimestamp(value);
+  }
+
+  return value;
+}
+
+function safeUrl(value) {
+  if (typeof value !== "string" || value.length > 2048) {
+    return null;
+  }
+
+  try {
+    const url = new URL(value);
+
+    if (
+      url.protocol !== "https:" ||
+      !url.hostname ||
+      url.username ||
+      url.password
+    ) return null;
+
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function showMessage(id,value) {
+  const node = $(id);
+  const message = typeof value === "string" ? value.trim() : "";
+
+  node.textContent = message;
+  node.hidden = !message;
+}
+
+function fillList(id,items,emptyText,category) {
   const ul = $(id);
-  ul.textContent = "";
+  ul.replaceChildren();
 
   if (!Array.isArray(items) || items.length === 0) {
     const li = document.createElement("li");
@@ -426,15 +608,22 @@ function fillList(id, items, emptyText, category) {
     return;
   }
 
-  for (const it of items) {
+  for (const item of items) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      continue;
+    }
+
     const li = document.createElement("li");
     li.className = "notice-item";
 
-    const url = safeUrl(it.url);
+    const url = safeUrl(item.url);
     const title = document.createElement(url ? "a" : "span");
 
     title.className = url ? "notice-link" : "notice-title";
-    title.textContent = it.title || "제목 없음";
+    title.textContent =
+      typeof item.title === "string" && item.title.trim()
+        ? item.title
+        : "제목 없음";
 
     if (url) {
       title.href = url;
@@ -444,10 +633,12 @@ function fillList(id, items, emptyText, category) {
 
     li.appendChild(title);
 
-    if (it.date) {
+    const dateText = formatItemDate(item.date);
+
+    if (dateText) {
       const date = document.createElement("div");
       date.className = "notice-date";
-      date.textContent = it.date;
+      date.textContent = dateText;
       li.appendChild(date);
     }
 
@@ -460,55 +651,35 @@ function fillList(id, items, emptyText, category) {
     li.appendChild(tag);
     ul.appendChild(li);
   }
-}
 
-function render(d) {
-  const mon = d.monitor || {};
-  const kko = d.kakao || {};
-
-  $("mon").textContent =
-    mon.state === "ok" ? "정상 확인 중" :
-    mon.state === "error" ? "오류가 있어요" :
-    "아직 시작 전";
-
-  $("kko").textContent =
-    kko.state === "connected" ? "연결됨" :
-    kko.state === "error" ? "연결 오류" :
-    "연결 안 됨";
-
-  $("last").textContent =
-    d.updatedAt ? fmt(d.updatedAt) : "기록 없음";
-
-  fillList(
-    "products",
-    d.products,
-    "아직 감지된 신상품이 없어요.",
-    "product"
-  );
-
-  fillList(
-    "raffles",
-    d.raffles,
-    "아직 감지된 추첨 이벤트가 없어요.",
-    "raffle"
-  );
-
-  const schedule = Array.isArray(d.schedule)
-    ? [...d.schedule].sort((a,b) =>
-        String(a.date).localeCompare(String(b.date))
-      )
-    : [];
-
-  const ul = $("schedule");
-  ul.textContent = "";
-
-  if (schedule.length === 0) {
+  if (!ul.children.length) {
     const li = document.createElement("li");
     li.className = "empty";
-    li.textContent = "예정된 일정이 아직 없어요.";
+    li.textContent = emptyText;
     ul.appendChild(li);
+  }
+}
+
+function fillSchedule(items) {
+  const panel = $("schedulePanel");
+  const ul = $("schedule");
+
+  ul.replaceChildren();
+
+  const schedule = Array.isArray(items)
+    ? items
+        .filter(item => item && typeof item === "object" && !Array.isArray(item))
+        .sort((a,b) => String(a.date || "").localeCompare(String(b.date || "")))
+    : [];
+
+  if (!schedule.length) {
+    panel.hidden = true;
+    panel.style.display = "none";
     return;
   }
+
+  panel.hidden = false;
+  panel.style.display = "block";
 
   for (const item of schedule) {
     const li = document.createElement("li");
@@ -516,6 +687,7 @@ function render(d) {
 
     const url = safeUrl(item.url);
     const content = document.createElement(url ? "a" : "div");
+
     content.className = url ? "schedule-link" : "";
 
     if (url) {
@@ -526,31 +698,107 @@ function render(d) {
 
     const date = document.createElement("div");
     date.className = "schedule-date";
-    date.textContent = item.date || "날짜 미정";
+    date.textContent = formatItemDate(item.date) || "날짜 미정";
 
     const name = document.createElement("div");
     name.className = "schedule-name";
-    name.textContent = item.title || "일정 제목 없음";
+    name.textContent =
+      typeof item.title === "string" && item.title.trim()
+        ? item.title
+        : "일정 제목 없음";
 
-    content.append(date, name);
+    content.append(date,name);
     li.appendChild(content);
     ul.appendChild(li);
   }
 }
 
-fetch("data.json?t=" + Date.now(), {cache:"no-store"})
-  .then(r => {
-    if (!r.ok) throw new Error(r.status);
-    return r.json();
-  })
-  .then(render)
-  .catch(() => {
-    $("error").style.display = "block";
-    ["mon","kko","last"].forEach(id => {
-      $(id).textContent = "확인 불가";
-    });
-  });
-</script>
+function render(data) {
+  const monitor = data.monitor && typeof data.monitor === "object"
+    ? data.monitor
+    : {};
 
+  const kakao = data.kakao && typeof data.kakao === "object"
+    ? data.kakao
+    : {};
+
+  const mon = $("mon");
+
+  mon.className = "status-value" +
+    (monitor.state === "ok" ? " ok" :
+     monitor.state === "error" ? " error" : "");
+
+  mon.textContent =
+    monitor.state === "ok" ? "모니터링 정상" :
+    monitor.state === "error" ? "모니터링 오류" :
+    "상태 확인 불가";
+
+  const kko = $("kko");
+
+  kko.className = "status-value" +
+    (kakao.state === "connected" ? " ok" :
+     kakao.state === "error" ? " error" : "");
+
+  kko.textContent =
+    kakao.state === "connected" ? "마지막 기록: 연결됨" :
+    kakao.state === "error" ? "마지막 기록: 연결 오류" :
+    "확인 기록 없음";
+
+  setText("last",formatTimestamp(data.updatedAt));
+  setText("kkoTime",formatTimestamp(kakao.checkedAt));
+
+  showMessage("monMessage",
+    monitor.state === "error" ? monitor.message : "");
+
+  showMessage("kkoMessage",
+    kakao.state === "error" ? kakao.message : "");
+
+  showMessage("kkoNotice",kakao.notice);
+
+  fillList("products",data.products,
+    "아직 감지된 신상품이 없어요.","product");
+
+  fillList("raffles",data.raffles,
+    "아직 감지된 추첨 이벤트가 없어요.","raffle");
+
+  fillSchedule(data.schedule);
+}
+
+function showLoadError() {
+  $("fetch-error").hidden = false;
+  $("fetch-error").style.display = "block";
+
+  ["mon","kko","last","kkoTime"].forEach(id => {
+    setText(id,"확인 불가");
+  });
+
+  ["products","raffles"].forEach(id => {
+    const ul = $(id);
+    ul.replaceChildren();
+
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = "데이터를 불러올 수 없어요.";
+    ul.appendChild(li);
+  });
+
+  $("schedulePanel").hidden = true;
+  $("schedulePanel").style.display = "none";
+}
+
+/* docs/index.html과 같은 docs 폴더의 data.json을 불러옵니다. */
+fetch("data.json?t=" + Date.now(),{cache:"no-store"})
+  .then(response => {
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  })
+  .then(data => {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("잘못된 데이터 형식");
+    }
+    render(data);
+  })
+  .catch(showLoadError);
+</script>
 </body>
 </html>
