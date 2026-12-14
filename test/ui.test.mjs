@@ -57,8 +57,11 @@ async function openPage(data, viewport = { width: 1280, height: 900 }, colorSche
   const context = await browser.newContext({ viewport, colorScheme });
   const page = await context.newPage();
   await page.goto(`${origin}/docs/index.html`);
-  await page.locator("#last").waitFor({ state: "visible" });
-  await page.waitForTimeout(80);
+  await page.waitForFunction(() => {
+    const last = document.querySelector("#last");
+    const error = document.querySelector("#fetch-error");
+    return (last && last.textContent !== "불러오는 중") || (error && !error.hidden);
+  });
   return { page, context };
 }
 
