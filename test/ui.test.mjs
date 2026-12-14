@@ -65,7 +65,7 @@ async function openPage(data, viewport = { width: 1280, height: 900 }, colorSche
   return { page, context };
 }
 
-test("실제 데이터로 신상품·추첨·일정·상태를 표시한다", async () => {
+test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다", async () => {
   const { page, context } = await openPage(sampleData());
   assert.match(await page.locator("#mon").innerText(), /모니터링 정상/);
   assert.match(await page.locator("#kko").innerText(), /연결됨/);
