@@ -83,7 +83,7 @@ const t = await post('https://kauth.kakao.com/oauth/token', {
 });
 if (t.status !== 200 || !t.j.access_token) {
   console.error('토큰 갱신 실패:', t.status, t.j.error_code || t.j.error || '');
-  writeStatus('error', \`토큰 갱신 실패 (HTTP \${t.status}, \${t.j.error_code || t.j.error || '코드 없음'})\`);
+  writeStatus('error', `토큰 갱신 실패 (HTTP ${t.status}, ${t.j.error_code || t.j.error || '코드 없음'})`);
   process.exit(1);
 }
 console.log('::add-mask::' + t.j.access_token);
@@ -115,6 +115,6 @@ if (s.status === 200 && s.j.result_code === 0) {
   writeStatus('connected');
 } else {
   console.error('발송 실패:', s.status, s.j.code ?? '');
-  writeStatus('error', \`발송 실패 (HTTP \${s.status}, 코드 \${s.j.code ?? '없음'})\`);
+  writeStatus('error', `발송 실패 (HTTP ${s.status}, 코드 ${s.j.code ?? '없음'})`);
   process.exit(1);
 }
