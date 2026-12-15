@@ -1,0 +1,24 @@
+name: kakao-send-safety-tests
+
+on:
+  pull_request:
+    paths:
+      - 'kakao-send.mjs'
+      - 'test/kakao-send.*'
+      - '.github/workflows/kakao-send-safety-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: 카카오 발송 코드 안전 테스트
+        run: node --test test/kakao-send.test.mjs
