@@ -622,6 +622,26 @@ test('29. 저장 실패 시 state/data 불일치 없음: 준비 단계 실패·�
     ok(/같은 파일/.test(r.stdout + r.stderr), '(e) 원인을 알려 주는 메시지\n' + r.stdout + r.stderr); }
 });
 
+test('30. 발매일: 앞쪽의 안내 문구를 건너뛰고 실제 날짜를 찾으며 잘못된 날짜는 제외한다', () => {
+  const sb = sandbox();
+  const products = [
+    { href: 'https://pokemoncard.co.kr/card/1004', title: '포켓몬 카드 게임 MEGA 확장팩 「파동시커」 발매!', cat: '카드 게임', date: '2026년 12월 04일' },
+    { href: 'https://pokemoncard.co.kr/card/1003', title: '포켓몬 카드 게임 MEGA 덱 세트 발매!', cat: '카드 게임', date: '2026년 12월 04일' },
+    { href: 'https://pokemoncard.co.kr/card/1002', title: '포켓몬 카드 게임 MEGA 확장팩 「테스트」 발매!', cat: '카드 게임', date: '2026년 12월 03일' },
+  ];
+  const details = {
+    'https://pokemoncard.co.kr/card/1004': '<p>발매일 안내</p><p>상품 정보</p><li>발매일 2026-12-23</li>',
+    'https://pokemoncard.co.kr/card/1003': '<li>발매일：2026-12-11</li>',
+    'https://pokemoncard.co.kr/card/1002': '<li>발매일 2026-02-30</li>',
+  };
+  setFixture(sb, { items: products, details, robots: 'User-agent: *\\nAllow: /card/' });
+  eq(run(sb).code, 0);
+  const out = readJson(sb.data).products;
+  eq(out.find(x => x.url === products[0].href).releaseDate, '2026-12-23');
+  eq(out.find(x => x.url === products[1].href).releaseDate, '2026-12-11');
+  ok(!('releaseDate' in out.find(x => x.url === products[2].href)), '존재하지 않는 날짜는 저장하지 않아야 함');
+});
+
 // ── 실행 ────────────────────────────────────────────────
 let failed = 0, skipped = 0;
 for (const t of tests) {

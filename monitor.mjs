@@ -206,15 +206,19 @@ function isCardProductUrl(value) {
   } catch { return false; }
 }
 
+function releaseDateFromHtml(html) {
+  // 페이지 안에 '발매일'이라는 문구가 여러 번 나올 수 있으므로,
+  // 첫 문구 위치만 보지 말고 날짜가 실제로 이어지는 항목을 찾습니다.
+  const body = text(html);
+  const m = body.match(/발매일\s*[:：]?\s*([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/);
+  if (!m || !validDate(+m[1], +m[2], +m[3])) return null;
+  return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+}
+
 async function releaseDateOf(url, rules) {
   try {
     if (!isCardProductUrl(url) || !allowedBy(rules, url)) return null;
-    const body = text(await getPage(url));
-    const label = body.indexOf('발매일');
-    if (label < 0) return null;
-    const m = body.slice(label + '발매일'.length).match(/^ *([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/);
-    if (!m || !validDate(+m[1], +m[2], +m[3])) return null;
-    return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    return releaseDateFromHtml(await getPage(url));
   } catch { return null; }
 }
 // ── 목록 읽기 ───────────────────────────────────────────────────────
