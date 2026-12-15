@@ -171,6 +171,41 @@ test('8. 수정일 변경을 감지하고, 같은 변경을 두 번 알리지 �
   eq(readJson(sb.state).seen[url].modified, '2026-12-11');
 });
 
+test('제품 상세 페이지에서 게시일·선행 발매일·정식 발매일을 분리해 기록한다', () => {
+  const sb = sandbox();
+  const wave = {
+    href: 'https://pokemoncard.co.kr/card/1004',
+    title: '포켓몬 카드 게임 MEGA 확장팩 「파동시커」 발매!',
+    cat: '카드 게임',
+    date: '2026년 12월 04일'
+  };
+  const deck = {
+    href: 'https://pokemoncard.co.kr/card/1003',
+    title: '포켓몬 카드 게임 MEGA 스페셜 덱 세트 발매!',
+    cat: '카드 게임',
+    date: '2026년 12월 04일'
+  };
+  setFixture(sb, {
+    items: [wave, deck, ...BASE_ITEMS],
+    details: {
+      [wave.href]: '<p>발매일 2026-12-23</p><p>카드샵 선행 발매 결정!</p><p>일정 : 2026년 12월 18일(금)</p>',
+      [deck.href]: '<p>발매일 2026-12-11</p>'
+    },
+    robots: 'User-agent: *'
+  });
+  eq(run(sb).code, 0);
+  const products = readJson(sb.data).products;
+  const w = products.find(item => item.url === wave.href);
+  const d = products.find(item => item.url === deck.href);
+  eq([w.date, w.preReleaseDate, w.releaseDate], [
+    '2026년 12월 04일', '2026년 12월 18일', '2026년 12월 23일'
+  ]);
+  eq([d.date, d.preReleaseDate, d.releaseDate], [
+    '2026년 12월 04일', undefined, '2026년 12월 11일'
+  ]);
+  eq(readJson(sb.state).seen[wave.href].releaseDate, '2026년 12월 23일');
+});
+
 test('9. 테스트가 실제 data/state.json, docs/data.json을 바꾸지 않았다 (맨 마지막에 확인)', () => {
   // 아래 최종 비교에서 처리됩니다.
 });

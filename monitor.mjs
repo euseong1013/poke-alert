@@ -181,14 +181,14 @@ function allowedBy(rules, url) {
 }
 // robots.txt 읽기: 2xx면 규칙 적용, 4xx(429 제외)면 '없음'으로 보고 제한 없음,
 // 5xx·429·연결 실패는 알 수 없으므로 안전을 위해 멈춥니다.
-async function loadRobots() {
+async function loadRobots(origin = BASE) {
   const fx = fixtureInfo();
   if (fx) {
     const f = fx.type === 'dir' ? path.join(fx.path, 'robots.txt') : null;
     return f && fs.existsSync(f) ? rulesForUs(parseRobots(fs.readFileSync(f, 'utf8'))) : [];
   }
   let r;
-  try { r = await httpGet(new URL('/robots.txt', BASE).href, 2); } catch (e) {
+  try { r = await httpGet(new URL('/robots.txt', origin).href, 2); } catch (e) {
     throw new Error(`robots.txt를 확인할 수 없어(${e.message}) 안전을 위해 확인을 멈췄어요.`);
   }
   if (r.status >= 200 && r.status < 300) return rulesForUs(parseRobots(r.text));
@@ -244,6 +244,22 @@ async function modifiedOf(url) {
   } catch { return null; }
 }
 
+// 제품 상세 페이지에서 정식 발매일과 카드샵 선행 발매일을 각각 읽습니다.
+// 형식을 알 수 없거나 페이지를 읽지 못하면 null로 두고 기존 기록은 보존합니다.
+async function productDatesOf(url) {
+  try {
+    const page = text(await getPage(url));
+    const release = page.match(/발매일\s*(\d{4})[-./년]\s*(\d{1,2})[-./월]\s*(\d{1,2})일?/);
+    const early = page.match(/선행\s*발매[\s\S]{0,120}?일정\s*[:：]?\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+    const format = m => m && validDate(+m[1], +m[2], +m[3])
+      ? `${m[1]}년 ${pad(m[2])}월 ${pad(m[3])}일`
+      : null;
+    return { releaseDate: format(release), preReleaseDate: format(early) };
+  } catch {
+    return { releaseDate: null, preReleaseDate: null };
+  }
+}
+
 async function main() {
   const now = new Date().toISOString();
   if (path.resolve(DATA) === path.resolve(STATE)) {
@@ -271,6 +287,8 @@ async function main() {
     const baseline = Object.keys(work.seen).length === 0; // 첫 실행은 기준선만 저장하고 알림은 만들지 않음
     const seenContent = new Set(Object.values(work.seen).map(v => `${v.title}|${v.date}`));
     let detail = 0;
+    let productRulesLoaded = false;
+    let productRules = null;
     let noticeOnly = 0; // 감지만 하고 알림에서 제외한 새 일반 공지 수
     for (const it of items) {
       const kind = kindOf(it.title, it.category);
@@ -278,13 +296,37 @@ async function main() {
       const old = work.seen[it.url];
       const sameElsewhere = !old && seenContent.has(key); // 주소만 다른 같은 제목·날짜의 글
       let modified = old?.modified ?? null;
-      if (!sameElsewhere && ALERT_KINDS.has(kind) && /pokemonkorea\.co\.kr\/news\//.test(it.url) && detail < 6 && allowedBy(rules, it.url)) {
-        if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
-        detail++;
-        modified = (await modifiedOf(it.url)) ?? modified;
+      let releaseDate = old?.releaseDate ?? null;
+      let preReleaseDate = old?.preReleaseDate ?? null;
+      const host = new URL(it.url).hostname.toLowerCase();
+
+      if (!sameElsewhere && ALERT_KINDS.has(kind) && detail < 6) {
+        if (host === 'pokemonkorea.co.kr' && /\/news\//.test(it.url) && allowedBy(rules, it.url)) {
+          if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
+          detail++;
+          modified = (await modifiedOf(it.url)) ?? modified;
+        } else if (kind === 'product' && host === 'pokemoncard.co.kr') {
+          // 제품 상세 페이지는 별도 호스트의 robots.txt를 확인한 뒤 접근합니다.
+          if (!productRulesLoaded) {
+            productRulesLoaded = true;
+            try { productRules = await loadRobots(new URL(it.url).origin); }
+            catch { productRules = null; }
+          }
+          if (productRules && allowedBy(productRules, it.url)) {
+            if (!fixtureInfo()) await sleep(1500);
+            detail++;
+            const dates = await productDatesOf(it.url);
+            releaseDate = dates.releaseDate ?? releaseDate;
+            preReleaseDate = dates.preReleaseDate ?? preReleaseDate;
+          }
+        }
       }
       if (!old) {
-        work.seen[it.url] = { title: it.title, kind, date: it.date, modified, firstSeen: now };
+        work.seen[it.url] = {
+          title: it.title, kind, date: it.date, modified, firstSeen: now,
+          ...(releaseDate ? { releaseDate } : {}),
+          ...(preReleaseDate ? { preReleaseDate } : {})
+        };
         seenContent.add(key);
         if (!baseline && !sameElsewhere) {
           if (ALERT_KINDS.has(kind)) work.pending.push({ type: 'new', kind, title: it.title, url: it.url, date: it.date });
@@ -301,6 +343,12 @@ async function main() {
       } else if (modified && !old.modified) {
         work.seen[it.url] = { ...old, modified };
       }
+      if (old && (releaseDate || preReleaseDate)) {
+        const updated = { ...(work.seen[it.url] || old) };
+        if (releaseDate) updated.releaseDate = releaseDate;
+        if (preReleaseDate) updated.preReleaseDate = preReleaseDate;
+        work.seen[it.url] = updated;
+      }
     }
     const by = k => {
       const used = new Set(), list = [];
@@ -308,7 +356,12 @@ async function main() {
         const key = `${i.title}|${i.date}`;
         if (kindOf(i.title, i.category) !== k || used.has(key)) continue;
         used.add(key);
-        list.push({ title: i.title, url: i.url, date: i.date });
+        const seen = work.seen[i.url] || {};
+        list.push({
+          title: i.title, url: i.url, date: i.date,
+          ...(k === 'product' && seen.preReleaseDate ? { preReleaseDate: seen.preReleaseDate } : {}),
+          ...(k === 'product' && seen.releaseDate ? { releaseDate: seen.releaseDate } : {})
+        });
       }
       return list.slice(0, 6);
     };

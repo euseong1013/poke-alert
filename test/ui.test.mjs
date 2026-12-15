@@ -45,7 +45,13 @@ function sampleData(overrides = {}) {
     updatedAt: "2026-12-14T12:30:31.185Z",
     monitor: { state: "ok" },
     kakao: { state: "connected", checkedAt: "2026-12-12T01:04:32.480Z" },
-    products: [{ title: "테스트 신상품", url: "https://example.com/product", date: "2026년 12월 14일" }],
+    products: [{
+      title: "테스트 신상품",
+      url: "https://example.com/product",
+      date: "2026년 12월 14일",
+      preReleaseDate: "2026년 12월 18일",
+      releaseDate: "2026년 12월 23일"
+    }],
     raffles: [{ title: "테스트 추첨", url: "https://example.com/event", date: "2026년 12월 14일" }],
     schedule: [{ title: "예정 일정", date: "2027년 1월 3일", url: "https://example.com/schedule" }],
     ...overrides
@@ -70,6 +76,10 @@ test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다",
   assert.match(await page.locator("#mon").innerText(), /모니터링 정상/);
   assert.match(await page.locator("#kko").innerText(), /연결됨/);
   assert.equal(await page.locator("#products .notice-item").count(), 1);
+  const productText = await page.locator("#products .notice-item").innerText();
+  assert.match(productText, /게시일: 2026년 12월 14일/);
+  assert.match(productText, /카드샵 선행 발매: 2026년 12월 18일/);
+  assert.match(productText, /정식 발매: 2026년 12월 23일/);
   assert.equal(await page.locator("#raffles .notice-item").count(), 1);
   assert.equal(await page.locator("#schedulePanel").isVisible(), true);
   assert.equal(await page.locator("#schedule .schedule-item").count(), 1);
