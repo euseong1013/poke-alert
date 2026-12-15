@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">POKÉ ALERT scanner logo</title>
+<desc id="desc">네이비 바탕 위에 핑크와 시안 네온 스캐너, 노란 반짝임이 있는 로고</desc>
+<defs>
+ <radialGradient id="bg"><stop stop-color="#101b37"/><stop offset="1" stop-color="#050b1c"/></radialGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="scan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff4c9b"/><stop offset=".52" stop-color="#ff4c9b"/><stop offset=".53" stop-color="#7cecff"/><stop offset="1" stop-color="#7cecff"/></linearGradient>
+</defs>
+<rect x="7" y="7" width="498" height="498" rx="104" fill="#020817" stroke="#26365d" stroke-width="12"/>
+<rect x="17" y="17" width="478" height="478" rx="94" fill="url(#bg)"/>
+<g fill="none" stroke-linecap="round" filter="url(#glow)">
+ <circle cx="256" cy="256" r="150" stroke="url(#scan)" stroke-width="7"/>
+ <circle cx="256" cy="256" r="103" stroke="#79eaff" stroke-width="4" opacity=".95"/>
+ <circle cx="256" cy="256" r="55" stroke="#ff5369" stroke-width="5"/>
+ <path d="M256 256 L367 164" stroke="#ff4c9b" stroke-width="5"/>
+ <path d="M256 108v28 M256 376v28 M108 256h28 M376 256h28" stroke="#e9fbff" stroke-width="7"/>
+ <path d="M190 256h-30m172 0h-30" stroke="#ff5369" stroke-width="4"/>
+ <path d="M374 92q35 19 53 54 M385 128q23 14 35 37 M138 378q15 31 43 48 M126 400q18 34 48 52" stroke="#ff4c9b" stroke-width="6"/>
+</g>
+<g filter="url(#glow)">
+ <circle cx="256" cy="256" r="10" fill="#fff"/>
+ <circle cx="198" cy="205" r="6" fill="#ff9acb"/>
+ <circle cx="329" cy="291" r="7" fill="#a5f7ff"/>
+ <circle cx="191" cy="322" r="10" fill="#ff9acb"/>
+ <g fill="none" stroke="#ffd94d" stroke-width="4" stroke-linejoin="round"><path d="M113 90l9 23 23 9-23 9-9 23-9-23-23-9 23-9z"/><path d="M397 373l9 23 23 9-23 9-9 23-9-23-23-9 23-9z"/></g>
+ <g fill="#ffd94d"><path d="M340 70l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/><path d="M167 414l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/><path d="M82 161l4 11 11 4-11 4-4 11-4-11-11-4 11-4z"/></g>
+ <g stroke="#ff4c9b" stroke-width="5" stroke-linecap="round"><path d="M171 65v28m-14-14h28"/><path d="M349 414v28m-14-14h28"/><path d="M429 184v22m-11-11h22"/></g>
+</g>
+</svg>
