@@ -184,7 +184,7 @@ test('8-1. 공식 카드 상품 상세 페이지의 발매일을 게시일과 �
     details: {
       [card.href]: '<html><body><h1>파동시커</h1><p>발매일 2026-12-23</p></body></html>'
     },
-    robots: 'User-agent: *\\nAllow: /'
+    robots: 'User-agent: *\nAllow: /'
   });
   eq(run(sb).code, 0);
   const d = readJson(sb.data);
@@ -204,7 +204,7 @@ test('8-2. 잘못된 발매일은 기록하지 않고 게시일만 보존한다'
   setFixture(sb, {
     items: [card],
     details: { [card.href]: '<p>발매일 2026-13-45</p>' },
-    robots: 'User-agent: *\\nAllow: /'
+    robots: 'User-agent: *\nAllow: /'
   });
   eq(run(sb).code, 0);
   const d = readJson(sb.data);
