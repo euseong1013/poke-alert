@@ -1,0 +1,28 @@
+name: monitor-kakao-integration
+
+on:
+  pull_request:
+    paths:
+      - 'monitor.mjs'
+      - 'kakao-send.mjs'
+      - 'test/monitor-kakao.integration.test.mjs'
+      - 'test/kakao-send.mock.mjs'
+      - '.github/workflows/monitor-kakao-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: 모니터 → 카카오 발송 통합 테스트 (가짜 데이터·가짜 응답)
+        run: node --test test/monitor-kakao.integration.test.mjs
