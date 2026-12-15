@@ -13,7 +13,9 @@ const MOCK = path.join(HERE, 'kakao-test.mock.mjs');
 
 function runTest({ responses, github = true, ghStatus = 0, ghError = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'poke-alert-kakao-manual-'));
-  const data = path.join(dir, 'data.json');
+  const docs = path.join(dir, 'docs');
+  fs.mkdirSync(docs);
+  const data = path.join(docs, 'data.json');
   const log = path.join(dir, 'calls.jsonl');
   fs.writeFileSync(data, JSON.stringify({ kakao: { state: 'unknown' }, monitor: { state: 'ok' } }));
 
@@ -28,7 +30,6 @@ function runTest({ responses, github = true, ghStatus = 0, ghError = false } = {
     POKE_KAKAO_TEST_RESPONSES: JSON.stringify(responses),
     POKE_KAKAO_TEST_GH_STATUS: String(ghStatus),
     POKE_KAKAO_TEST_GH_ERROR: ghError ? '1' : '',
-    DATA
   });
   if (github) {
     env.GITHUB_ACTIONS = 'true';
