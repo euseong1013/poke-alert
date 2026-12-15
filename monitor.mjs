@@ -181,14 +181,14 @@ function allowedBy(rules, url) {
 }
 // robots.txt 읽기: 2xx면 규칙 적용, 4xx(429 제외)면 '없음'으로 보고 제한 없음,
 // 5xx·429·연결 실패는 알 수 없으므로 안전을 위해 멈춥니다.
-async function loadRobots() {
+async function loadRobots(origin = new URL(BASE).origin) {
   const fx = fixtureInfo();
   if (fx) {
     const f = fx.type === 'dir' ? path.join(fx.path, 'robots.txt') : null;
     return f && fs.existsSync(f) ? rulesForUs(parseRobots(fs.readFileSync(f, 'utf8'))) : [];
   }
   let r;
-  try { r = await httpGet(new URL('/robots.txt', BASE).href, 2); } catch (e) {
+  try { r = await httpGet(new URL('/robots.txt', origin).href, 2); } catch (e) {
     throw new Error(`robots.txt를 확인할 수 없어(${e.message}) 안전을 위해 확인을 멈췄어요.`);
   }
   if (r.status >= 200 && r.status < 300) return rulesForUs(parseRobots(r.text));
@@ -196,6 +196,27 @@ async function loadRobots() {
   throw new Error(`robots.txt를 확인할 수 없어(HTTP ${r.status}) 안전을 위해 확인을 멈췄어요.`);
 }
 
+// 공식 카드 상품 상세 페이지의 발매일을 게시일과 별도로 읽습니다.
+function isCardProductUrl(value) {
+  try {
+    const u = new URL(value);
+    const parts = u.pathname.split('/').filter(Boolean);
+    const numericId = parts.length === 2 && parts[1].length > 0 && [...parts[1]].every(ch => ch >= '0' && ch <= '9');
+    return u.hostname === 'pokemoncard.co.kr' && parts[0] === 'card' && numericId;
+  } catch { return false; }
+}
+
+async function releaseDateOf(url, rules) {
+  try {
+    if (!isCardProductUrl(url) || !allowedBy(rules, url)) return null;
+    const body = text(await getPage(url));
+    const label = body.indexOf('발매일');
+    if (label < 0) return null;
+    const m = body.slice(label + '발매일'.length).match(/^ *([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/);
+    if (!m || !validDate(+m[1], +m[2], +m[3])) return null;
+    return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+  } catch { return null; }
+}
 // ── 목록 읽기 ───────────────────────────────────────────────────────
 // 실제 달력에 있는 날짜인지 확인합니다 (윤년 포함, 2000~2100년).
 function validDate(y, m, d) {
@@ -302,13 +323,26 @@ async function main() {
         work.seen[it.url] = { ...old, modified };
       }
     }
+    const releaseDates = new Map();
+    const productPages = items.filter(i => kindOf(i.title, i.category) === 'product' && isCardProductUrl(i.url)).slice(0, 6);
+    if (productPages.length) {
+      let cardRules = null;
+      try { cardRules = await loadRobots('https://pokemoncard.co.kr'); } catch { /* 발매일만 생략 */ }
+      if (cardRules) for (const item of productPages) {
+        if (!fixtureInfo()) await sleep(1500);
+        const releaseDate = await releaseDateOf(item.url, cardRules);
+        if (releaseDate) releaseDates.set(item.url, releaseDate);
+      }
+    }
     const by = k => {
       const used = new Set(), list = [];
       for (const i of items) {
         const key = `${i.title}|${i.date}`;
         if (kindOf(i.title, i.category) !== k || used.has(key)) continue;
         used.add(key);
-        list.push({ title: i.title, url: i.url, date: i.date });
+        const item = { title: i.title, url: i.url, date: i.date };
+        if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
+        list.push(item);
       }
       return list.slice(0, 6);
     };

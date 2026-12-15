@@ -171,6 +171,47 @@ test('8. 수정일 변경을 감지하고, 같은 변경을 두 번 알리지 �
   eq(readJson(sb.state).seen[url].modified, '2026-12-11');
 });
 
+test('8-1. 공식 카드 상품 상세 페이지의 발매일을 게시일과 분리해 기록한다', () => {
+  const sb = sandbox();
+  const card = {
+    href: 'https://pokemoncard.co.kr/card/1004',
+    title: '포켓몬 카드 게임 MEGA 확장팩 「파동시커」 발매!',
+    cat: '카드 게임',
+    date: '2026년 12월 04일'
+  };
+  setFixture(sb, {
+    items: [card],
+    details: {
+      [card.href]: '<html><body><h1>파동시커</h1><p>발매일 2026-12-23</p></body></html>'
+    },
+    robots: 'User-agent: *\nAllow: /'
+  });
+  eq(run(sb).code, 0);
+  const d = readJson(sb.data);
+  eq(d.products[0].date, '2026년 12월 04일', '게시일은 그대로 보존');
+  eq(d.products[0].releaseDate, '2026-12-23', '발매일은 별도 필드');
+  eq(d.schedule, [], '기존 수동 일정 배열은 변경하지 않음');
+});
+
+test('8-2. 잘못된 발매일은 기록하지 않고 게시일만 보존한다', () => {
+  const sb = sandbox();
+  const card = {
+    href: 'https://pokemoncard.co.kr/card/1004',
+    title: '포켓몬 카드 게임 MEGA 확장팩 「잘못된 날짜」 발매!',
+    cat: '카드 게임',
+    date: '2026년 12월 04일'
+  };
+  setFixture(sb, {
+    items: [card],
+    details: { [card.href]: '<p>발매일 2026-13-45</p>' },
+    robots: 'User-agent: *\nAllow: /'
+  });
+  eq(run(sb).code, 0);
+  const d = readJson(sb.data);
+  eq(d.products[0].date, '2026년 12월 04일');
+  ok(!('releaseDate' in d.products[0]), '잘못된 날짜 필드는 없어야 함');
+});
+
 test('9. 테스트가 실제 data/state.json, docs/data.json을 바꾸지 않았다 (맨 마지막에 확인)', () => {
   // 아래 최종 비교에서 처리됩니다.
 });
