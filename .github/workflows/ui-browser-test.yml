@@ -1,0 +1,39 @@
+name: ui-browser-tests
+
+on:
+  push:
+    branches: [ui-redesign, ui-redesign-final]
+    paths:
+      - "docs/index.html"
+      - "docs/logo.svg"
+      - "test/ui.test.mjs"
+      - "package.json"
+      - ".github/workflows/ui-browser-test.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/index.html"
+      - "test/ui.test.mjs"
+      - "package.json"
+      - ".github/workflows/ui-browser-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: 저장소 코드 가져오기
+        uses: actions/checkout@v7
+      - name: Node.js 설정
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Playwright 의존성 설치
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: PC·모바일 브라우저 테스트
+        run: node --test test/ui.test.mjs

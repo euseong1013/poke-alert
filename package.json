@@ -1,0 +1,8 @@
+{
+  "name": "poke-alert-ui-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}
