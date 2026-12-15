@@ -217,9 +217,19 @@ function releaseDateFromHtml(html) {
 
 async function releaseDateOf(url, rules) {
   try {
-    if (!isCardProductUrl(url) || !allowedBy(rules, url)) return null;
-    return releaseDateFromHtml(await getPage(url));
-  } catch { return null; }
+    if (!isCardProductUrl(url)) return null;
+    if (!allowedBy(rules, url)) {
+      console.warn(`[발매일] robots.txt에서 접근을 허용하지 않음: ${url}`);
+      return null;
+    }
+    const html = await getPage(url);
+    const releaseDate = releaseDateFromHtml(html);
+    if (!releaseDate) console.warn(`[발매일] 페이지에서 날짜를 찾지 못함: ${url}`);
+    return releaseDate;
+  } catch (e) {
+    console.warn(`[발매일] 조회 실패: ${url} — ${e.message}`);
+    return null;
+  }
 }
 // ── 목록 읽기 ───────────────────────────────────────────────────────
 // 실제 달력에 있는 날짜인지 확인합니다 (윤년 포함, 2000~2100년).
@@ -331,7 +341,11 @@ async function main() {
     const productPages = items.filter(i => kindOf(i.title, i.category) === 'product' && isCardProductUrl(i.url)).slice(0, 6);
     if (productPages.length) {
       let cardRules = null;
-      try { cardRules = await loadRobots('https://pokemoncard.co.kr'); } catch { /* 발매일만 생략 */ }
+      try {
+        cardRules = await loadRobots('https://pokemoncard.co.kr');
+      } catch (e) {
+        console.warn(`[발매일] robots.txt 확인 실패 — 발매일 수집을 건너뜀: ${e.message}`);
+      }
       if (cardRules) for (const item of productPages) {
         if (!fixtureInfo()) await sleep(1500);
         const releaseDate = await releaseDateOf(item.url, cardRules);
