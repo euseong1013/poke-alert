@@ -197,12 +197,22 @@ async function loadRobots(origin = new URL(BASE).origin) {
 }
 
 // 공식 카드 상품 상세 페이지의 발매일을 게시일과 별도로 읽습니다.
+function isCardProductUrl(value) {
+  try {
+    const u = new URL(value);
+    const parts = u.pathname.split('/').filter(Boolean);
+    const numericId = parts.length === 2 && parts[1].length > 0 && [...parts[1]].every(ch => ch >= '0' && ch <= '9');
+    return u.hostname === 'pokemoncard.co.kr' && parts[0] === 'card' && numericId;
+  } catch { return false; }
+}
+
 async function releaseDateOf(url, rules) {
   try {
-    const u = new URL(url);
-    if (u.hostname !== 'pokemoncard.co.kr' || !/^\/card\/\d+\/?$/.test(u.pathname) || !allowedBy(rules, url)) return null;
+    if (!isCardProductUrl(url) || !allowedBy(rules, url)) return null;
     const body = text(await getPage(url));
-    const m = body.match(/발매일\s*(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*(?:일)?/);
+    const label = body.indexOf('발매일');
+    if (label < 0) return null;
+    const m = body.slice(label + '발매일'.length).match(/^ *([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/);
     if (!m || !validDate(+m[1], +m[2], +m[3])) return null;
     return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
   } catch { return null; }
@@ -314,7 +324,7 @@ async function main() {
       }
     }
     const releaseDates = new Map();
-    const productPages = items.filter(i => kindOf(i.title, i.category) === 'product' && /^https:\/\/pokemoncard\.co\.kr\/card\/\d+\/?$/.test(i.url)).slice(0, 6);
+    const productPages = items.filter(i => kindOf(i.title, i.category) === 'product' && isCardProductUrl(i.url)).slice(0, 6);
     if (productPages.length) {
       let cardRules = null;
       try { cardRules = await loadRobots('https://pokemoncard.co.kr'); } catch { /* 발매일만 생략 */ }
