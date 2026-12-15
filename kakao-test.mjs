@@ -2,26 +2,67 @@
 // 비밀값은 GitHub Secrets에서 환경변수로만 받습니다. 토큰과 응답 본문은 절대 출력하지 않습니다.
 // 결과(연결됨/오류)는 docs/data.json의 "kakao" 항목에만 기록합니다. 비밀값은 기록하지 않습니다.
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
-const { KAKAO_REST_API_KEY: key, KAKAO_CLIENT_SECRET: secret, KAKAO_REFRESH_TOKEN: refresh } = process.env;
+const {
+  KAKAO_REST_API_KEY: key,
+  KAKAO_CLIENT_SECRET: secret,
+  KAKAO_REFRESH_TOKEN: refresh,
+  GH_TOKEN: ghToken
+} = process.env;
 const DATA = 'docs/data.json';
+const REPO = 'euseong1013/poke-alert';
 
 // 화면이 읽는 data.json의 kakao 항목만 바꿉니다. 다른 항목은 그대로 둡니다.
-// 기록에 실패해도 메시지 발송 결과에는 영향을 주지 않습니다.
 function writeStatus(state, message) {
   try {
     const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
-data.kakao = {
-  ...(data.kakao || {}),
-  state,
-  checkedAt: new Date().toISOString(),
-  ...(message ? { message } : {}),
-};
+    data.kakao = {
+      ...(data.kakao || {}),
+      state,
+      checkedAt: new Date().toISOString(),
+      ...(message ? { message } : {}),
+    };
     fs.writeFileSync(DATA, JSON.stringify(data, null, 2) + '\n');
     console.log('화면 상태 기록:', state);
   } catch {
     console.warn('화면 상태를 기록하지 못했어요 (data.json을 읽거나 쓸 수 없음). 발송 결과에는 영향 없어요.');
   }
+}
+
+function saveRotatedRefreshToken(token) {
+  if (process.env.GITHUB_ACTIONS !== 'true' || !ghToken) {
+    return false;
+  }
+
+  // Actions 로그에서 새 토큰이 노출되지 않도록 마스킹합니다.
+  console.log('::add-mask::' + token);
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const result = spawnSync(
+      'gh',
+      ['secret', 'set', 'KAKAO_REFRESH_TOKEN', '--repo', REPO],
+      {
+        input: token,
+        encoding: 'utf8',
+        timeout: 30000,
+        windowsHide: true,
+        env: process.env
+      }
+    );
+
+    if (!result.error && result.status === 0) {
+      console.log('GitHub KAKAO_REFRESH_TOKEN Secret 자동 업데이트 성공.');
+      return true;
+    }
+
+    if (attempt < 3) {
+      // 토큰 값이나 CLI의 stdout/stderr는 절대 출력하지 않습니다.
+      // 재시도 간격은 짧게 유지합니다.
+    }
+  }
+
+  return false;
 }
 
 if (!key || !refresh) {
@@ -50,21 +91,26 @@ const t = await post('https://kauth.kakao.com/oauth/token', {
   ...(secret ? { client_secret: secret } : {}),
 });
 if (t.status !== 200 || !t.j.access_token) {
-  console.error('토큰 갱신 실패:', t.status, t.j.error_code || t.j.error || '', t.j.error_description || '');
+  console.error('토큰 갱신 실패:', t.status, t.j.error_code || t.j.error || '');
   writeStatus('error', `토큰 갱신 실패 (HTTP ${t.status}, ${t.j.error_code || t.j.error || '코드 없음'})`);
   process.exit(1);
 }
-console.log('::add-mask::' + t.j.access_token); // 실수로라도 로그에 찍히지 않게 가림
-if (t.j.refresh_token) {
-  // 만료 1개월 미만일 때만 새 리프레시 토큰이 옵니다. 값은 출력하지 않고 알림만 합니다.
-  console.log('주의: 새 리프레시 토큰이 발급됐어요. 값은 출력하지 않아요. 토큰 교체 절차가 필요해요.');
+console.log('::add-mask::' + t.j.access_token);
+
+// 2) 카카오가 새 리프레시 토큰을 발급했다면 메시지 발송 전에 GitHub Secret부터 교체합니다.
+if (typeof t.j.refresh_token === 'string' && t.j.refresh_token.trim()) {
+  if (!saveRotatedRefreshToken(t.j.refresh_token)) {
+    console.error('새 리프레시 토큰을 GitHub Secret에 저장하지 못해 테스트 메시지 발송을 중단했어요.');
+    writeStatus('error', '새 리프레시 토큰을 GitHub Secret에 저장하지 못했어요');
+    process.exit(1);
+  }
 }
 
-// 2) 나에게 보내기 (기본 템플릿: 텍스트)
+// 3) 나에게 보내기 (기본 템플릿: 텍스트)
 const home = 'https://euseong1013.github.io/poke-alert/';
 const template = {
   object_type: 'text',
-  text: '[POKÉ ALERT]\n\n테스트 메시지예요. 이 메시지가 보이면 카카오톡 연결이 성공한 거예요!',
+  text: '[POKÉ ALERT]\\n\\n테스트 메시지예요. 이 메시지가 보이면 카카오톡 연결이 성공한 거예요!',
   link: { web_url: home, mobile_web_url: home },
   button_title: '화면 열기',
 };
@@ -77,7 +123,7 @@ if (s.status === 200 && s.j.result_code === 0) {
   console.log('발송 성공 (result_code 0). 카카오톡 "나와의 채팅"을 확인하세요.');
   writeStatus('connected');
 } else {
-  console.error('발송 실패:', s.status, s.j.code ?? '', s.j.msg ?? '');
+  console.error('발송 실패:', s.status, s.j.code ?? '');
   writeStatus('error', `발송 실패 (HTTP ${s.status}, 코드 ${s.j.code ?? '없음'})`);
   process.exit(1);
 }
