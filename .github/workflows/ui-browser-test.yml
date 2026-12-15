@@ -2,9 +2,10 @@ name: ui-browser-tests
 
 on:
   push:
-    branches: [ui-redesign]
+    branches: [ui-redesign, ui-redesign-final]
     paths:
       - "docs/index.html"
+      - "docs/logo.svg"
       - "test/ui.test.mjs"
       - "package.json"
       - ".github/workflows/ui-browser-test.yml"
