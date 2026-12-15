@@ -620,6 +620,9 @@ function formatItemDate(value) {
     return formatTimestamp(value);
   }
 
+  const dateOnly = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnly) return `${dateOnly[1]}년 ${dateOnly[2]}월 ${dateOnly[3]}일`;
+
   return value;
 }
 
@@ -694,8 +697,19 @@ function fillList(id,items,emptyText,category) {
     if (dateText) {
       const date = document.createElement("div");
       date.className = "notice-date";
-      date.textContent = dateText;
+      date.textContent = `게시일: ${dateText}`;
       li.appendChild(date);
+    }
+
+    const releaseDateText = category === "product"
+      ? formatItemDate(item.releaseDate)
+      : "";
+
+    if (releaseDateText) {
+      const releaseDate = document.createElement("div");
+      releaseDate.className = "notice-date";
+      releaseDate.textContent = `발매일: ${releaseDateText}`;
+      li.appendChild(releaseDate);
     }
 
     const tag = document.createElement("span");
@@ -817,7 +831,20 @@ function render(data) {
   fillList("raffles",data.raffles,
     "아직 감지된 추첨 이벤트가 없어요.","raffle");
 
-  fillSchedule(data.schedule);
+  const releaseSchedule = Array.isArray(data.products)
+    ? data.products
+        .filter(item => item && typeof item === "object" && item.releaseDate)
+        .map(item => ({
+          title: item.title,
+          url: item.url,
+          date: item.releaseDate
+        }))
+    : [];
+
+  fillSchedule([
+    ...(Array.isArray(data.schedule) ? data.schedule : []),
+    ...releaseSchedule
+  ]);
 }
 
 function showLoadError() {
