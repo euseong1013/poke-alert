@@ -1,7 +1,13 @@
-
 name: monitor-selftest
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'monitor.mjs'
+      - 'test/monitor.test.mjs'
+      - '.github/workflows/monitor-selftest.yml'
   workflow_dispatch:
 
 permissions:
@@ -10,15 +16,16 @@ permissions:
 jobs:
   selftest:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: 저장소 코드 가져오기
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Node.js 설정
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: '24'
 
-      - name: 테스트 실행
+      - name: 모니터 안전 테스트 실행
         run: node test/monitor.test.mjs
