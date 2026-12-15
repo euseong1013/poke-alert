@@ -13,7 +13,6 @@ const {
 const DATA = 'docs/data.json';
 const REPO = 'euseong1013/poke-alert';
 
-// 화면이 읽는 data.json의 kakao 항목만 바꿉니다. 다른 항목은 그대로 둡니다.
 function writeStatus(state, message) {
   try {
     const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
@@ -31,11 +30,8 @@ function writeStatus(state, message) {
 }
 
 function saveRotatedRefreshToken(token) {
-  if (process.env.GITHUB_ACTIONS !== 'true' || !ghToken) {
-    return false;
-  }
+  if (process.env.GITHUB_ACTIONS !== 'true' || !ghToken) return false;
 
-  // Actions 로그에서 새 토큰이 노출되지 않도록 마스킹합니다.
   console.log('::add-mask::' + token);
 
   for (let attempt = 1; attempt <= 3; attempt++) {
@@ -54,11 +50,6 @@ function saveRotatedRefreshToken(token) {
     if (!result.error && result.status === 0) {
       console.log('GitHub KAKAO_REFRESH_TOKEN Secret 자동 업데이트 성공.');
       return true;
-    }
-
-    if (attempt < 3) {
-      // 토큰 값이나 CLI의 stdout/stderr는 절대 출력하지 않습니다.
-      // 재시도 간격은 짧게 유지합니다.
     }
   }
 
@@ -92,12 +83,12 @@ const t = await post('https://kauth.kakao.com/oauth/token', {
 });
 if (t.status !== 200 || !t.j.access_token) {
   console.error('토큰 갱신 실패:', t.status, t.j.error_code || t.j.error || '');
-  writeStatus('error', `토큰 갱신 실패 (HTTP ${t.status}, ${t.j.error_code || t.j.error || '코드 없음'})`);
+  writeStatus('error', \`토큰 갱신 실패 (HTTP \${t.status}, \${t.j.error_code || t.j.error || '코드 없음'})\`);
   process.exit(1);
 }
 console.log('::add-mask::' + t.j.access_token);
 
-// 2) 카카오가 새 리프레시 토큰을 발급했다면 메시지 발송 전에 GitHub Secret부터 교체합니다.
+// 2) 새 리프레시 토큰은 메시지 발송 전에 GitHub Secret에 저장합니다.
 if (typeof t.j.refresh_token === 'string' && t.j.refresh_token.trim()) {
   if (!saveRotatedRefreshToken(t.j.refresh_token)) {
     console.error('새 리프레시 토큰을 GitHub Secret에 저장하지 못해 테스트 메시지 발송을 중단했어요.');
@@ -110,7 +101,7 @@ if (typeof t.j.refresh_token === 'string' && t.j.refresh_token.trim()) {
 const home = 'https://euseong1013.github.io/poke-alert/';
 const template = {
   object_type: 'text',
-  text: '[POKÉ ALERT]\\n\\n테스트 메시지예요. 이 메시지가 보이면 카카오톡 연결이 성공한 거예요!',
+  text: '[POKÉ ALERT]\n\n테스트 메시지예요. 이 메시지가 보이면 카카오톡 연결이 성공한 거예요!',
   link: { web_url: home, mobile_web_url: home },
   button_title: '화면 열기',
 };
@@ -124,6 +115,6 @@ if (s.status === 200 && s.j.result_code === 0) {
   writeStatus('connected');
 } else {
   console.error('발송 실패:', s.status, s.j.code ?? '');
-  writeStatus('error', `발송 실패 (HTTP ${s.status}, 코드 ${s.j.code ?? '없음'})`);
+  writeStatus('error', \`발송 실패 (HTTP \${s.status}, 코드 \${s.j.code ?? '없음'})\`);
   process.exit(1);
 }
