@@ -191,7 +191,7 @@ test('제품 상세 페이지에서 게시일·선행 발매일·정식 발매�
       [wave.href]: '<p>발매일 2026-12-23</p><p>카드샵 선행 발매 결정!</p><p>일정 : 2026년 12월 18일(금)</p>',
       [deck.href]: '<p>발매일 2026-12-11</p>'
     },
-    robots: 'User-agent: *\\nAllow: /'
+    robots: 'User-agent: *'
   });
   eq(run(sb).code, 0);
   const products = readJson(sb.data).products;
