@@ -1,6 +1,13 @@
 name: monitor-selftest
 
 on:
+  push:
+    branches:
+      - '**'
+    paths:
+      - 'monitor.mjs'
+      - 'test/monitor.test.mjs'
+      - '.github/workflows/monitor-selftest.yml'
   pull_request:
     branches:
       - main
