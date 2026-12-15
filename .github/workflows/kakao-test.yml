@@ -4,9 +4,9 @@ on:
   workflow_dispatch:   # 수동 실행 전용 (저장소 주인만 실행할 수 있어요)
 
 permissions:
-  contents: write      # 결과(연결 상태)를 docs/data.json에 저장하기 위해 필요
+  contents: write
 
-# monitor 작업과 같은 이름의 그룹: 두 작업이 동시에 저장하다 충돌하지 않도록 한 줄로 세웁니다.
+# monitor 작업과 같은 그룹: 두 작업이 동시에 저장하다 충돌하지 않도록 한 줄로 세웁니다.
 concurrency:
   group: monitor
   cancel-in-progress: false
@@ -16,18 +16,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
+
+      - name: GitHub App 인증 (Secret 갱신용)
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.POKE_ALERT_APP_ID }}
+          private-key: ${{ secrets.POKE_ALERT_APP_PRIVATE_KEY }}
+          owner: euseong1013
+          repositories: poke-alert
+          permission-secrets: write
+
       - name: 카카오톡 테스트 메시지 보내기
         run: node kakao-test.mjs
         env:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
           KAKAO_CLIENT_SECRET: ${{ secrets.KAKAO_CLIENT_SECRET }}
           KAKAO_REFRESH_TOKEN: ${{ secrets.KAKAO_REFRESH_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+
       - name: 연결 상태 저장
-        if: always()   # 발송이 실패해도 '오류' 상태를 화면에 남깁니다
+        if: always()
         run: |
           git config user.name "poke-alert-bot"
           git config user.email "poke-alert-bot@users.noreply.github.com"
