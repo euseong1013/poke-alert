@@ -52,11 +52,66 @@ html {
 body {
   margin:0;
   min-height:100vh;
-  background:var(--page);
+  background:#11121b;
   color:var(--ink);
   font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   line-height:1.6;
   overflow-wrap:anywhere;
+}
+
+/* 원본 시안의 붉은 곡선과 물결을 살린 움직이는 배경 */
+.ambient-bg {
+  position:fixed;
+  inset:0;
+  z-index:0;
+  overflow:hidden;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% -18%,#551020 0%,transparent 38%),
+    radial-gradient(ellipse at 0% 55%,#390b20 0%,transparent 30%),
+    radial-gradient(ellipse at 100% 78%,#4a0b1c 0%,transparent 32%),
+    linear-gradient(145deg,#10111a 0%,#191522 52%,#10111a 100%);
+}
+.ambient-bg::before,
+.ambient-bg::after {
+  content:"";
+  position:absolute;
+  width:min(75vw,900px);
+  aspect-ratio:1;
+  border-radius:44% 56% 62% 38% / 48% 42% 58% 52%;
+  border:clamp(18px,4vw,58px) solid #d90c2c;
+  box-shadow:
+    0 0 0 14px #e51b2b22,
+    0 0 55px #e51b2b38,
+    inset 0 0 45px #e51b2b22;
+  opacity:.48;
+  animation:wave-drift 24s ease-in-out infinite alternate;
+}
+.ambient-bg::before {
+  top:-48%;
+  left:-28%;
+  transform:rotate(-24deg);
+}
+.ambient-bg::after {
+  right:-34%;
+  bottom:-62%;
+  width:min(82vw,1050px);
+  border-color:#b90d36;
+  opacity:.42;
+  animation-duration:31s;
+  animation-direction:alternate-reverse;
+}
+@keyframes wave-drift {
+  0% { transform:translate3d(-2%,0,0) rotate(-24deg) scale(.96); }
+  50% { transform:translate3d(2%,2%,0) rotate(2deg) scale(1.04); }
+  100% { transform:translate3d(-1%,4%,0) rotate(22deg) scale(.99); }
+}
+.page {
+  position:relative;
+  z-index:1;
+}
+@media(prefers-reduced-motion:reduce) {
+  .ambient-bg::before,.ambient-bg::after { animation:none; }
 }
 
 .page {
@@ -421,6 +476,7 @@ footer strong {
 </head>
 
 <body>
+<div class="ambient-bg" aria-hidden="true"></div>
 <div class="page">
 
 <header>
