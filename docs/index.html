@@ -320,6 +320,13 @@ header {
   font-size:13px;
 }
 
+.notice-release-date {
+  margin-top:4px;
+  color:var(--green);
+  font-size:13px;
+  font-weight:750;
+}
+
 .category-tag {
   display:inline-block;
   margin-top:8px;
@@ -694,8 +701,24 @@ function fillList(id,items,emptyText,category) {
     if (dateText) {
       const date = document.createElement("div");
       date.className = "notice-date";
-      date.textContent = dateText;
+      date.textContent = "게시일: " + dateText;
       li.appendChild(date);
+    }
+
+    const preReleaseText = formatItemDate(item.preReleaseDate);
+    if (preReleaseText) {
+      const preRelease = document.createElement("div");
+      preRelease.className = "notice-release-date";
+      preRelease.textContent = "카드샵 선행 발매: " + preReleaseText;
+      li.appendChild(preRelease);
+    }
+
+    const releaseText = formatItemDate(item.releaseDate);
+    if (releaseText) {
+      const release = document.createElement("div");
+      release.className = "notice-release-date";
+      release.textContent = "정식 발매: " + releaseText;
+      li.appendChild(release);
     }
 
     const tag = document.createElement("span");
