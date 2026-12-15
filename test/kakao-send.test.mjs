@@ -156,7 +156,12 @@ test('GitHub Secret 갱신은 가짜 CLI만 호출한 뒤 메시지를 보낸다
     assert.equal(cli[0].inputProvided, true);
     assert.equal(run.calls.filter(call => call.type === 'fetch').length, 2);
     assert.equal(run.state.pending.length, 0);
-    assert.equal(run.result.stdout.includes('fake-rotated-refresh-token'), false);
+    // The only permitted occurrence is the Actions masking directive itself.
+    const stdoutWithoutMaskDirective = run.result.stdout.replace(
+      '::add-mask::fake-rotated-refresh-token',
+      ''
+    );
+    assert.equal(stdoutWithoutMaskDirective.includes('fake-rotated-refresh-token'), false);
     assert.equal(run.result.stderr.includes('fake-rotated-refresh-token'), false);
   } finally {
     run.cleanup();
