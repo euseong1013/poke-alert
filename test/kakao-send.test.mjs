@@ -182,3 +182,92 @@ test('토큰 갱신 인증 실패 시 알림을 보존하고 발송 API를 호�
     run.cleanup();
   }
 });
+
+
+test('HTTP 429는 Retry-After에 따라 안전하게 재시도한 뒤 성공 처리한다', () => {
+  const run = runSender({
+    pending: [target],
+    responses: [
+      tokenOk,
+      { status: 429, headers: { 'retry-after': '0' }, body: { message: 'rate limited' } },
+      sendOk
+    ]
+  });
+  try {
+    assert.equal(run.result.status, 0, run.result.stderr);
+    assert.equal(run.calls.filter(call => call.type === 'fetch').length, 3);
+    assert.equal(run.state.pending.length, 0);
+    assert.equal(run.state.sent.length, 1);
+  } finally {
+    run.cleanup();
+  }
+});
+
+test('전송 전 연결 실패는 안전 재시도하고 성공 응답을 받으면 완료한다', () => {
+  const run = runSender({
+    pending: [target],
+    responses: [
+      tokenOk,
+      { throwCode: 'ENOTFOUND' },
+      sendOk
+    ]
+  });
+  try {
+    assert.equal(run.result.status, 0, run.result.stderr);
+    assert.equal(run.calls.filter(call => call.type === 'fetch').length, 3);
+    assert.equal(run.state.pending.length, 0);
+    assert.equal(run.state.sent.length, 1);
+  } finally {
+    run.cleanup();
+  }
+});
+
+test('불확실 횟수가 3회가 되면 다음 실행에서 자동 발송을 보류한다', () => {
+  const uncertainRun = runSender({
+    pending: [{ ...target, uncertain: 2 }],
+    responses: [
+      tokenOk,
+      { status: 503, body: { message: 'temporary error' } }
+    ]
+  });
+  try {
+    assert.equal(uncertainRun.result.status, 1);
+    assert.equal(uncertainRun.state.pending.length, 1);
+    assert.equal(uncertainRun.state.pending[0].uncertain, 3);
+    assert.equal(uncertainRun.calls.filter(call => call.type === 'fetch').length, 2);
+  } finally {
+    uncertainRun.cleanup();
+  }
+
+  const heldRun = runSender({ pending: [{ ...target, uncertain: 3 }] });
+  try {
+    assert.equal(heldRun.result.status, 0);
+    assert.equal(heldRun.calls.filter(call => call.type === 'fetch').length, 0);
+    assert.equal(heldRun.state.pending.length, 1);
+    assert.equal(heldRun.state.pending[0].uncertain, 3);
+    assert.match(heldRun.data.kakao.message, /3번 불확실/);
+  } finally {
+    heldRun.cleanup();
+  }
+});
+
+test('한 번의 실행에서는 최대 10건만 보내고 나머지는 pending에 남긴다', () => {
+  const items = Array.from({ length: 12 }, (_, index) => ({
+    ...target,
+    title: `테스트 카드 상품 ${index + 1}`,
+    url: `https://pokemonkorea.co.kr/news/${index + 1}`
+  }));
+  const run = runSender({
+    pending: items,
+    responses: [tokenOk, ...Array.from({ length: 10 }, () => sendOk)]
+  });
+  try {
+    assert.equal(run.result.status, 0, run.result.stderr);
+    assert.equal(run.calls.filter(call => call.type === 'fetch').length, 11);
+    assert.equal(run.state.sent.length, 10);
+    assert.equal(run.state.pending.length, 2);
+    assert.deepEqual(run.state.pending.map(item => item.url), items.slice(10).map(item => item.url));
+  } finally {
+    run.cleanup();
+  }
+});

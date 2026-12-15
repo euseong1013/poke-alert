@@ -18,6 +18,11 @@ globalThis.fetch = async url => {
     throw new Error('Unexpected fetch: no mocked response remains');
   }
   const next = responses[responseIndex++];
+  if (next.throwCode) {
+    const error = new Error('mocked network failure');
+    error.cause = { code: next.throwCode };
+    throw error;
+  }
   return {
     status: next.status,
     headers: { get: name => next.headers?.[String(name).toLowerCase()] ?? null },
