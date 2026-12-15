@@ -1,0 +1,27 @@
+name: kakao-test-safety-tests
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'kakao-test.mjs'
+      - 'test/kakao-test.test.mjs'
+      - 'test/kakao-test.mock.mjs'
+      - '.github/workflows/kakao-test.yml'
+      - '.github/workflows/kakao-test-safety-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: 카카오 수동 테스트 안전성 검증
+        run: node --test test/kakao-test.test.mjs
