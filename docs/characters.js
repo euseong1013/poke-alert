@@ -1,0 +1,78 @@
+(() => {
+  "use strict";
+  const KEY = "poke-alert-collection-v1";
+  const characters = [
+    {name:"초록 새싹",icon:"🌱",unlockAt:1,line:"안녕! 오늘도 새로운 소식을 찾아볼까?"},
+    {name:"보라 드래곤",icon:"🐉",unlockAt:3,line:"신제품 소식은 내가 찾아볼게!"},
+    {name:"노란 번개",icon:"⚡",unlockAt:5,line:"새 소식 확인은 빠르게!"},
+    {name:"갈색 둥근이",icon:"🟤",unlockAt:10,line:"발매일을 놓치지 않도록 확인해 봐."},
+    {name:"검은 몬스터",icon:"⚫",unlockAt:15,line:"알림 내역도 한 번 살펴봐!"},
+    {name:"회색 찡그리",icon:"🪨",unlockAt:20,line:"궁금한 소식은 공식 링크에서 확인해 줘."},
+    {name:"노란 종",icon:"🔔",unlockAt:25,line:"새로운 알림이 있는지 확인해 볼까?"},
+    {name:"하얀 토끼",icon:"🐰",unlockAt:30,line:"오늘도 방문해 줘서 고마워!"},
+    {name:"하얀 고양이",icon:"🐱",unlockAt:40,line:"도감 완성을 향해 가고 있어!"}
+  ];
+  function todayKey(){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const get=t=>parts.find(p=>p.type===t)?.value||"";
+    return get("year")+"-"+get("month")+"-"+get("day");
+  }
+  let days=[];
+  try {
+    const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(saved&&Array.isArray(saved.days)) days=[...new Set(saved.days.filter(x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
+  } catch(_){}
+  const today=todayKey();
+  if(!days.includes(today)) days.push(today);
+  days.sort();
+  try{localStorage.setItem(KEY,JSON.stringify({days}));}catch(_){}
+  const count=days.length;
+  const unlocked=characters.filter(c=>count>=c.unlockAt);
+  const next=characters.find(c=>count<c.unlockAt);
+  const percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
+  const style=document.createElement("style");
+  style.textContent=[
+    ".collection-panel{margin:18px 0 20px;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 7px 22px #00000008}",
+    ".collection-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}",
+    ".collection-title{margin:0;font-size:19px;font-weight:900;color:var(--ink)}",
+    ".collection-count{font-size:13px;font-weight:800;color:var(--red)}",
+    ".collection-intro{margin:5px 0 15px;color:var(--sub);font-size:13px}",
+    ".collection-progress{height:9px;background:var(--line);border-radius:20px;overflow:hidden}",
+    ".collection-progress>span{display:block;height:100%;width:var(--progress);background:linear-gradient(90deg,#ff9aaa,#e51b2b);border-radius:20px}",
+    ".collection-next{margin:8px 0 16px;color:var(--sub);font-size:12px}",
+    ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
+    ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--page)}",
+    ".collection-character .avatar{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:17px;background:#fff;font-size:31px}",
+    ".collection-character strong{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}",
+    ".collection-character small{display:block;margin-top:3px;color:var(--sub);font-size:10px}",
+    ".collection-character.locked .avatar{filter:grayscale(1);opacity:.45}",
+    ".collection-character.locked strong{color:var(--sub)}",
+    ".collection-guide{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:flex-end;gap:9px;max-width:min(330px,calc(100vw - 28px));pointer-events:none}",
+    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border:2px solid #fff;border-radius:20px;background:#fff;box-shadow:0 5px 20px #0002;font-size:34px}",
+    ".collection-guide .guide-bubble{padding:11px 13px;border:1px solid var(--line);border-radius:15px 15px 3px 15px;background:var(--panel);color:var(--ink);box-shadow:0 5px 20px #0002;font-size:13px;font-weight:700;line-height:1.45}",
+    ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:var(--sub);font-size:10px;font-weight:500}",
+    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-guide{right:10px;bottom:10px}.collection-guide .guide-avatar{width:48px;height:48px;font-size:28px}.collection-guide .guide-bubble{max-width:220px;font-size:12px}}"
+  ].join("");
+  document.head.appendChild(style);
+  const panel=document.createElement("section");
+  panel.className="collection-panel";
+  panel.setAttribute("aria-labelledby","collection-title");
+  const cards=characters.map(c=>{
+    const open=count>=c.unlockAt;
+    return '<div class="collection-character'+(open?'':' locked')+'"><span class="avatar" aria-hidden="true">'+(open?c.icon:'🔒')+'</span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
+  }).join("");
+  panel.innerHTML=
+    '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
+    '<p class="collection-intro">매일 방문하면 새로운 친구를 만날 수 있어요.</p>'+
+    '<div class="collection-progress" role="progressbar" aria-label="다음 캐릭터 해금 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="--progress:'+percent+'%"><span></span></div>'+
+    '<p class="collection-next">'+(next?'다음 캐릭터까지 '+(next.unlockAt-count)+'일 더 방문해 주세요. ('+count+' / '+next.unlockAt+'회)':'축하해요! 모든 캐릭터를 만났어요.')+'</p>'+
+    '<div class="collection-grid">'+cards+'</div>';
+  const status=document.querySelector(".status-grid");
+  if(status) status.insertAdjacentElement("afterend",panel);
+  const guideCharacter=unlocked[unlocked.length-1]||characters[0];
+  const guide=document.createElement("aside");
+  guide.className="collection-guide";
+  guide.setAttribute("aria-label","캐릭터 안내");
+  guide.innerHTML='<span class="guide-avatar" aria-hidden="true">'+guideCharacter.icon+'</span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감</small></span>';
+  document.body.appendChild(guide);
+})();
