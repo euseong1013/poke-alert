@@ -32,18 +32,18 @@
   const percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
   const style=document.createElement("style");
   style.textContent=[
-    ".collection-panel{margin:18px 0 20px;padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:0 7px 22px #00000008}",
+    ".collection-panel{margin:18px 0 20px;padding:20px;background:linear-gradient(135deg,#eff9ed 0%,#fff8e8 55%,#f1f5ff 100%);border:1px solid #dce8d8;border-radius:20px;box-shadow:0 9px 28px #182b1b18;color:#26352a}",
     ".collection-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}",
-    ".collection-title{margin:0;font-size:19px;font-weight:900;color:var(--ink)}",
-    ".collection-count{font-size:13px;font-weight:800;color:var(--red)}",
-    ".collection-intro{margin:5px 0 15px;color:var(--sub);font-size:13px}",
-    ".collection-progress{height:9px;background:var(--line);border-radius:20px;overflow:hidden}",
+    ".collection-title{margin:0;font-size:19px;font-weight:900;color:#26352a}",
+    ".collection-count{font-size:13px;font-weight:800;color:#b82b42}",
+    ".collection-intro{margin:5px 0 15px;color:#647365;font-size:13px}",
+    ".collection-progress{height:9px;background:#dce8d8;border-radius:20px;overflow:hidden}",
     ".collection-progress>span{display:block;height:100%;width:var(--progress);background:linear-gradient(90deg,#ff9aaa,#e51b2b);border-radius:20px}",
-    ".collection-next{margin:8px 0 16px;color:var(--sub);font-size:12px}",
+    ".collection-next{margin:8px 0 16px;color:#647365;font-size:12px}",
     ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
-    ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--page)}",
-    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:64px;height:64px;margin:0 auto 6px;border-radius:17px;background:#fff;overflow:visible}",
-    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;border-radius:14px}",
+    ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid #e0e8dc;border-radius:16px;background:#ffffffc9;box-shadow:0 3px 10px #26352a0a}",
+    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:76px;height:76px;margin:0 auto 8px;border-radius:20px;background:linear-gradient(145deg,#fff 0%,#f7f8ef 100%);overflow:visible;box-shadow:inset 0 0 0 1px #e8eee2}",
+    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:4px;object-fit:contain;border-radius:18px}",
     ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
     ".collection-character.dragon-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
     "@keyframes dragon-unlock{0%{transform:scale(.65) rotate(-12deg);filter:drop-shadow(0 0 0 #c99aff)}55%{transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 18px #c99aff)}100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 5px #c99aff)}}",
@@ -54,9 +54,9 @@
     "@keyframes dragon-left-wing{from{transform:rotate(24deg) scaleY(.78)}to{transform:rotate(-28deg) scaleY(1.08)}}",
     "@keyframes dragon-right-wing{from{transform:rotate(-24deg) scaleY(.78)}to{transform:rotate(28deg) scaleY(1.08)}}",
     ".collection-character strong{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}",
-    ".collection-character small{display:block;margin-top:3px;color:var(--sub);font-size:10px}",
+    ".collection-character small{display:block;margin-top:3px;color:#718071;font-size:10px}",
     ".collection-character.locked .avatar img{filter:grayscale(1);opacity:.42}",
-    ".collection-character.locked strong{color:var(--sub)}",
+    ".collection-character.locked strong{color:#788276}",
     ".collection-guide{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:flex-end;gap:9px;max-width:min(330px,calc(100vw - 28px));pointer-events:none}",
     ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border:2px solid #fff;border-radius:20px;background:#fff;box-shadow:0 5px 20px #0002;overflow:hidden}",
     ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain}",
@@ -72,7 +72,8 @@
   const cards=characters.map(c=>{
     const open=count>=c.unlockAt;
     const celebrate=open&&c.unlockAt===11&&count===11;
-    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'"><span class="avatar"><img src="'+c.image+'" alt="'+c.name+'" loading="lazy"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
+    const imageUrl=new URL(c.image,document.baseURI).href+'?v=20261216';
+    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'"><span class="avatar"><img src="'+imageUrl+'" alt="'+c.name+'" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
   }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
