@@ -42,8 +42,8 @@
     ".collection-next{margin:8px 0 16px;color:var(--sub);font-size:12px}",
     ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
     ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid var(--line);border-radius:16px;background:var(--page);box-shadow:none}",
-    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:76px;height:76px;margin:0 auto 8px;border-radius:20px;background:#fff;overflow:visible}",
-    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:4px;object-fit:contain;border-radius:18px}",
+    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:96px;height:96px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
+    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
     ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
     ".collection-character.dragon-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
     "@keyframes dragon-unlock{0%{transform:scale(.65) rotate(-12deg);filter:drop-shadow(0 0 0 #c99aff)}55%{transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 18px #c99aff)}100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 5px #c99aff)}}",
@@ -57,13 +57,13 @@
     ".collection-character small{display:block;margin-top:3px;color:var(--sub);font-size:10px}",
     ".collection-character.locked .avatar img{filter:grayscale(1);opacity:.42}",
     ".collection-character.locked strong{color:var(--sub)}",
-    ".collection-guide{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:flex-end;gap:9px;max-width:min(330px,calc(100vw - 28px));pointer-events:none}",
-    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border:2px solid #fff;border-radius:20px;background:#fff;box-shadow:0 5px 20px #0002;overflow:hidden}",
-    ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain}",
+    ".collection-guide{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:flex-end;gap:9px;max-width:min(370px,calc(100vw - 28px));pointer-events:none}",
+    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:92px;height:92px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}",
+    ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain;background:transparent;filter:drop-shadow(0 3px 5px #0003)}",
     ".collection-guide .guide-bubble{padding:11px 13px;border:1px solid var(--line);border-radius:15px 15px 3px 15px;background:var(--panel);color:var(--ink);box-shadow:0 5px 20px #0002;font-size:13px;font-weight:700;line-height:1.45}",
     ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:var(--sub);font-size:10px;font-weight:500}",
     "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{animation:none!important}}",
-    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-guide{right:10px;bottom:10px}.collection-guide .guide-avatar{width:48px;height:48px;font-size:28px}.collection-guide .guide-bubble{max-width:220px;font-size:12px}}"
+    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-character .avatar{width:82px;height:82px}.collection-guide{right:10px;bottom:10px}.collection-guide .guide-avatar{width:70px;height:70px}.collection-guide .guide-bubble{max-width:220px;font-size:12px}}"
   ].join("");
   document.head.appendChild(style);
   const panel=document.createElement("section");
