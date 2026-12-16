@@ -2,15 +2,15 @@
   "use strict";
   const KEY = "poke-alert-collection-v1";
   const characters = [
-    {name:"초록 새싹",icon:"🌱",unlockAt:1,line:"안녕! 오늘도 새로운 소식을 찾아볼까?"},
-    {name:"보라 드래곤",icon:"🐉",unlockAt:11,line:"드디어 만났네! 날개를 파닥이며 새 소식을 알려줄게!"},
-    {name:"노란 번개",icon:"⚡",unlockAt:2,line:"새 소식은 내가 번개처럼 알려줄게!"},
-    {name:"갈색 둥근이",icon:"🟤",unlockAt:7,line:"발매일을 놓치지 않도록 확인해 봐."},
-    {name:"검은 몬스터",icon:"⚫",unlockAt:6,line:"알림 내역도 한 번 살펴봐!"},
-    {name:"회색 찡그리",icon:"🪨",unlockAt:8,line:"궁금한 소식은 공식 링크에서 확인해 줘."},
-    {name:"노란 종",icon:"🔔",unlockAt:3,line:"새로운 알림이 있는지 확인해 볼까?"},
-    {name:"하얀 토끼",icon:"🐰",unlockAt:5,line:"오늘도 방문해 줘서 고마워!"},
-    {name:"하얀 고양이",icon:"🐱",unlockAt:4,line:"도감 완성을 향해 가고 있어!"}
+    {name:"초록 새싹",image:"sprout.png",unlockAt:1,line:"안녕! 오늘도 새로운 소식을 찾아볼까?"},
+    {name:"노란 번개",image:"lightning.png",unlockAt:2,line:"새 소식은 내가 번개처럼 알려줄게!"},
+    {name:"노란 종",image:"bell.png",unlockAt:3,line:"새로운 알림이 있는지 확인해 볼까?"},
+    {name:"하얀 고양이",image:"cat.png",unlockAt:4,line:"도감 완성을 향해 가고 있어!"},
+    {name:"하얀 토끼",image:"rabbit.png",unlockAt:5,line:"오늘도 방문해 줘서 고마워!"},
+    {name:"검은 몬스터",image:"shadow.png",unlockAt:6,line:"알림 내역도 한 번 살펴봐!"},
+    {name:"갈색 둥근이",image:"brown.png",unlockAt:7,line:"발매일을 놓치지 않도록 확인해 봐."},
+    {name:"회색 찡그리",image:"stone.png",unlockAt:8,line:"궁금한 소식은 공식 링크에서 확인해 줘."},
+    {name:"보라 드래곤",image:"dragon.png",unlockAt:11,line:"드디어 만났네! 날개를 파닥이며 새 소식을 알려줄게!"}
   ];
   function todayKey(){
     const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
@@ -42,9 +42,12 @@
     ".collection-next{margin:8px 0 16px;color:var(--sub);font-size:12px}",
     ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
     ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid var(--line);border-radius:14px;background:var(--page)}",
-    ".collection-character .avatar{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 6px;border-radius:17px;background:#fff;font-size:31px}",
-    ".collection-character.dragon-unlocked .avatar{position:relative;isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
-    ".collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{content:\"\";position:absolute;top:15px;width:17px;height:23px;background:#b58bea;border:2px solid #7651a5;z-index:-1}",
+    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:64px;height:64px;margin:0 auto 6px;border-radius:17px;background:#fff;overflow:visible}",
+    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;border-radius:14px}",
+    ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
+    ".collection-character.dragon-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
+    "@keyframes dragon-unlock{0%{transform:scale(.65) rotate(-12deg);filter:drop-shadow(0 0 0 #c99aff)}55%{transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 18px #c99aff)}100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 5px #c99aff)}}",
+    ".collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{content:\"\";position:absolute;top:15px;width:20px;height:25px;background:#b58bea;border:2px solid #7651a5;z-index:0}",
     ".collection-character.dragon-unlocked .avatar:before{left:-8px;border-radius:100% 0 70% 20%;transform-origin:right bottom;animation:dragon-left-wing .42s ease-in-out infinite alternate}",
     ".collection-character.dragon-unlocked .avatar:after{right:-8px;border-radius:0 100% 20% 70%;transform-origin:left bottom;animation:dragon-right-wing .42s ease-in-out infinite alternate}",
     "@keyframes dragon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}",
@@ -52,10 +55,11 @@
     "@keyframes dragon-right-wing{from{transform:rotate(-24deg) scaleY(.78)}to{transform:rotate(28deg) scaleY(1.08)}}",
     ".collection-character strong{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}",
     ".collection-character small{display:block;margin-top:3px;color:var(--sub);font-size:10px}",
-    ".collection-character.locked .avatar{filter:grayscale(1);opacity:.45}",
+    ".collection-character.locked .avatar img{filter:grayscale(1);opacity:.42}",
     ".collection-character.locked strong{color:var(--sub)}",
     ".collection-guide{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:flex-end;gap:9px;max-width:min(330px,calc(100vw - 28px));pointer-events:none}",
-    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border:2px solid #fff;border-radius:20px;background:#fff;box-shadow:0 5px 20px #0002;font-size:34px}",
+    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;border:2px solid #fff;border-radius:20px;background:#fff;box-shadow:0 5px 20px #0002;overflow:hidden}",
+    ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain}",
     ".collection-guide .guide-bubble{padding:11px 13px;border:1px solid var(--line);border-radius:15px 15px 3px 15px;background:var(--panel);color:var(--ink);box-shadow:0 5px 20px #0002;font-size:13px;font-weight:700;line-height:1.45}",
     ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:var(--sub);font-size:10px;font-weight:500}",
     "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{animation:none!important}}",
@@ -67,8 +71,9 @@
   panel.setAttribute("aria-labelledby","collection-title");
   const cards=characters.map(c=>{
     const open=count>=c.unlockAt;
-    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+'"><span class="avatar" aria-hidden="true">'+(open?c.icon:'🔒')+'</span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
-  }).join("");
+    const celebrate=open&&c.unlockAt===11&&count===11;
+    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'"><span class="avatar"><img src="assets/characters/'+c.image+'" alt="'+c.name+'" loading="lazy"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
+  }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
     '<p class="collection-intro">매일 방문하면 새로운 친구를 만날 수 있어요.</p>'+
@@ -81,6 +86,6 @@
   const guide=document.createElement("aside");
   guide.className="collection-guide";
   guide.setAttribute("aria-label","캐릭터 안내");
-  guide.innerHTML='<span class="guide-avatar" aria-hidden="true">'+guideCharacter.icon+'</span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감</small></span>';
+  guide.innerHTML='<span class="guide-avatar"><img src="assets/characters/'+guideCharacter.image+'" alt=""></span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감</small></span>';
   document.body.appendChild(guide);
 })();
