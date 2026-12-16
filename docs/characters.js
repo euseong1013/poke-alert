@@ -72,7 +72,7 @@
   const cards=characters.map(c=>{
     const open=count>=c.unlockAt;
     const celebrate=open&&c.unlockAt===11&&count===11;
-    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'"><span class="avatar"><img src="assets/characters/'+c.image+'" alt="'+c.name+'" loading="lazy"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
+    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'"><span class="avatar"><img src="'+c.image+'" alt="'+c.name+'" loading="lazy"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
   }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
@@ -86,6 +86,6 @@
   const guide=document.createElement("aside");
   guide.className="collection-guide";
   guide.setAttribute("aria-label","캐릭터 안내");
-  guide.innerHTML='<span class="guide-avatar"><img src="assets/characters/'+guideCharacter.image+'" alt=""></span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감</small></span>';
+  guide.innerHTML='<span class="guide-avatar"><img src="'+guideCharacter.image+'" alt=""></span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감</small></span>';
   document.body.appendChild(guide);
 })();
