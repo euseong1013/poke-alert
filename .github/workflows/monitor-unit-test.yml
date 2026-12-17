@@ -20,3 +20,9 @@ jobs:
 
       - name: 모니터 테스트 (가짜 홈페이지, 실제 홈페이지 접속 없음)
         run: node test/monitor.test.mjs
+
+      - name: 카카오톡 발송 단위 테스트 (가짜 응답, 실제 발송 없음)
+        run: npm run test:kakao
+
+      - name: 전체 알림 흐름 통합 테스트 (가짜 홈페이지·가짜 카카오, 실제 발송 없음)
+        run: node --test test/pipeline.test.mjs
