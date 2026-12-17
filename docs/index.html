@@ -472,6 +472,134 @@ footer strong {
   .status-card { padding:12px; }
   .notice-link,.notice-title { font-size:13px; }
 }
+
+/* POKÉ ALERT pastel app redesign */
+:root{
+  color-scheme:light!important;
+  --red:#d95c78;--red-dark:#9b4b68;--yellow:#f2d48d;
+  --ink:#493e55;--sub:#887d91;--line:#eee4ef;--green:#4d9b7c;
+  --panel:#fffdfb;--page:#f7f2fa;--error:#b42318;
+}
+body{background:#f7f2fa!important;color:#493e55}
+.ambient-bg{display:none}
+.page{width:min(100% - 30px,820px);padding:22px 0 112px}
+header{gap:12px;margin:0 0 14px}
+.logo{width:48px;height:48px;border:0;border-radius:14px;box-shadow:none;object-fit:contain}
+.brand-name{font-size:27px;letter-spacing:-.8px;color:#493e55}
+.brand-name span{color:#d95c78}
+.brand-description{font-size:12px;color:#887d91}
+.hero-card{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  overflow:hidden;margin:8px 0 16px;padding:17px 18px;min-height:164px;
+  border:1px solid #f0e4f0;border-radius:24px;
+  background:linear-gradient(115deg,#fff8f5 0%,#f5edfb 52%,#fcecf2 100%);
+  box-shadow:0 8px 24px #78618a12;
+}
+.hero-copy{position:relative;z-index:2;max-width:48%}
+.hero-eyebrow{font-size:11px;font-weight:900;letter-spacing:.08em;color:#bd6684}
+.hero-title{margin:5px 0 7px;font-size:22px;line-height:1.25;font-weight:950;letter-spacing:-.7px;color:#493e55}
+.hero-desc{font-size:12px;line-height:1.55;color:#887d91}
+.hero-mascots{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;gap:0;width:53%;max-width:330px}
+.hero-mascots img{width:100%;height:58px;object-fit:contain;filter:drop-shadow(0 3px 3px #51415b20)}
+.hero-mascots img:nth-child(2),.hero-mascots img:nth-child(4){height:76px}
+.hero-mascots img:nth-child(3){height:91px}
+.hero-mascots img:nth-child(5){height:68px}
+.hero-spark{position:absolute;color:#e8bd65;font-size:20px;opacity:.85}
+.hero-spark.one{top:12px;right:18px}.hero-spark.two{bottom:10px;left:48%}
+.app-nav{
+  position:fixed;z-index:50;left:50%;bottom:12px;transform:translateX(-50%);
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
+  width:min(calc(100% - 22px),650px);padding:7px;
+  border:1px solid #eee4ef;border-radius:22px;background:#fffdfbf2;
+  box-shadow:0 8px 30px #4c36551f;backdrop-filter:blur(16px)
+}
+.app-nav button{
+  min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  border:0;border-radius:15px;background:transparent;color:#887d91;
+  padding:7px 2px;font:700 10px inherit;cursor:pointer
+}
+.app-nav button .nav-icon{font-size:19px;line-height:1.2}
+.app-nav button[aria-current="page"]{background:#f8e8ef;color:#bd5878}
+.app-nav button:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}
+.status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.status-card{
+  padding:13px;border:1px solid #eee4ef;border-left:1px solid #eee4ef;
+  border-radius:18px;background:#fffdfb;box-shadow:0 5px 16px #78618a0c;gap:10px
+}
+.status-card.green{border-left:1px solid #d8eee3}
+.status-card.yellow{border-left:1px solid #f3e7c9}
+.status-icon{width:35px;height:35px;border-radius:12px;background:#fbeaf0;color:#c45e7e;font-size:18px}
+.green .status-icon{background:#e8f5ee;color:#4d9b7c}
+.yellow .status-icon{background:#fbf2dc;color:#aa8740}
+.status-label{font-size:11px;color:#887d91}
+.status-value{font-size:14px;color:#493e55}
+.status-detail{font-size:11px;color:#887d91}
+.content-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 14px}
+.panel,.schedule-panel{
+  border:1px solid #eee4ef;border-radius:20px;background:#fffdfb;
+  box-shadow:0 6px 20px #78618a0c
+}
+.panel-heading{padding:14px 17px;background:#f6e8f0;color:#694b63}
+.panel-heading.yellow{background:#f8f0dc;color:#78623b}
+.panel-heading h2{font-size:16px}
+.panel-heading span{color:#9c8295;font-size:10px}
+.panel-content{padding:5px 17px 10px}
+.notice-item{padding:13px 0;border-color:#f1eaf1}
+.notice-link,.notice-title{font-size:14px;color:#9b4b68}
+.notice-date{font-size:11px;color:#998e9e}
+.category-tag{background:#f9e8ef;color:#a64e6d}
+.yellow-tag{background:#f8f0dc;color:#8a7040}
+.empty{padding:22px 8px;color:#9b91a0}
+.schedule-panel{padding:17px;margin-bottom:14px}
+.schedule-title{font-size:16px;color:#594b60}
+.schedule-date{color:#bd5878}
+footer{margin-top:12px;background:#f3e8f1;color:#786b80;border:1px solid #eee4ef}
+footer strong{color:#9b4b68}
+.collection-panel{
+  margin:0 0 14px!important;padding:17px!important;background:#fffdfb!important;
+  border:1px solid #eee4ef!important;border-radius:20px!important;
+  box-shadow:0 6px 20px #78618a0c!important;color:#493e55!important
+}
+.collection-title{font-size:17px!important;color:#594b60!important}
+.collection-count{color:#bd5878!important}
+.collection-intro,.collection-next{color:#887d91!important}
+.collection-progress{background:#f0e8f0!important}
+.collection-progress>span{background:linear-gradient(90deg,#e8a8bd,#b88bc9)!important}
+.collection-character{background:#fbf7fb!important;border:1px solid #eee4ef!important;box-shadow:0 3px 12px #78618a0a!important}
+.collection-character strong{color:#594b60}
+.collection-character small{color:#9a8e9e!important}
+.collection-character.locked strong{color:#9a8e9e!important}
+.collection-guide .guide-bubble{background:#fffdfb!important;border-color:#eee4ef!important;color:#493e55!important}
+.collection-guide .guide-bubble small{color:#887d91!important}
+.settings-card{
+  padding:18px;border:1px solid #eee4ef;border-radius:20px;background:#fffdfb;
+  box-shadow:0 6px 20px #78618a0c;margin-bottom:14px
+}
+.settings-card h2{margin:0 0 10px;font-size:17px;color:#594b60}
+.settings-row{padding:12px 0;border-bottom:1px solid #f1eaf1;font-size:13px;color:#665a70}
+.settings-row:last-child{border-bottom:0}
+.settings-row strong{display:block;color:#493e55;font-size:13px}
+.settings-row small{display:block;margin-top:3px;color:#887d91;font-size:11px}
+.settings-link{color:#a64e6d;font-weight:800;text-decoration:none}
+.view-title{margin:3px 0 12px;font-size:20px;color:#594b60;font-weight:950}
+[hidden]{display:none!important}
+@media(max-width:520px){
+ .page{width:calc(100% - 22px);padding:15px 0 105px}
+ .hero-card{min-height:148px;padding:14px;border-radius:20px}
+ .hero-copy{max-width:50%}.hero-title{font-size:19px}.hero-desc{font-size:11px}
+ .hero-mascots{width:52%}.hero-mascots img{height:48px}
+ .hero-mascots img:nth-child(2),.hero-mascots img:nth-child(4){height:63px}
+ .hero-mascots img:nth-child(3){height:76px}
+ .status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .status-card{padding:11px 9px;gap:8px}
+ .status-icon{width:30px;height:30px;font-size:16px}
+ .status-value{font-size:12px}
+ .app-nav{bottom:7px;width:calc(100% - 14px);padding:5px;gap:2px}
+ .app-nav button{padding:7px 1px;font-size:9px}
+ .app-nav button .nav-icon{font-size:18px}
+}
+@media(max-width:360px){.hero-title{font-size:17px}.hero-mascots img{height:42px}.status-label{font-size:10px}}
+
 </style>
 </head>
 
@@ -488,6 +616,26 @@ footer strong {
     </div>
   </div>
 </header>
+
+<section class="hero-card" aria-label="POKÉ ALERT 소개">
+  <span class="hero-spark one" aria-hidden="true">✦</span><span class="hero-spark two" aria-hidden="true">✧</span>
+  <div class="hero-copy">
+    <div class="hero-eyebrow">POKÉ ALERT · OFFICIAL NEWS WATCH</div>
+    <h1 class="hero-title">포켓몬 소식,<br>가장 빠르게!</h1>
+    <div class="hero-desc">새로운 카드와 추첨 소식을<br>놓치지 않도록 함께할게요.</div>
+  </div>
+  <div class="hero-mascots" aria-label="POKÉ ALERT 캐릭터들">
+    <img src="sprout.png" alt="초록 새싹"><img src="dragon.png" alt="보라 드래곤"><img src="bell.png" alt="종 캐릭터"><img src="rabbit.png" alt="토끼 캐릭터"><img src="lightning.png" alt="노란 번개">
+  </div>
+</section>
+<nav class="app-nav" aria-label="주요 메뉴">
+  <button type="button" data-tab="home" aria-current="page"><span class="nav-icon">⌂</span>홈</button>
+  <button type="button" data-tab="products"><span class="nav-icon">⭐</span>신제품</button>
+  <button type="button" data-tab="schedule"><span class="nav-icon">▦</span>추첨 일정</button>
+  <button type="button" data-tab="events"><span class="nav-icon">🎉</span>이벤트</button>
+  <button type="button" data-tab="collection"><span class="nav-icon">🐾</span>도감</button>
+  <button type="button" data-tab="settings"><span class="nav-icon">⚙</span>설정</button>
+</nav>
 
 <div id="fetch-error" role="alert" hidden>
   확인 기록 파일(data.json)을 불러오지 못했어요.
@@ -533,8 +681,8 @@ footer strong {
 
 </section>
 
-<div class="content-grid">
-  <section class="panel">
+<div class="content-grid" id="home-content">
+  <section class="panel" id="products-panel">
     <div class="panel-heading">
       <h2>최근 신상품</h2>
       <span>PRODUCT</span>
@@ -544,7 +692,7 @@ footer strong {
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="raffles-panel">
     <div class="panel-heading yellow">
       <h2>최근 추첨 이벤트</h2>
       <span>EVENT</span>
@@ -563,6 +711,15 @@ footer strong {
   <ul class="schedule-list" id="schedule"></ul>
 </section>
 
+
+<section class="settings-card" id="settings-panel" hidden>
+  <h2>서비스 설정</h2>
+  <div class="settings-row"><strong>모니터링 안내</strong><small>포켓몬코리아의 새로운 소식을 자동으로 확인해요.</small></div>
+  <div class="settings-row"><strong>카카오 알림</strong><small>연결된 카카오 계정의 나와의 채팅으로 알림을 보내는 방식이에요.</small></div>
+  <div class="settings-row"><strong>캐릭터 도감</strong><small>홈페이지에 방문한 날짜를 기준으로 캐릭터가 차례대로 해금돼요.</small></div>
+  <div class="settings-row"><strong>공식 사이트</strong><small><a class="settings-link" href="https://pokemonkorea.co.kr/" target="_blank" rel="noopener noreferrer">포켓몬코리아 바로가기 ↗</a></small></div>
+  <div class="settings-row"><strong>서비스 안내</strong><small>POKÉ ALERT는 포켓몬코리아와 관련 없는 비공식 개인 프로젝트입니다.</small></div>
+</section>
 <footer>
   <span>
     공지 제목, 링크, 날짜를 제공합니다.
@@ -884,5 +1041,43 @@ fetch("data.json?t=" + Date.now(),{cache:"no-store"})
   .catch(showLoadError);
 </script>
 <script src="characters.js?v=20261217-1" defer></script>
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+  const tabs=[...document.querySelectorAll("[data-tab]")];
+  const status=document.querySelector(".status-grid");
+  const content=document.getElementById("home-content");
+  const schedule=document.getElementById("schedulePanel");
+  const collection=document.querySelector(".collection-panel");
+  const products=document.getElementById("products-panel");
+  const raffles=document.getElementById("raffles-panel");
+  const settings=document.getElementById("settings-panel");
+  const footer=document.querySelector("footer");
+  function showTab(name){
+    tabs.forEach(button=>{
+      if(button.dataset.tab===name) button.setAttribute("aria-current","page");
+      else button.removeAttribute("aria-current");
+    });
+    const home=name==="home";
+    if(status) status.hidden=!(home||name==="settings");
+    if(content) content.hidden=!(home||name==="products"||name==="events");
+    if(products) products.hidden=!(home||name==="products");
+    if(raffles) raffles.hidden=!(home||name==="events");
+    if(schedule) {
+      const show=home||name==="schedule";
+      schedule.hidden=!show;
+      if(show && !schedule.querySelector(".schedule-item") && !schedule.querySelector(".empty")){
+        const empty=document.createElement("div");empty.className="empty";empty.textContent="아직 등록된 추첨 일정이 없어요.";schedule.appendChild(empty);
+      }
+    }
+    if(collection) collection.hidden=!(home||name==="collection");
+    if(settings) settings.hidden=name!=="settings";
+    if(footer) footer.hidden=!(home||name==="settings");
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+  tabs.forEach(button=>button.addEventListener("click",()=>showTab(button.dataset.tab)));
+  showTab("home");
+});
+</script>
 </body>
 </html>
