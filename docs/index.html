@@ -612,6 +612,72 @@ footer strong{color:#9b4b68}
   .hero-card.hero-poster-wrap{margin:8px 0 14px;border-radius:19px}
   .hero-poster{max-height:none}
 }
+
+/* Distinct inner pages + selectable theme */
+:root{color-scheme:light;--app-bg:#f7f2fa;--app-card:#fffdfb;--app-text:#493e55;--app-muted:#887d91;--app-line:#eee4ef;--app-accent:#d95c78}
+body{background:var(--app-bg)!important;color:var(--app-text)!important}
+body[data-theme="dark"]{
+ color-scheme:dark;--app-bg:#101421;--app-card:#1b2232;--app-text:#f4f2fb;--app-muted:#a9b0c2;--app-line:#30394d;--app-accent:#ff8299;
+ background:radial-gradient(ellipse at 50% -20%,#26365a 0%,transparent 48%),linear-gradient(160deg,#111727,#17172a 60%,#101421)!important;
+}
+body[data-theme="dark"] .ambient-bg{display:none}
+body[data-theme="dark"] .page{color:var(--app-text)}
+body[data-theme="dark"] .brand-name{color:#f4f2fb}
+body[data-theme="dark"] .brand-description{color:#a9b0c2}
+body[data-theme="dark"] .status-card,body[data-theme="dark"] .panel,body[data-theme="dark"] .schedule-panel,body[data-theme="dark"] .settings-card,body[data-theme="dark"] .collection-panel{
+ background:#1b2232!important;border-color:#30394d!important;color:#f4f2fb!important;box-shadow:0 10px 28px #05091455!important
+}
+body[data-theme="dark"] .status-label,body[data-theme="dark"] .status-detail,body[data-theme="dark"] .notice-date,body[data-theme="dark"] .collection-intro,body[data-theme="dark"] .collection-next{color:#a9b0c2!important}
+body[data-theme="dark"] .status-value,body[data-theme="dark"] .schedule-title,body[data-theme="dark"] .schedule-name,body[data-theme="dark"] .settings-card h2,body[data-theme="dark"] .settings-row strong,body[data-theme="dark"] .collection-title,body[data-theme="dark"] .collection-character strong{color:#f4f2fb!important}
+body[data-theme="dark"] .panel-heading{background:#27334c!important;color:#f5f2ff!important}
+body[data-theme="dark"] .panel-heading.yellow{background:#493c36!important;color:#ffe5ae!important}
+body[data-theme="dark"] .notice-item,body[data-theme="dark"] .schedule-item,body[data-theme="dark"] .settings-row{border-color:#30394d!important}
+body[data-theme="dark"] .notice-link,body[data-theme="dark"] .notice-title,body[data-theme="dark"] .schedule-date{color:#ff9bb0!important}
+body[data-theme="dark"] .category-tag{background:#493044;color:#ffb6ca}
+body[data-theme="dark"] .yellow-tag{background:#4a4230;color:#ffe09a}
+body[data-theme="dark"] .collection-character{background:#222b3e!important;border-color:#35415a!important;color:#f4f2fb!important}
+body[data-theme="dark"] .collection-character[aria-pressed=true]{background:#3a2d49!important;border-color:#d98aa4!important}
+body[data-theme="dark"] .collection-guide .guide-bubble{background:#202a3d!important;border-color:#3a4660!important;color:#f4f2fb!important}
+body[data-theme="dark"] .collection-guide .guide-bubble small{color:#a9b0c2!important}
+body[data-theme="dark"] .app-nav{background:#171f30ee!important;border-color:#30394d!important;box-shadow:0 8px 30px #05091488}
+body[data-theme="dark"] .app-nav button{color:#a9b0c2}
+body[data-theme="dark"] .app-nav button[aria-current="page"]{background:#3b2b42;color:#ff9bb0}
+body[data-theme="dark"] footer{background:#202a3d!important;color:#bfc5d5!important;border-color:#30394d!important}
+body[data-theme="dark"] footer strong{color:#ff9bb0!important}
+.page-view-heading{margin:12px 0 18px;padding:19px 20px;border-radius:20px;background:linear-gradient(120deg,#f5e9f4,#e9efff);border:1px solid #e9dfef}
+.page-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#b36a8c}
+.page-view-heading h1{margin:3px 0;font-size:25px;line-height:1.25;color:#493e55}
+.page-view-heading p{margin:4px 0 0;font-size:12px;color:#887d91}
+body[data-theme="dark"] .page-view-heading{background:linear-gradient(120deg,#20283d,#30263c);border-color:#38415a}
+body[data-theme="dark"] .page-kicker{color:#ff9bb0}
+body[data-theme="dark"] .page-view-heading h1{color:#f4f2fb}
+body[data-theme="dark"] .page-view-heading p{color:#a9b0c2}
+body[data-page="products"] #products-panel .panel-heading{background:linear-gradient(110deg,#2c3858,#3d426d);color:#fff}
+body[data-page="events"] #raffles-panel .panel-heading{background:linear-gradient(110deg,#60445e,#8b526f);color:#fff}
+body[data-page="schedule"] .schedule-panel{border-top:4px solid #d9a9c5}
+body[data-page="collection"] .collection-panel{border-top:4px solid #b99cdd!important}
+body[data-page="settings"] .settings-card{border-top:4px solid #9babc9}
+.settings-subtitle{margin:20px 0 4px;font-size:16px}
+.setting-options{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.setting-choice,.setting-select{border:1px solid var(--app-line);border-radius:12px;background:var(--app-bg);color:var(--app-text);padding:10px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.setting-choice[aria-pressed=true]{background:#f8e8ef;border-color:#d98aa4;color:#a64e6d}
+.setting-select{margin-top:10px;min-width:150px}
+body[data-theme="dark"] .setting-choice,body[data-theme="dark"] .setting-select{background:#202a3d;border-color:#3a4660;color:#f4f2fb}
+body[data-theme="dark"] .setting-choice[aria-pressed=true]{background:#493044;border-color:#d98aa4;color:#ffb6ca}
+#home-poster{display:block}
+body[data-page]:not([data-page="home"]) #home-poster{display:none!important}
+body[data-page]:not([data-page="home"]) .status-grid{display:none!important}
+body[data-page]:not([data-page="home"]) #home-content{display:none!important}
+body[data-page]:not([data-page="home"]) #schedulePanel{display:none}
+body[data-page]:not([data-page="home"]) .collection-panel{display:none}
+body[data-page]:not([data-page="settings"]) #settings-panel{display:none}
+body[data-page="home"] #page-view-heading{display:none!important}
+@media(max-width:520px){
+ .page-view-heading{padding:16px;border-radius:17px;margin:9px 0 14px}
+ .page-view-heading h1{font-size:22px}
+ .setting-choice{flex:1;min-width:120px}
+}
+
 </style>
 </head>
 
@@ -629,7 +695,7 @@ footer strong{color:#9b4b68}
   </div>
 </header>
 
-<section class="hero-card hero-poster-wrap" aria-label="POKÉ ALERT 대표 일러스트">
+<section class="hero-card hero-poster-wrap" id="home-poster" aria-label="POKÉ ALERT 대표 일러스트">
   <img class="hero-poster" src="귀여운 포켓 알림 친구들.png?v=20261217" alt="POKÉ ALERT 로고와 아홉 캐릭터가 함께 있는 손그림 대표 일러스트" fetchpriority="high">
 </section>
 <nav class="app-nav" aria-label="주요 메뉴">
@@ -717,10 +783,21 @@ footer strong{color:#9b4b68}
 
 
 <section class="settings-card" id="settings-panel" hidden>
-  <h2>서비스 설정</h2>
+  <h2>화면 설정</h2>
+  <div class="settings-row"><strong>테마 선택</strong><small>원하는 화면 모드를 선택해 주세요.</small>
+    <div class="setting-options" role="group" aria-label="화면 테마">
+      <button type="button" class="setting-choice" data-theme-choice="light">☀ 화이트 모드</button>
+      <button type="button" class="setting-choice" data-theme-choice="dark">☾ 다크 모드</button>
+    </div>
+  </div>
+  <div class="settings-row"><strong>캐릭터 말풍선 변경 간격</strong><small>캐릭터가 새로운 안내 문구를 보여주는 간격이에요.</small>
+    <select id="speech-interval" class="setting-select" aria-label="캐릭터 말풍선 변경 간격">
+      <option value="10">10초마다</option><option value="15">15초마다</option>
+    </select>
+  </div>
+  <h2 class="settings-subtitle">서비스 정보</h2>
   <div class="settings-row"><strong>모니터링 안내</strong><small>포켓몬코리아의 새로운 소식을 자동으로 확인해요.</small></div>
   <div class="settings-row"><strong>카카오 알림</strong><small>연결된 카카오 계정의 나와의 채팅으로 알림을 보내는 방식이에요.</small></div>
-  <div class="settings-row"><strong>캐릭터 도감</strong><small>홈페이지에 방문한 날짜를 기준으로 캐릭터가 차례대로 해금돼요.</small></div>
   <div class="settings-row"><strong>공식 사이트</strong><small><a class="settings-link" href="https://pokemonkorea.co.kr/" target="_blank" rel="noopener noreferrer">포켓몬코리아 바로가기 ↗</a></small></div>
   <div class="settings-row"><strong>서비스 안내</strong><small>POKÉ ALERT는 포켓몬코리아와 관련 없는 비공식 개인 프로젝트입니다.</small></div>
 </section>
@@ -1049,38 +1126,65 @@ fetch("data.json?t=" + Date.now(),{cache:"no-store"})
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
   const tabs=[...document.querySelectorAll("[data-tab]")];
+  const poster=document.getElementById("home-poster");
   const status=document.querySelector(".status-grid");
   const content=document.getElementById("home-content");
   const schedule=document.getElementById("schedulePanel");
   const collection=document.querySelector(".collection-panel");
-  const products=document.getElementById("products-panel");
-  const raffles=document.getElementById("raffles-panel");
   const settings=document.getElementById("settings-panel");
+  const heading=document.getElementById("page-view-heading");
+  const title=document.getElementById("page-view-title");
+  const description=document.getElementById("page-view-description");
   const footer=document.querySelector("footer");
+  const views={
+    home:["홈","포켓몬 소식과 서비스 상태를 한눈에 확인해요."],
+    products:["신제품","새롭게 공개된 포켓몬 카드와 상품 소식이에요."],
+    schedule:["추첨 일정","예정된 출시와 응모 일정을 모아봤어요."],
+    events:["이벤트","진행 중이거나 종료된 추첨 이벤트 소식이에요."],
+    collection:["캐릭터 도감","매일 방문하고 귀여운 친구들을 만나보세요."],
+    settings:["설정","화면 테마와 캐릭터 안내 방식을 설정해요."]
+  };
   function showTab(name){
+    if(!views[name]) name="home";
+    document.body.dataset.page=name;
     tabs.forEach(button=>{
       if(button.dataset.tab===name) button.setAttribute("aria-current","page");
       else button.removeAttribute("aria-current");
     });
     const home=name==="home";
-    if(status) status.hidden=!(home||name==="settings");
+    if(poster) poster.hidden=!home;
+    if(status) status.hidden=!home;
     if(content) content.hidden=!(home||name==="products"||name==="events");
+    const products=document.getElementById("products-panel");
+    const raffles=document.getElementById("raffles-panel");
     if(products) products.hidden=!(home||name==="products");
     if(raffles) raffles.hidden=!(home||name==="events");
-    if(schedule) {
-      const show=home||name==="schedule";
-      schedule.hidden=!show;
-      schedule.style.display=show?"block":"none";
-      if(show && !schedule.querySelector(".schedule-item") && !schedule.querySelector(".empty")){
-        const empty=document.createElement("div");empty.className="empty";empty.textContent="아직 등록된 추첨 일정이 없어요.";schedule.appendChild(empty);
-      }
-    }
-    if(collection) collection.hidden=!(home||name==="collection");
+    if(schedule){schedule.hidden=name!=="schedule";schedule.style.display=name==="schedule"?"block":"none";}
+    if(collection) collection.hidden=name!=="collection";
     if(settings) settings.hidden=name!=="settings";
+    if(heading){heading.hidden=home;title.textContent=views[name][0];description.textContent=views[name][1];}
     if(footer) footer.hidden=!(home||name==="settings");
     window.scrollTo({top:0,behavior:"smooth"});
   }
   tabs.forEach(button=>button.addEventListener("click",()=>showTab(button.dataset.tab)));
+  const themeKey="poke-alert-theme-v1";
+  function setTheme(theme){
+    const selected=theme==="dark"?"dark":"light";
+    document.body.dataset.theme=selected;
+    try{localStorage.setItem(themeKey,selected);}catch(_){}
+    document.querySelectorAll("[data-theme-choice]").forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.themeChoice===selected)));
+    const meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.content=selected==="dark"?"#111827":"#f7f2fa";
+  }
+  let savedTheme="light";
+  try{savedTheme=localStorage.getItem(themeKey)||"light";}catch(_){}
+  setTheme(savedTheme);
+  document.querySelectorAll("[data-theme-choice]").forEach(button=>button.addEventListener("click",()=>setTheme(button.dataset.themeChoice)));
+  const interval=document.getElementById("speech-interval");
+  if(interval){
+    try{interval.value=localStorage.getItem("poke-alert-speech-interval")||"10";}catch(_){}
+    interval.addEventListener("change",()=>window.dispatchEvent(new CustomEvent("poke-alert-speech-interval",{detail:interval.value})));
+  }
   showTab("home");
 });
 </script>
