@@ -1066,6 +1066,7 @@ document.addEventListener("DOMContentLoaded",()=>{
     if(schedule) {
       const show=home||name==="schedule";
       schedule.hidden=!show;
+      schedule.style.display=show?"block":"none";
       if(show && !schedule.querySelector(".schedule-item") && !schedule.querySelector(".empty")){
         const empty=document.createElement("div");empty.className="empty";empty.textContent="아직 등록된 추첨 일정이 없어요.";schedule.appendChild(empty);
       }
