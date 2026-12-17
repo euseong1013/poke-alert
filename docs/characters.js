@@ -41,6 +41,8 @@
     ".collection-progress>span{display:block;height:100%;width:var(--progress);background:linear-gradient(90deg,#e8a8bd,#b88bc9);border-radius:20px}",
     ".collection-next{margin:8px 0 16px;color:#887d91;font-size:12px}",
     ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
+    ".collection-grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:10px}",
+    ".collection-grid>.collection-character{flex:0 1 160px;max-width:160px}",
     ".collection-character{appearance:none}",
     ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid #eee4ef;border-radius:16px;background:#fffdfb;box-shadow:0 4px 14px #78618a0a;color:#493e55;cursor:pointer;font:inherit;width:100%}",
     ".collection-character:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}",
@@ -66,7 +68,7 @@
     ".collection-guide .guide-bubble{padding:9px 11px;border:1px solid #eee4ef;border-radius:14px 3px 14px 14px;background:#fffdfb;color:#493e55;box-shadow:0 5px 20px #0002;font-size:12px;font-weight:700;line-height:1.4}",
     ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:#887d91;font-size:10px;font-weight:500}",
     "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{animation:none!important}}",
-    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:8px;top:8px;max-width:190px}.collection-guide .guide-avatar{width:48px;height:48px}.collection-guide .guide-bubble{max-width:185px;font-size:11px}}"
+    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{gap:8px}.collection-grid>.collection-character{flex:0 1 calc((100% - 16px)/3);max-width:160px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:8px;top:8px;max-width:190px}.collection-guide .guide-avatar{width:48px;height:48px}.collection-guide .guide-bubble{max-width:185px;font-size:11px}}"
   ].join("");
   document.head.appendChild(style);
   const panel=document.createElement("section");
