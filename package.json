@@ -4,5 +4,8 @@
   "type": "module",
   "devDependencies": {
     "playwright": "1.56.1"
+  },
+  "scripts": {
+    "test:kakao": "node --test test/kakao-send.test.mjs"
   }
 }
