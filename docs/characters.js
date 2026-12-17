@@ -86,6 +86,37 @@
     '<div class="collection-progress" role="progressbar" aria-label="다음 캐릭터 해금 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="--progress:'+percent+'%"><span></span></div>'+
     '<p class="collection-next">'+(next?'다음 캐릭터까지 '+(next.unlockAt-count)+'일 더 방문해 주세요. ('+count+' / '+next.unlockAt+'회)':'축하해요! 모든 캐릭터를 만났어요.')+'</p>'+
     '<div class="collection-grid">'+cards+'</div>';
+  // Small mascot accents inside each relevant page.
+  const pageMascots=[
+    {selector:"#products-panel",image:"lightning.png",alt:"노란 번개",message:"새로운 카드 소식을 번개처럼 찾아볼게!"},
+    {selector:"#raffles-panel",image:"bell.png",alt:"노란 종",message:"추첨 일정도 놓치지 말고 확인해 봐!"},
+    {selector:"#schedulePanel",image:"rabbit.png",alt:"하얀 토끼",message:"중요한 날짜를 달력에서 확인해 봐!"},
+    {selector:"#settings-panel",image:"cat.png",alt:"하얀 고양이",message:"편한 방식으로 POKÉ ALERT를 설정해 줘!"}
+  ];
+  pageMascots.forEach(item=>{
+    const target=document.querySelector(item.selector);
+    if(!target||target.querySelector(".page-mascot")) return;
+    const accent=document.createElement("div");
+    accent.className="page-mascot";
+    const img=document.createElement("img");
+    img.src=item.image+"?v=20261217";
+    img.alt=item.alt;
+    img.loading="lazy";
+    const caption=document.createElement("span");
+    caption.textContent=item.message;
+    accent.append(img,caption);
+    target.appendChild(accent);
+  });
+  const mascotStyle=document.createElement("style");
+  mascotStyle.textContent=[
+    ".page-mascot{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:16px 2px 0;min-height:68px;pointer-events:none}",
+    ".page-mascot img{display:block;width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 3px 4px #00000018)}",
+    ".page-mascot span{max-width:220px;padding:9px 12px;border:1px solid #eee4ef;border-radius:15px 15px 4px 15px;background:#fff8fc;color:#65566d;font-size:12px;font-weight:700;line-height:1.45}",
+    "body[data-theme=dark] .page-mascot span{background:#273148;border-color:#3a4660;color:#f1eefa}",
+    "body[data-theme=dark] .page-mascot img{filter:drop-shadow(0 3px 5px #0008)}",
+    "@media(max-width:520px){.page-mascot{margin-top:12px;min-height:58px}.page-mascot img{width:64px;height:64px}.page-mascot span{font-size:11px;max-width:190px}}"
+  ].join("");
+  document.head.appendChild(mascotStyle);
   const status=document.querySelector(".status-grid");
   if(status) status.insertAdjacentElement("afterend",panel);
   let guideCharacter=unlocked[unlocked.length-1]||characters[0];
