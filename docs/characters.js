@@ -75,7 +75,7 @@
   const cards=characters.map(c=>{
     const open=count>=c.unlockAt;
     const celebrate=open&&c.unlockAt===11&&count===11;
-    const imageUrl=new URL(c.image,document.baseURI).href+'?v=20261216';
+    const imageUrl=new URL(c.image,document.baseURI).href+'?v=20261217';
     return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
   }).join("");;
   panel.innerHTML=
