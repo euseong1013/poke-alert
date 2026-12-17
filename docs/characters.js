@@ -32,16 +32,19 @@
   const percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
   const style=document.createElement("style");
   style.textContent=[
-    ".collection-panel{margin:18px 0 20px;padding:20px;background:rgba(17,18,27,.82);border:1px solid rgba(255,255,255,.13);border-radius:18px;box-shadow:0 8px 28px #0005;color:#f2f3f6}",
+    ".collection-panel{margin:18px 0 20px;padding:20px;background:#fffdfb;border:1px solid #eee4ef;border-radius:20px;box-shadow:0 8px 24px #78618a12;color:#493e55}",
     ".collection-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}",
-    ".collection-title{margin:0;font-size:19px;font-weight:900;color:#fff}",
+    ".collection-title{margin:0;font-size:19px;font-weight:900;color:#594b60}",
     ".collection-count{font-size:13px;font-weight:800;color:var(--red)}",
-    ".collection-intro{margin:5px 0 15px;color:#c2bfca;font-size:13px}",
-    ".collection-progress{height:9px;background:var(--line);border-radius:20px;overflow:hidden}",
-    ".collection-progress>span{display:block;height:100%;width:var(--progress);background:linear-gradient(90deg,#ff9aaa,#e51b2b);border-radius:20px}",
-    ".collection-next{margin:8px 0 16px;color:#c2bfca;font-size:12px}",
+    ".collection-intro{margin:5px 0 15px;color:#887d91;font-size:13px}",
+    ".collection-progress{height:9px;background:#f0e8f0;border-radius:20px;overflow:hidden}",
+    ".collection-progress>span{display:block;height:100%;width:var(--progress);background:linear-gradient(90deg,#e8a8bd,#b88bc9);border-radius:20px}",
+    ".collection-next{margin:8px 0 16px;color:#887d91;font-size:12px}",
     ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
-    ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:rgba(255,255,255,.055);box-shadow:0 4px 14px #0003}",
+    ".collection-character{appearance:none}",
+    ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid #eee4ef;border-radius:16px;background:#fffdfb;box-shadow:0 4px 14px #78618a0a;color:#493e55;cursor:pointer;font:inherit;width:100%}",
+    ".collection-character:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}",
+    ".collection-character[aria-pressed=true]{border-color:#d98aa4;background:#fff4f7;box-shadow:0 0 0 2px #f6dbe5}",
     ".collection-character .avatar{position:relative;display:grid;place-items:center;width:116px;height:116px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
     ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
     ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
@@ -54,16 +57,16 @@
     "@keyframes dragon-left-wing{from{transform:rotate(24deg) scaleY(.78)}to{transform:rotate(-28deg) scaleY(1.08)}}",
     "@keyframes dragon-right-wing{from{transform:rotate(-24deg) scaleY(.78)}to{transform:rotate(28deg) scaleY(1.08)}}",
     ".collection-character strong{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}",
-    ".collection-character small{display:block;margin-top:3px;color:#b8b8c4;font-size:10px}",
+    ".collection-character small{display:block;margin-top:3px;color:#887d91;font-size:10px}",
     ".collection-character.locked .avatar img{filter:grayscale(1);opacity:.42}",
-    ".collection-character.locked strong{color:#c2bfca}",
-    ".collection-guide{position:fixed;right:18px;bottom:18px;z-index:20;display:flex;align-items:flex-end;gap:9px;max-width:min(370px,calc(100vw - 28px));pointer-events:none}",
-    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:92px;height:92px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}",
+    ".collection-character.locked strong{color:#9a8e9e}",
+    ".collection-guide{position:fixed;right:14px;top:14px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(270px,calc(100vw - 24px));pointer-events:none}",
+    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:62px;height:62px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}",
     ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain;background:transparent;filter:drop-shadow(0 3px 5px #0003)}",
-    ".collection-guide .guide-bubble{padding:11px 13px;border:1px solid var(--line);border-radius:15px 15px 3px 15px;background:var(--panel);color:var(--ink);box-shadow:0 5px 20px #0002;font-size:13px;font-weight:700;line-height:1.45}",
-    ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:var(--sub);font-size:10px;font-weight:500}",
+    ".collection-guide .guide-bubble{padding:9px 11px;border:1px solid #eee4ef;border-radius:14px 3px 14px 14px;background:#fffdfb;color:#493e55;box-shadow:0 5px 20px #0002;font-size:12px;font-weight:700;line-height:1.4}",
+    ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:#887d91;font-size:10px;font-weight:500}",
     "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{animation:none!important}}",
-    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:10px;bottom:10px}.collection-guide .guide-avatar{width:70px;height:70px}.collection-guide .guide-bubble{max-width:220px;font-size:12px}}"
+    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:8px;top:8px;max-width:190px}.collection-guide .guide-avatar{width:48px;height:48px}.collection-guide .guide-bubble{max-width:185px;font-size:11px}}"
   ].join("");
   document.head.appendChild(style);
   const panel=document.createElement("section");
@@ -73,7 +76,7 @@
     const open=count>=c.unlockAt;
     const celebrate=open&&c.unlockAt===11&&count===11;
     const imageUrl=new URL(c.image,document.baseURI).href+'?v=20261216';
-    return '<div class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'"><span class="avatar"><img src="'+imageUrl+'" alt="'+c.name+'" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></div>';
+    return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
   }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
@@ -83,10 +86,27 @@
     '<div class="collection-grid">'+cards+'</div>';
   const status=document.querySelector(".status-grid");
   if(status) status.insertAdjacentElement("afterend",panel);
-  const guideCharacter=unlocked[unlocked.length-1]||characters[0];
+  let guideCharacter=unlocked[unlocked.length-1]||characters[0];
   const guide=document.createElement("aside");
   guide.className="collection-guide";
   guide.setAttribute("aria-label","캐릭터 안내");
-  guide.innerHTML='<span class="guide-avatar"><img src="'+guideCharacter.image+'" alt=""></span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감</small></span>';
+  guide.innerHTML='<span class="guide-avatar"><img src="'+guideCharacter.image+'?v=20261217" alt=""></span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감에서 선택 가능</small></span>';
   document.body.appendChild(guide);
+  function selectCharacter(character){
+    guideCharacter=character;
+    const guideImage=guide.querySelector(".guide-avatar img");
+    const guideBubble=guide.querySelector(".guide-bubble");
+    guideImage.src=character.image+'?v=20261217';
+    guideBubble.innerHTML=character.line+'<small>오늘 방문 '+count+'일째 · '+character.name+'</small>';
+    panel.querySelectorAll(".collection-character").forEach(card=>{
+      card.setAttribute("aria-pressed",String(card.dataset.character===character.name));
+    });
+  }
+  panel.querySelectorAll(".collection-character:not(:disabled)").forEach(card=>{
+    card.addEventListener("click",()=>{
+      const character=characters.find(item=>item.name===card.dataset.character);
+      if(character) selectCharacter(character);
+    });
+  });
+  selectCharacter(guideCharacter);
 })();
