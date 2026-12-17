@@ -42,7 +42,7 @@
     ".collection-next{margin:8px 0 16px;color:#c2bfca;font-size:12px}",
     ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
     ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid rgba(255,255,255,.13);border-radius:16px;background:rgba(255,255,255,.055);box-shadow:0 4px 14px #0003}",
-    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:96px;height:96px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
+    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:116px;height:116px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
     ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
     ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
     ".collection-character.dragon-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
@@ -63,7 +63,7 @@
     ".collection-guide .guide-bubble{padding:11px 13px;border:1px solid var(--line);border-radius:15px 15px 3px 15px;background:var(--panel);color:var(--ink);box-shadow:0 5px 20px #0002;font-size:13px;font-weight:700;line-height:1.45}",
     ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:var(--sub);font-size:10px;font-weight:500}",
     "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{animation:none!important}}",
-    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-character .avatar{width:82px;height:82px}.collection-guide{right:10px;bottom:10px}.collection-guide .guide-avatar{width:70px;height:70px}.collection-guide .guide-bubble{max-width:220px;font-size:12px}}"
+    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:10px;bottom:10px}.collection-guide .guide-avatar{width:70px;height:70px}.collection-guide .guide-bubble{max-width:220px;font-size:12px}}"
   ].join("");
   document.head.appendChild(style);
   const panel=document.createElement("section");
