@@ -667,9 +667,9 @@ body[data-theme="dark"] .setting-choice[aria-pressed=true]{background:#493044;bo
 #home-poster{display:block}
 body[data-page]:not([data-page="home"]) #home-poster{display:none!important}
 body[data-page]:not([data-page="home"]) .status-grid{display:none!important}
-body[data-page]:not([data-page="home"]) #home-content{display:none!important}
+/* #home-content contains product/event views; JS controls visibility. */
 body[data-page]:not([data-page="home"]) #schedulePanel{display:none}
-body[data-page]:not([data-page="home"]) .collection-panel{display:none}
+/* Collection visibility is controlled by the selected navigation tab. */
 body[data-page]:not([data-page="settings"]) #settings-panel{display:none}
 body[data-page="home"] #page-view-heading{display:none!important}
 @media(max-width:520px){
