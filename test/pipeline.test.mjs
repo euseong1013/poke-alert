@@ -35,7 +35,7 @@ test('새 카드 소식이 감지되어 카카오 발송 성공 기록까지 이
     };
     const page = items => `<!doctype html><html><body>
       <nav><a href="/news/">새로운 소식</a></nav><ul>
-      ${items.map(item => `<li><a href="${item.href}"><span class="t">${item.title}</span><time>${item.date}</time></a></li>`).join('\n')}
+      ${items.map(item => `<li><a href="${item.href}"><span class="t">${item.title}</span><span class="c">카드 게임</span><time>${item.date}</time></a></li>`).join('\n')}
       </ul></body></html>`;
 
     const writeFixture = items =>
