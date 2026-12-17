@@ -600,6 +600,18 @@ footer strong{color:#9b4b68}
 }
 @media(max-width:360px){.hero-title{font-size:17px}.hero-mascots img{height:42px}.status-label{font-size:10px}}
 
+
+/* Original hand-drawn POKÉ ALERT artwork */
+.hero-card.hero-poster-wrap{
+  display:block;min-height:0;padding:0;overflow:hidden;
+  border:1px solid #f0e4f0;border-radius:24px;
+  background:#fbf4fa;box-shadow:0 8px 24px #78618a12;
+}
+.hero-poster{display:block;width:100%;height:auto;max-height:560px;object-fit:contain;object-position:center;background:#fbf4fa}
+@media(max-width:520px){
+  .hero-card.hero-poster-wrap{margin:8px 0 14px;border-radius:19px}
+  .hero-poster{max-height:none}
+}
 </style>
 </head>
 
@@ -617,16 +629,8 @@ footer strong{color:#9b4b68}
   </div>
 </header>
 
-<section class="hero-card" aria-label="POKÉ ALERT 소개">
-  <span class="hero-spark one" aria-hidden="true">✦</span><span class="hero-spark two" aria-hidden="true">✧</span>
-  <div class="hero-copy">
-    <div class="hero-eyebrow">POKÉ ALERT · OFFICIAL NEWS WATCH</div>
-    <h1 class="hero-title">포켓몬 소식,<br>가장 빠르게!</h1>
-    <div class="hero-desc">새로운 카드와 추첨 소식을<br>놓치지 않도록 함께할게요.</div>
-  </div>
-  <div class="hero-mascots" aria-label="POKÉ ALERT 캐릭터들">
-    <img src="sprout.png" alt="초록 새싹"><img src="dragon.png" alt="보라 드래곤"><img src="bell.png" alt="종 캐릭터"><img src="rabbit.png" alt="토끼 캐릭터"><img src="lightning.png" alt="노란 번개">
-  </div>
+<section class="hero-card hero-poster-wrap" aria-label="POKÉ ALERT 대표 일러스트">
+  <img class="hero-poster" src="귀여운 포켓 알림 친구들.png?v=20261217" alt="POKÉ ALERT 로고와 아홉 캐릭터가 함께 있는 손그림 대표 일러스트" fetchpriority="high">
 </section>
 <nav class="app-nav" aria-label="주요 메뉴">
   <button type="button" data-tab="home" aria-current="page"><span class="nav-icon">⌂</span>홈</button>
@@ -1040,7 +1044,7 @@ fetch("data.json?t=" + Date.now(),{cache:"no-store"})
   })
   .catch(showLoadError);
 </script>
-<script src="characters.js?v=20261217-1" defer></script>
+<script src="characters.js?v=20261217-2" defer></script>
 
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
