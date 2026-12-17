@@ -87,20 +87,47 @@
   const status=document.querySelector(".status-grid");
   if(status) status.insertAdjacentElement("afterend",panel);
   let guideCharacter=unlocked[unlocked.length-1]||characters[0];
+  let speechIndex=0;
+  let speechInterval=10000;
+  let currentNewsTitle="";
   const guide=document.createElement("aside");
   guide.className="collection-guide";
   guide.setAttribute("aria-label","캐릭터 안내");
-  guide.innerHTML='<span class="guide-avatar"><img src="'+guideCharacter.image+'?v=20261217" alt=""></span><span class="guide-bubble">'+guideCharacter.line+'<small>오늘 방문 '+count+'일째 · 캐릭터 도감에서 선택 가능</small></span>';
+  guide.innerHTML='<span class="guide-avatar"><img src="'+guideCharacter.image+'?v=20261217" alt=""></span><span class="guide-bubble" aria-live="polite"></span>';
   document.body.appendChild(guide);
+  const guideBubble=guide.querySelector(".guide-bubble");
+  const speechMessages=character=>[
+    character.line,
+    "새로운 소식이 있는지 같이 확인해 보자!",
+    "신상품과 추첨 일정은 공식 링크에서 확인할 수 있어.",
+    "오늘도 POKÉ ALERT에 방문해 줘서 고마워!",
+    "알림을 놓치지 않게 최신 소식을 살펴봐!"
+  ];
+  let activeMessages=speechMessages(guideCharacter);
+  function showSpeech(){
+    const message=activeMessages[speechIndex%activeMessages.length];
+    guideBubble.replaceChildren(document.createTextNode(message));
+    const small=document.createElement("small");
+    small.textContent=currentNewsTitle
+      ? "최근 감지된 신상품: "+currentNewsTitle
+      : "오늘 방문 "+count+"일째 · "+guideCharacter.name;
+    guideBubble.appendChild(small);
+    speechIndex=(speechIndex+1)%activeMessages.length;
+  }
+  function startSpeechTimer(){
+    window.clearInterval(window.__pokeAlertSpeechTimer);
+    window.__pokeAlertSpeechTimer=window.setInterval(showSpeech,speechInterval);
+  }
   function selectCharacter(character){
     guideCharacter=character;
-    const guideImage=guide.querySelector(".guide-avatar img");
-    const guideBubble=guide.querySelector(".guide-bubble");
-    guideImage.src=character.image+'?v=20261217';
-    guideBubble.innerHTML=character.line+'<small>오늘 방문 '+count+'일째 · '+character.name+'</small>';
+    speechIndex=0;
+    activeMessages=speechMessages(character);
+    guide.querySelector(".guide-avatar img").src=character.image+'?v=20261217';
     panel.querySelectorAll(".collection-character").forEach(card=>{
       card.setAttribute("aria-pressed",String(card.dataset.character===character.name));
     });
+    showSpeech();
+    startSpeechTimer();
   }
   panel.querySelectorAll(".collection-character:not(:disabled)").forEach(card=>{
     card.addEventListener("click",()=>{
@@ -108,5 +135,23 @@
       if(character) selectCharacter(character);
     });
   });
+  try{
+    const savedInterval=localStorage.getItem("poke-alert-speech-interval");
+    if(savedInterval==="15") speechInterval=15000;
+  }catch(_){}
+  window.addEventListener("poke-alert-speech-interval",event=>{
+    speechInterval=event.detail==="15"?15000:10000;
+    speechIndex=0;
+    showSpeech();
+    startSpeechTimer();
+  });
+  fetch("data.json?t="+Date.now(),{cache:"no-store"})
+    .then(response=>response.ok?response.json():null)
+    .then(data=>{
+      const first=Array.isArray(data?.products)?data.products.find(item=>item&&typeof item.title==="string"&&item.title.trim()):null;
+      currentNewsTitle=first?first.title:"";
+      showSpeech();
+    })
+    .catch(()=>{});
   selectCharacter(guideCharacter);
 })();
