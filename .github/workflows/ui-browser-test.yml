@@ -5,6 +5,9 @@ on:
     branches: [ui-redesign]
     paths:
       - "docs/index.html"
+      - "docs/characters.js"
+      - "docs/*.gif"
+      - "docs/*.png"
       - "test/ui.test.mjs"
       - "package.json"
       - ".github/workflows/ui-browser-test.yml"
@@ -12,6 +15,9 @@ on:
     branches: [main]
     paths:
       - "docs/index.html"
+      - "docs/characters.js"
+      - "docs/*.gif"
+      - "docs/*.png"
       - "test/ui.test.mjs"
       - "package.json"
       - ".github/workflows/ui-browser-test.yml"
