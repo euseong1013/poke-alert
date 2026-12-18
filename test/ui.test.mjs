@@ -59,9 +59,10 @@ function sampleData(overrides = {}) {
   };
 }
 
-async function openPage(data, viewport = { width: 1280, height: 900 }, colorScheme = "light") {
+async function openPage(data, viewport = { width: 1280, height: 900 }, colorScheme = "light", initScript = null) {
   fixture = data;
   const context = await browser.newContext({ viewport, colorScheme });
+  if (initScript) await context.addInitScript(initScript);
   const page = await context.newPage();
   await page.route("https://raw.githubusercontent.com/**", route => route.fulfill({ status: 200, contentType: "image/gif", body: tinyGif }));
   await page.goto(`${origin}/docs/index.html`);
@@ -151,7 +152,12 @@ test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
 });
 
 test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
-  const { page, context } = await openPage(sampleData());
+  const unlockAll = () => {
+    localStorage.setItem("poke-alert-collection-v1", JSON.stringify({
+      days: Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
+    }));
+  };
+  const { page, context } = await openPage(sampleData(), { width: 1280, height: 900 }, "light", unlockAll);
   await page.locator('[data-tab="collection"]').click();
   const panel = page.locator(".collection-panel");
   await panel.waitFor({ state: "visible" });
