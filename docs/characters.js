@@ -109,7 +109,7 @@
   });
   const mascotStyle=document.createElement("style");
   mascotStyle.textContent=[
-    ".page-mascot{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin:22px 8px 0;min-height:178px;pointer-events:none}",
+    ".page-mascot{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:16px;margin:22px 8px 0;min-height:178px;pointer-events:none}",
     ".page-mascot img{display:block;width:176px;height:176px;object-fit:contain;filter:drop-shadow(0 4px 7px #00000022)}",
     ".page-mascot span{display:block;max-width:300px;padding:0;border:0;border-radius:0;background:transparent;color:var(--app-text);font-size:16px;font-weight:800;line-height:1.55;box-shadow:none}",
     "body[data-theme=dark] .page-mascot span{background:#273148;border-color:#3a4660;color:#f1eefa}",
