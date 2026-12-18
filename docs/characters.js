@@ -154,7 +154,7 @@
   document.head.appendChild(mascotStyle);
   const status=document.querySelector(".status-grid");
   if(status) status.insertAdjacentElement("afterend",panel);
-  let guideCharacter=unlocked[unlocked.length-1]||characters[0];
+  let guideCharacter=unlocked[0]||characters[0];
   let speechIndex=0;
   let speechInterval=10000;
   let currentNewsTitle="";
