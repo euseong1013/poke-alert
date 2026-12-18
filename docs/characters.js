@@ -190,7 +190,7 @@
     guideCharacter=character;
     speechIndex=0;
     activeMessages=speechMessages(character);
-    guide.querySelector(".guide-avatar img").src=characterImage(character);
+    guide.querySelector(".guide-avatar img").src=characterImage(character,true);
     panel.querySelectorAll(".collection-character").forEach(card=>{
       const selected=card.dataset.character===character.name;
       card.setAttribute("aria-pressed",String(selected));
