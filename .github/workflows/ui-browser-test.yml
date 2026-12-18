@@ -5,6 +5,9 @@ on:
     branches: [ui-redesign, ui-redesign-final]
     paths:
       - "docs/index.html"
+      - "docs/characters.js"
+      - "docs/*.gif"
+      - "docs/*.png"
       - "docs/logo.svg"
       - "test/ui.test.mjs"
       - "package.json"

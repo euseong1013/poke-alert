@@ -9,7 +9,7 @@
     {name:"하얀 토끼",image:"rabbit.png",unlockAt:5,line:"오늘도 방문해 줘서 고마워!"},
     {name:"검은 몬스터",image:"shadow.png",unlockAt:6,line:"알림 내역도 한 번 살펴봐!"},
     {name:"갈색 둥근이",image:"brown.png",unlockAt:7,line:"발매일을 놓치지 않도록 확인해 봐."},
-    {name:"회색 찡그리",image:"stone.png",unlockAt:8,line:"궁금한 소식은 공식 링크에서 확인해 줘."},
+    {name:"회색 찡그리",image:"stone.gif.gif",unlockAt:8,line:"궁금한 소식은 공식 링크에서 확인해 줘."},
     {name:"보라 드래곤",image:"dragon.png",unlockAt:11,line:"드디어 만났네! 날개를 파닥이며 새 소식을 알려줄게!"}
   ];
   function todayKey(){
@@ -22,6 +22,10 @@
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
     if(saved&&Array.isArray(saved.days)) days=[...new Set(saved.days.filter(x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
   } catch(_){}
+  const assetBase="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/";
+  const stoneGif="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/stone.gif.gif";
+  const bellGif="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/magical-bell.gif";
+  const characterImage=character=>(character.name==="회색 찡그리"?stoneGif:character.name==="노란 종"?bellGif:assetBase+character.image)+"?v=20261218";
   const today=todayKey();
   if(!days.includes(today)) days.push(today);
   days.sort();
@@ -103,7 +107,7 @@
     const effect=effectTypes[c.unlockAt]||"";
     const celebrate=open&&c.unlockAt>=3&&count===c.unlockAt&&!celebrated.includes(c.unlockAt);
     if(celebrate){celebrated.push(c.unlockAt);try{localStorage.setItem("poke-alert-unlock-effects-v1",JSON.stringify(celebrated));}catch(_){}}
-    const imageUrl=new URL(c.image,document.baseURI).href+'?v=20261217';
+    const imageUrl=characterImage(c);
     return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' unlock-celebrate effect-'+effect:'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
   }).join("");;
   panel.innerHTML=
@@ -125,7 +129,7 @@
     const accent=document.createElement("div");
     accent.className="page-mascot";
     const img=document.createElement("img");
-    img.src=item.image+"?v=20261217";
+    img.src=assetBase+item.image+"?v=20261218";
     img.alt=item.alt;
     img.loading="lazy";
     const caption=document.createElement("span");
@@ -152,7 +156,7 @@
   const guide=document.createElement("aside");
   guide.className="collection-guide";
   guide.setAttribute("aria-label","캐릭터 안내");
-  guide.innerHTML='<span class="guide-avatar"><img src="'+guideCharacter.image+'?v=20261217" alt=""></span><span class="guide-bubble" aria-live="polite"></span>';
+  guide.innerHTML='<span class="guide-avatar"><img src="'+characterImage(guideCharacter)+'" alt=""></span><span class="guide-bubble" aria-live="polite"></span>';
   document.body.appendChild(guide);
   const guideBubble=guide.querySelector(".guide-bubble");
   const speechMessages=character=>[
@@ -181,7 +185,7 @@
     guideCharacter=character;
     speechIndex=0;
     activeMessages=speechMessages(character);
-    guide.querySelector(".guide-avatar img").src=character.image+'?v=20261217';
+    guide.querySelector(".guide-avatar img").src=characterImage(character);
     panel.querySelectorAll(".collection-character").forEach(card=>{
       card.setAttribute("aria-pressed",String(card.dataset.character===character.name));
     });
