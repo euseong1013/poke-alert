@@ -192,6 +192,12 @@
     card.addEventListener("click",()=>{
       const character=characters.find(item=>item.name===card.dataset.character);
       if(character) selectCharacter(character);
+      if(character&&character.unlockAt===3){
+        card.classList.remove("unlock-celebrate","effect-bell");
+        void card.offsetWidth;
+        card.classList.add("unlock-celebrate","effect-bell");
+        window.setTimeout(()=>card.classList.remove("unlock-celebrate"),2600);
+      }
     });
   });
   try{
