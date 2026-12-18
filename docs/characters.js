@@ -50,7 +50,24 @@
     ".collection-character .avatar{position:relative;display:grid;place-items:center;width:116px;height:116px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
     ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
     ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
-    ".collection-character.dragon-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
+    ".collection-character.unlock-celebrate .avatar{isolation:isolate;animation:unlock-pop 1s cubic-bezier(.2,.8,.2,1) 2}",
+    ".collection-character.unlock-celebrate .avatar:before,.collection-character.unlock-celebrate .avatar:after{content:\"\",position:absolute;inset:8%;z-index:0;border-radius:50%;pointer-events:none}",
+    ".collection-character.unlock-celebrate .avatar:before{border:2px solid var(--unlock-color,#d9a5e8);animation:unlock-ring 1s ease-out 2}",
+    ".collection-character.unlock-celebrate .avatar:after{background:radial-gradient(circle at 15% 25%,#fff 0 2px,transparent 3px),radial-gradient(circle at 82% 20%,#fff 0 2px,transparent 3px),radial-gradient(circle at 88% 75%,var(--unlock-color,#d9a5e8) 0 3px,transparent 4px),radial-gradient(circle at 18% 78%,var(--unlock-color,#d9a5e8) 0 3px,transparent 4px);animation:unlock-sparkle .8s ease-out 2}",
+    ".collection-character.effect-bell{--unlock-color:#f2c94c}.collection-character.effect-cat{--unlock-color:#f19cbd}.collection-character.effect-rabbit{--unlock-color:#a9d8ef}.collection-character.effect-shadow{--unlock-color:#9c83c9}.collection-character.effect-brown{--unlock-color:#c99568}.collection-character.effect-stone{--unlock-color:#aab4c2}.collection-character.effect-dragon{--unlock-color:#b58bea}",
+    ".collection-character.effect-bell.unlock-celebrate .avatar{animation:unlock-bell .8s ease-in-out 3}",
+    ".collection-character.effect-cat.unlock-celebrate .avatar:after{background:radial-gradient(circle at 20% 25%,#f19cbd 0 4px,transparent 5px),radial-gradient(circle at 80% 25%,#f19cbd 0 4px,transparent 5px),radial-gradient(circle at 50% 8%,#fff 0 3px,transparent 4px)}",
+    ".collection-character.effect-rabbit.unlock-celebrate .avatar{animation:unlock-hop .7s ease-out 3}",
+    ".collection-character.effect-shadow.unlock-celebrate .avatar:before{background:radial-gradient(ellipse,#9c83c955,transparent 70%);border:0;filter:blur(5px)}",
+    ".collection-character.effect-brown.unlock-celebrate .avatar:before{inset:0;border-width:5px;border-style:dotted}",
+    ".collection-character.effect-stone.unlock-celebrate .avatar{animation:unlock-stone .9s ease-out 2}",
+    ".collection-character.effect-dragon.unlock-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
+    "@keyframes unlock-pop{0%{transform:scale(.72);filter:drop-shadow(0 0 0 var(--unlock-color))}65%{transform:scale(1.13);filter:drop-shadow(0 0 16px var(--unlock-color))}100%{transform:scale(1);filter:drop-shadow(0 0 5px var(--unlock-color))}}",
+    "@keyframes unlock-ring{0%{transform:scale(.55);opacity:0}35%{opacity:1}100%{transform:scale(1.45);opacity:0}}",
+    "@keyframes unlock-sparkle{0%{transform:scale(.65) rotate(0);opacity:0}40%{opacity:1}100%{transform:scale(1.25) rotate(35deg);opacity:0}}",
+    "@keyframes unlock-bell{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}",
+    "@keyframes unlock-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-17px) scale(1.06)}}",
+    "@keyframes unlock-stone{0%,100%{transform:translateY(0)}25%{transform:translateY(-5px) rotate(-4deg)}50%{transform:translateY(0) rotate(4deg)}75%{transform:translateY(-3px)}}",
     "@keyframes dragon-unlock{0%{transform:scale(.65) rotate(-12deg);filter:drop-shadow(0 0 0 #c99aff)}55%{transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 18px #c99aff)}100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 5px #c99aff)}}",
     ".collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{content:\"\";position:absolute;top:15px;width:20px;height:25px;background:#b58bea;border:2px solid #7651a5;z-index:0}",
     ".collection-character.dragon-unlocked .avatar:before{left:-8px;border-radius:100% 0 70% 20%;transform-origin:right bottom;animation:dragon-left-wing .42s ease-in-out infinite alternate}",
@@ -67,7 +84,7 @@
     ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain;background:transparent;filter:drop-shadow(0 3px 5px #0003)}",
     ".collection-guide .guide-bubble{padding:9px 11px;border:1px solid #eee4ef;border-radius:14px 3px 14px 14px;background:#fffdfb;color:#493e55;box-shadow:0 5px 20px #0002;font-size:12px;font-weight:700;line-height:1.4}",
     ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:#887d91;font-size:10px;font-weight:500}",
-    "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{animation:none!important}}",
+    "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after,.collection-character.unlock-celebrate .avatar,.collection-character.unlock-celebrate .avatar:before,.collection-character.unlock-celebrate .avatar:after{animation:none!important}}",
     "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{gap:8px}.collection-grid>.collection-character{flex:0 1 calc((100% - 16px)/3);max-width:160px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:8px;top:8px;max-width:190px}.collection-guide .guide-avatar{width:48px;height:48px}.collection-guide .guide-bubble{max-width:185px;font-size:11px}}"
   ].join("");
   document.head.appendChild(style);
@@ -76,9 +93,14 @@
   panel.setAttribute("aria-labelledby","collection-title");
   const cards=characters.map(c=>{
     const open=count>=c.unlockAt;
-    const celebrate=open&&c.unlockAt===11&&count===11;
+    const effectTypes={3:"bell",4:"cat",5:"rabbit",6:"shadow",7:"brown",8:"stone",11:"dragon"};
+    let celebrated=[];
+    try{const raw=JSON.parse(localStorage.getItem("poke-alert-unlock-effects-v1")||"[]");if(Array.isArray(raw))celebrated=raw.filter(x=>typeof x==="number");}catch(_){}
+    const effect=effectTypes[c.unlockAt]||"";
+    const celebrate=open&&c.unlockAt>=3&&count===c.unlockAt&&!celebrated.includes(c.unlockAt);
+    if(celebrate){celebrated.push(c.unlockAt);try{localStorage.setItem("poke-alert-unlock-effects-v1",JSON.stringify(celebrated));}catch(_){}}
     const imageUrl=new URL(c.image,document.baseURI).href+'?v=20261217';
-    return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' dragon-celebrate':'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
+    return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' unlock-celebrate effect-'+effect:'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
   }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
