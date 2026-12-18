@@ -142,8 +142,8 @@ test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
   assert.equal(await panel.locator(".collection-character").count(), 9);
   const bell = panel.locator('[data-character="노란 종"] img');
   const stone = panel.locator('[data-character="회색 찡그리"] img');
-  assert.match(await bell.getAttribute("src"), /main\/docs\/magical-bell\\.gif/);
-  assert.match(await stone.getAttribute("src"), /main\/docs\/stone\\.gif\\.gif/);
+  assert.match(await bell.getAttribute("src"), /main\/docs\/magical-bell\.gif/);
+  assert.match(await stone.getAttribute("src"), /main\/docs\/stone\.gif\.gif/);
   assert.equal(await page.locator(".collection-guide").count(), 1);
   await context.close();
 });
