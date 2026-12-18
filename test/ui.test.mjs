@@ -5,6 +5,8 @@ import http from "node:http";
 import { chromium } from "playwright";
 
 const html = await readFile(new URL("../docs/index.html", import.meta.url), "utf8");
+const charactersJs = await readFile(new URL("../docs/characters.js", import.meta.url), "utf8");
+const tinyGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 let fixture;
 let server;
 let browser;
@@ -20,6 +22,11 @@ before(async () => {
       }
       res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
       res.end(JSON.stringify(fixture));
+      return;
+    }
+    if (req.url.startsWith("/docs/characters.js")) {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" });
+      res.end(charactersJs);
       return;
     }
     if (req.url === "/docs/index.html") {
@@ -56,6 +63,7 @@ async function openPage(data, viewport = { width: 1280, height: 900 }, colorSche
   fixture = data;
   const context = await browser.newContext({ viewport, colorScheme });
   const page = await context.newPage();
+  await page.route("https://raw.githubusercontent.com/**", route => route.fulfill({ status: 200, contentType: "image/gif", body: tinyGif }));
   await page.goto(`${origin}/docs/index.html`);
   await page.waitForFunction(() => {
     const last = document.querySelector("#last");
@@ -71,6 +79,7 @@ test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다",
   assert.match(await page.locator("#kko").innerText(), /연결됨/);
   assert.equal(await page.locator("#products .notice-item").count(), 1);
   assert.equal(await page.locator("#raffles .notice-item").count(), 1);
+  await page.locator('[data-tab="schedule"]').click();
   assert.equal(await page.locator("#schedulePanel").isVisible(), true);
   assert.equal(await page.locator("#schedule .schedule-item").count(), 1);
   assert.equal(await page.locator("#products a").getAttribute("rel"), "noopener noreferrer");
@@ -123,5 +132,20 @@ test("다크 모드에서도 페이지 배경과 글자색을 적용한다", asy
   assert.notEqual(colors.background, "rgba(0, 0, 0, 0)");
   assert.notEqual(colors.background, "rgb(247, 247, 250)");
   assert.notEqual(colors.color, "rgb(32, 33, 42)");
+  await context.close();
+});
+
+
+test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="collection"]').click();
+  const panel = page.locator(".collection-panel");
+  await panel.waitFor({ state: "visible" });
+  assert.equal(await panel.locator(".collection-character").count(), 9);
+  const bell = panel.locator('[data-character="노란 종"] img');
+  const stone = panel.locator('[data-character="회색 찡그리"] img');
+  assert.match(await bell.getAttribute("src"), /main\/docs\/magical-bell\.gif/);
+  assert.match(await stone.getAttribute("src"), /main\/docs\/stone\.gif\.gif/);
+  assert.equal(await page.locator(".collection-guide").count(), 1);
   await context.close();
 });
