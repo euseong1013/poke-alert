@@ -24,7 +24,7 @@
   } catch(_){}
   const assetBase="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/";
   const stoneGif="https://raw.githubusercontent.com/euseong1013/poke-alert/ui-redesign/docs/stone.gif.gif";
-  const bellGif="https://raw.githubusercontent.com/euseong1013/poke-alert/ui-redesign/docs/magical%20bell";
+  const bellGif="https://raw.githubusercontent.com/euseong1013/poke-alert/ui-redesign/docs/magical-bell.gif";
   const characterImage=character=>(character.name==="회색 찡그리"?stoneGif:character.name==="노란 종"?bellGif:assetBase+character.image)+"?v=20261218";
   const today=todayKey();
   if(!days.includes(today)) days.push(today);
