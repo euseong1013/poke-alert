@@ -167,11 +167,14 @@ test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
   assert.equal(await panel.locator('img[src*="magical-bell.gif"]').count(), 0);
   assert.equal(await panel.locator('img[src*="stone.gif.gif"]').count(), 0);
   assert.equal(await stone.locator("canvas.stone-static-frame").count(), 1);
+  assert.doesNotMatch(await page.locator(".collection-guide .guide-avatar img").getAttribute("src"), /\.gif/);
   await bell.click();
   assert.match(await bell.locator("img").getAttribute("src"), /magical-bell\.gif/);
+  assert.match(await page.locator(".collection-guide .guide-avatar img").getAttribute("src"), /magical-bell\.gif/);
   assert.equal(await panel.locator('img[src*="stone.gif.gif"]').count(), 0);
   await stone.click();
   assert.match(await stone.locator("img").getAttribute("src"), /stone\.gif\.gif/);
+  assert.match(await page.locator(".collection-guide .guide-avatar img").getAttribute("src"), /stone\.gif\.gif/);
   assert.equal(await panel.locator('img[src*="magical-bell.gif"]').count(), 0);
   assert.equal(await stone.getAttribute("aria-pressed"), "true");
   assert.equal(await bell.getAttribute("aria-pressed"), "false");
