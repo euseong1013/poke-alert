@@ -25,7 +25,13 @@
   const assetBase="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/";
   const stoneGif="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/stone.gif.gif";
   const bellGif="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/magical-bell.gif";
-  const characterImage=character=>(character.name==="회색 찡그리"?stoneGif:character.name==="노란 종"?bellGif:assetBase+character.image)+"?v=20261218";
+  const characterImage=(character,animated=false)=>{
+    if(animated&&character.name==="회색 찡그리") return stoneGif+"?v=20261219";
+    if(animated&&character.name==="노란 종") return bellGif+"?v=20261219";
+    if(character.name==="회색 찡그리") return "";
+    if(character.name==="노란 종") return assetBase+"bell.png?v=20261219";
+    return assetBase+character.image+"?v=20261219";
+  };
   const today=todayKey();
   if(!days.includes(today)) days.push(today);
   days.sort();
@@ -52,7 +58,10 @@
     ".collection-character:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}",
     ".collection-character[aria-pressed=true]{border-color:#d98aa4;background:#fff4f7;box-shadow:0 0 0 2px #f6dbe5}",
     ".collection-character .avatar{position:relative;display:grid;place-items:center;width:116px;height:116px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
-    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
+    ".collection-character .avatar img,.collection-character .avatar canvas{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
+    ".collection-character .avatar canvas{display:block}",
+    ".collection-character.is-selected .avatar img{display:block}",
+    ".collection-character.is-selected .avatar canvas{display:none}",
     ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
     ".collection-character.unlock-celebrate .avatar{isolation:isolate;animation:unlock-pop 1s cubic-bezier(.2,.8,.2,1) 2}",
     ".collection-character.unlock-celebrate .avatar:before,.collection-character.unlock-celebrate .avatar:after{content:\"\";position:absolute;inset:8%;z-index:0;border-radius:50%;pointer-events:none}",
@@ -102,13 +111,9 @@
   const cards=characters.map(c=>{
     const open=count>=c.unlockAt;
     const effectTypes={3:"bell",4:"cat",5:"rabbit",6:"shadow",7:"brown",8:"stone",11:"dragon"};
-    let celebrated=[];
-    try{const raw=JSON.parse(localStorage.getItem("poke-alert-unlock-effects-v1")||"[]");if(Array.isArray(raw))celebrated=raw.filter(x=>typeof x==="number");}catch(_){}
-    const effect=effectTypes[c.unlockAt]||"";
-    const celebrate=open&&c.unlockAt>=3&&count===c.unlockAt&&!celebrated.includes(c.unlockAt);
-    if(celebrate){celebrated.push(c.unlockAt);try{localStorage.setItem("poke-alert-unlock-effects-v1",JSON.stringify(celebrated));}catch(_){}}
     const imageUrl=characterImage(c);
-    return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' unlock-celebrate effect-'+effect:'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
+    const staticFrame=c.name==="회색 찡그리"?'<canvas class="stone-static-frame" aria-hidden="true"></canvas>':"";
+    return '<button type="button" class="collection-character'+(open?'':' locked')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar">'+staticFrame+'<img src="'+imageUrl+'" alt="" loading="eager" decoding="async"'+(c.name==="회색 찡그리"?' hidden':'')+'></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
   }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
@@ -149,7 +154,7 @@
   document.head.appendChild(mascotStyle);
   const status=document.querySelector(".status-grid");
   if(status) status.insertAdjacentElement("afterend",panel);
-  let guideCharacter=unlocked[unlocked.length-1]||characters[0];
+  let guideCharacter=unlocked[0]||characters[0];
   let speechIndex=0;
   let speechInterval=10000;
   let currentNewsTitle="";
@@ -185,9 +190,20 @@
     guideCharacter=character;
     speechIndex=0;
     activeMessages=speechMessages(character);
-    guide.querySelector(".guide-avatar img").src=characterImage(character);
+    guide.querySelector(".guide-avatar img").src=characterImage(character,true);
     panel.querySelectorAll(".collection-character").forEach(card=>{
-      card.setAttribute("aria-pressed",String(card.dataset.character===character.name));
+      const selected=card.dataset.character===character.name;
+      card.setAttribute("aria-pressed",String(selected));
+      card.classList.toggle("is-selected",selected);
+      const image=card.querySelector(".avatar img");
+      if(selected){
+        image.hidden=false;
+        image.src=characterImage(character,true);
+      }else{
+        const other=characters.find(item=>item.name===card.dataset.character);
+        if(other.name==="회색 찡그리") image.hidden=true;
+        else { image.hidden=false; image.src=characterImage(other); }
+      }
     });
     showSpeech();
     startSpeechTimer();
@@ -196,12 +212,6 @@
     card.addEventListener("click",()=>{
       const character=characters.find(item=>item.name===card.dataset.character);
       if(character) selectCharacter(character);
-      if(character&&character.unlockAt===3){
-        card.classList.remove("unlock-celebrate","effect-bell");
-        void card.offsetWidth;
-        card.classList.add("unlock-celebrate","effect-bell");
-        window.setTimeout(()=>card.classList.remove("unlock-celebrate"),2600);
-      }
     });
   });
   try{
@@ -222,5 +232,20 @@
       showSpeech();
     })
     .catch(()=>{});
-  selectCharacter(guideCharacter);
+  showSpeech();
+  startSpeechTimer();
+  guide.querySelector(".guide-avatar img").src=characterImage(guideCharacter);
+  const stoneCard=panel.querySelector('[data-character="회색 찡그리"]');
+  if(stoneCard){
+    const canvas=stoneCard.querySelector("canvas");
+    const source=new Image();
+    source.crossOrigin="anonymous";
+    source.onload=()=>{
+      canvas.width=source.naturalWidth;
+      canvas.height=source.naturalHeight;
+      const context=canvas.getContext("2d");
+      if(context) context.drawImage(source,0,0);
+    };
+    source.src=stoneGif+"?v=20261219";
+  }
 })();
