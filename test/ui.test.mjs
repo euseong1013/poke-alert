@@ -149,3 +149,24 @@ test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
   assert.equal(await page.locator(".collection-guide").count(), 1);
   await context.close();
 });
+
+test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="collection"]').click();
+  const panel = page.locator(".collection-panel");
+  await panel.waitFor({ state: "visible" });
+  const bell = panel.locator('[data-character="노란 종"]');
+  const stone = panel.locator('[data-character="회색 찡그리"]');
+  assert.equal(await panel.locator('img[src*="magical-bell.gif"]').count(), 0);
+  assert.equal(await panel.locator('img[src*="stone.gif.gif"]').count(), 0);
+  assert.equal(await stone.locator("canvas.stone-static-frame").count(), 1);
+  await bell.click();
+  assert.match(await bell.locator("img").getAttribute("src"), /magical-bell\.gif/);
+  assert.equal(await panel.locator('img[src*="stone.gif.gif"]').count(), 0);
+  await stone.click();
+  assert.match(await stone.locator("img").getAttribute("src"), /stone\.gif\.gif/);
+  assert.equal(await panel.locator('img[src*="magical-bell.gif"]').count(), 0);
+  assert.equal(await stone.getAttribute("aria-pressed"), "true");
+  assert.equal(await bell.getAttribute("aria-pressed"), "false");
+  await context.close();
+});
