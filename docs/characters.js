@@ -1,0 +1,225 @@
+(() => {
+  "use strict";
+  const KEY = "poke-alert-collection-v1";
+  const characters = [
+    {name:"초록 새싹",image:"sprout.png",unlockAt:1,line:"안녕! 오늘도 새로운 소식을 찾아볼까?"},
+    {name:"노란 번개",image:"lightning.png",unlockAt:2,line:"새 소식은 내가 번개처럼 알려줄게!"},
+    {name:"노란 종",image:"bell.png",unlockAt:3,line:"새로운 알림이 있는지 확인해 볼까?"},
+    {name:"하얀 고양이",image:"cat.png",unlockAt:4,line:"도감 완성을 향해 가고 있어!"},
+    {name:"하얀 토끼",image:"rabbit.png",unlockAt:5,line:"오늘도 방문해 줘서 고마워!"},
+    {name:"검은 몬스터",image:"shadow.png",unlockAt:6,line:"알림 내역도 한 번 살펴봐!"},
+    {name:"갈색 둥근이",image:"brown.png",unlockAt:7,line:"발매일을 놓치지 않도록 확인해 봐."},
+    {name:"회색 찡그리",image:"stone.gif.gif",unlockAt:8,line:"궁금한 소식은 공식 링크에서 확인해 줘."},
+    {name:"보라 드래곤",image:"dragon.png",unlockAt:11,line:"드디어 만났네! 날개를 파닥이며 새 소식을 알려줄게!"}
+  ];
+  function todayKey(){
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const get=t=>parts.find(p=>p.type===t)?.value||"";
+    return get("year")+"-"+get("month")+"-"+get("day");
+  }
+  let days=[];
+  try {
+    const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+    if(saved&&Array.isArray(saved.days)) days=[...new Set(saved.days.filter(x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
+  } catch(_){}
+  const assetBase="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/";
+  const stoneGif="https://raw.githubusercontent.com/euseong1013/poke-alert/ui-redesign/docs/stone.gif.gif";
+  const characterImage=character=>(character.name==="회색 찡그리"?stoneGif:assetBase+character.image)+"?v=20261218";
+  const today=todayKey();
+  if(!days.includes(today)) days.push(today);
+  days.sort();
+  try{localStorage.setItem(KEY,JSON.stringify({days}));}catch(_){}
+  const count=days.length;
+  const unlocked=characters.filter(c=>count>=c.unlockAt);
+  const next=characters.find(c=>count<c.unlockAt);
+  const percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
+  const style=document.createElement("style");
+  style.textContent=[
+    ".collection-panel{margin:18px 0 20px;padding:20px;background:#fffdfb;border:1px solid #eee4ef;border-radius:20px;box-shadow:0 8px 24px #78618a12;color:#493e55}",
+    ".collection-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}",
+    ".collection-title{margin:0;font-size:19px;font-weight:900;color:#594b60}",
+    ".collection-count{font-size:13px;font-weight:800;color:var(--red)}",
+    ".collection-intro{margin:5px 0 15px;color:#887d91;font-size:13px}",
+    ".collection-progress{height:9px;background:#f0e8f0;border-radius:20px;overflow:hidden}",
+    ".collection-progress>span{display:block;height:100%;width:var(--progress);background:linear-gradient(90deg,#e8a8bd,#b88bc9);border-radius:20px}",
+    ".collection-next{margin:8px 0 16px;color:#887d91;font-size:12px}",
+    ".collection-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}",
+    ".collection-grid{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:10px}",
+    ".collection-grid>.collection-character{flex:0 1 160px;max-width:160px}",
+    ".collection-character{appearance:none}",
+    ".collection-character{min-width:0;padding:12px 5px 10px;text-align:center;border:1px solid #eee4ef;border-radius:16px;background:#fffdfb;box-shadow:0 4px 14px #78618a0a;color:#493e55;cursor:pointer;font:inherit;width:100%}",
+    ".collection-character:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}",
+    ".collection-character[aria-pressed=true]{border-color:#d98aa4;background:#fff4f7;box-shadow:0 0 0 2px #f6dbe5}",
+    ".collection-character .avatar{position:relative;display:grid;place-items:center;width:116px;height:116px;margin:0 auto 8px;border-radius:0;background:transparent;overflow:visible}",
+    ".collection-character .avatar img{position:relative;z-index:1;width:100%;height:100%;padding:0;object-fit:contain;border-radius:0;background:transparent}",
+    ".collection-character.dragon-unlocked .avatar{isolation:isolate;animation:dragon-float 1.8s ease-in-out infinite}",
+    ".collection-character.unlock-celebrate .avatar{isolation:isolate;animation:unlock-pop 1s cubic-bezier(.2,.8,.2,1) 2}",
+    ".collection-character.unlock-celebrate .avatar:before,.collection-character.unlock-celebrate .avatar:after{content:\"\";position:absolute;inset:8%;z-index:0;border-radius:50%;pointer-events:none}",
+    ".collection-character.unlock-celebrate .avatar:before{border:2px solid var(--unlock-color,#d9a5e8);animation:unlock-ring 1s ease-out 2}",
+    ".collection-character.unlock-celebrate .avatar:after{background:radial-gradient(circle at 15% 25%,#fff 0 2px,transparent 3px),radial-gradient(circle at 82% 20%,#fff 0 2px,transparent 3px),radial-gradient(circle at 88% 75%,var(--unlock-color,#d9a5e8) 0 3px,transparent 4px),radial-gradient(circle at 18% 78%,var(--unlock-color,#d9a5e8) 0 3px,transparent 4px);animation:unlock-sparkle .8s ease-out 2}",
+    ".collection-character.effect-bell{--unlock-color:#f2c94c}.collection-character.effect-cat{--unlock-color:#f19cbd}.collection-character.effect-rabbit{--unlock-color:#a9d8ef}.collection-character.effect-shadow{--unlock-color:#9c83c9}.collection-character.effect-brown{--unlock-color:#c99568}.collection-character.effect-stone{--unlock-color:#aab4c2}.collection-character.effect-dragon{--unlock-color:#b58bea}",
+    ".collection-character.effect-bell.unlock-celebrate .avatar{transform-origin:50% 18%;animation:bell-fairy-enter 1.15s cubic-bezier(.2,.8,.2,1) 2}",
+    ".collection-character.effect-bell.unlock-celebrate .avatar:before{inset:-9%;border:0;background:radial-gradient(ellipse at center,#17151d 0%,#17151d 42%,#17151d00 72%);box-shadow:0 0 24px #17151d88;animation:bell-stage 1.15s ease-out 2}",
+    ".collection-character.effect-bell.unlock-celebrate .avatar:after{background:radial-gradient(circle at 15% 25%,#fff7bd 0 3px,transparent 4px),radial-gradient(circle at 82% 20%,#ffe27a 0 3px,transparent 4px),radial-gradient(circle at 88% 75%,#fff 0 2px,transparent 3px),radial-gradient(circle at 18% 78%,#f2c94c 0 3px,transparent 4px);animation:unlock-sparkle .8s ease-out 3}",
+    "@keyframes bell-fairy-enter{0%{transform:translateY(20px) scale(.45) rotate(-18deg);opacity:0;filter:drop-shadow(0 0 0 #f2c94c)}35%{opacity:1}58%{transform:translateY(-5px) scale(1.12) rotate(10deg);filter:drop-shadow(0 0 18px #f2c94c)}76%{transform:translateY(0) scale(.98) rotate(-6deg)}100%{transform:translateY(0) scale(1) rotate(0);filter:drop-shadow(0 0 7px #f2c94c)}}",
+    "@keyframes bell-stage{0%{transform:scale(.45);opacity:0}30%{opacity:1}100%{transform:scale(1.2);opacity:.2}}",
+    ".collection-character.effect-cat.unlock-celebrate .avatar:after{background:radial-gradient(circle at 20% 25%,#f19cbd 0 4px,transparent 5px),radial-gradient(circle at 80% 25%,#f19cbd 0 4px,transparent 5px),radial-gradient(circle at 50% 8%,#fff 0 3px,transparent 4px)}",
+    ".collection-character.effect-rabbit.unlock-celebrate .avatar{animation:unlock-hop .7s ease-out 3}",
+    ".collection-character.effect-shadow.unlock-celebrate .avatar:before{background:radial-gradient(ellipse,#9c83c955,transparent 70%);border:0;filter:blur(5px)}",
+    ".collection-character.effect-brown.unlock-celebrate .avatar:before{inset:0;border-width:5px;border-style:dotted}",
+    ".collection-character.effect-stone.unlock-celebrate .avatar{animation:unlock-stone .9s ease-out 2}",
+    ".collection-character.effect-dragon.unlock-celebrate .avatar{animation:dragon-unlock 1.1s ease-out 3}",
+    "@keyframes unlock-pop{0%{transform:scale(.72);filter:drop-shadow(0 0 0 var(--unlock-color))}65%{transform:scale(1.13);filter:drop-shadow(0 0 16px var(--unlock-color))}100%{transform:scale(1);filter:drop-shadow(0 0 5px var(--unlock-color))}}",
+    "@keyframes unlock-ring{0%{transform:scale(.55);opacity:0}35%{opacity:1}100%{transform:scale(1.45);opacity:0}}",
+    "@keyframes unlock-sparkle{0%{transform:scale(.65) rotate(0);opacity:0}40%{opacity:1}100%{transform:scale(1.25) rotate(35deg);opacity:0}}",
+    "@keyframes unlock-bell{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}",
+    "@keyframes unlock-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-17px) scale(1.06)}}",
+    "@keyframes unlock-stone{0%,100%{transform:translateY(0)}25%{transform:translateY(-5px) rotate(-4deg)}50%{transform:translateY(0) rotate(4deg)}75%{transform:translateY(-3px)}}",
+    "@keyframes dragon-unlock{0%{transform:scale(.65) rotate(-12deg);filter:drop-shadow(0 0 0 #c99aff)}55%{transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 18px #c99aff)}100%{transform:scale(1) rotate(0);filter:drop-shadow(0 0 5px #c99aff)}}",
+    ".collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after{content:\"\";position:absolute;top:15px;width:20px;height:25px;background:#b58bea;border:2px solid #7651a5;z-index:0}",
+    ".collection-character.dragon-unlocked .avatar:before{left:-8px;border-radius:100% 0 70% 20%;transform-origin:right bottom;animation:dragon-left-wing .42s ease-in-out infinite alternate}",
+    ".collection-character.dragon-unlocked .avatar:after{right:-8px;border-radius:0 100% 20% 70%;transform-origin:left bottom;animation:dragon-right-wing .42s ease-in-out infinite alternate}",
+    "@keyframes dragon-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}",
+    "@keyframes dragon-left-wing{from{transform:rotate(24deg) scaleY(.78)}to{transform:rotate(-28deg) scaleY(1.08)}}",
+    "@keyframes dragon-right-wing{from{transform:rotate(-24deg) scaleY(.78)}to{transform:rotate(28deg) scaleY(1.08)}}",
+    ".collection-character strong{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere}",
+    ".collection-character small{display:block;margin-top:3px;color:#887d91;font-size:10px}",
+    ".collection-character.locked .avatar img{filter:grayscale(1);opacity:.42}",
+    ".collection-character.locked strong{color:#9a8e9e}",
+    ".collection-guide{position:fixed;right:14px;top:14px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(270px,calc(100vw - 24px));pointer-events:none}",
+    ".collection-guide .guide-avatar{display:grid;place-items:center;flex:none;width:62px;height:62px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}",
+    ".collection-guide .guide-avatar img{width:100%;height:100%;object-fit:contain;background:transparent;filter:drop-shadow(0 3px 5px #0003)}",
+    ".collection-guide .guide-bubble{padding:9px 11px;border:1px solid #eee4ef;border-radius:14px 3px 14px 14px;background:#fffdfb;color:#493e55;box-shadow:0 5px 20px #0002;font-size:12px;font-weight:700;line-height:1.4}",
+    ".collection-guide .guide-bubble small{display:block;margin-top:3px;color:#887d91;font-size:10px;font-weight:500}",
+    "@media(prefers-reduced-motion:reduce){.collection-character.dragon-unlocked .avatar,.collection-character.dragon-unlocked .avatar:before,.collection-character.dragon-unlocked .avatar:after,.collection-character.unlock-celebrate .avatar,.collection-character.unlock-celebrate .avatar:before,.collection-character.unlock-celebrate .avatar:after{animation:none!important}}",
+    "@media(max-width:600px){.collection-panel{padding:15px}.collection-grid{gap:8px}.collection-grid>.collection-character{flex:0 1 calc((100% - 16px)/3);max-width:160px}.collection-character{padding:10px 3px}.collection-character .avatar{width:98px;height:98px}.collection-guide{right:8px;top:8px;max-width:190px}.collection-guide .guide-avatar{width:48px;height:48px}.collection-guide .guide-bubble{max-width:185px;font-size:11px}}"
+  ].join("");
+  document.head.appendChild(style);
+  const panel=document.createElement("section");
+  panel.className="collection-panel";
+  panel.setAttribute("aria-labelledby","collection-title");
+  const cards=characters.map(c=>{
+    const open=count>=c.unlockAt;
+    const effectTypes={3:"bell",4:"cat",5:"rabbit",6:"shadow",7:"brown",8:"stone",11:"dragon"};
+    let celebrated=[];
+    try{const raw=JSON.parse(localStorage.getItem("poke-alert-unlock-effects-v1")||"[]");if(Array.isArray(raw))celebrated=raw.filter(x=>typeof x==="number");}catch(_){}
+    const effect=effectTypes[c.unlockAt]||"";
+    const celebrate=open&&c.unlockAt>=3&&count===c.unlockAt&&!celebrated.includes(c.unlockAt);
+    if(celebrate){celebrated.push(c.unlockAt);try{localStorage.setItem("poke-alert-unlock-effects-v1",JSON.stringify(celebrated));}catch(_){}}
+    const imageUrl=characterImage(c);
+    return '<button type="button" class="collection-character'+(open?'':' locked')+(open&&c.name==="보라 드래곤"?' dragon-unlocked':'')+(celebrate?' unlock-celebrate effect-'+effect:'')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
+  }).join("");;
+  panel.innerHTML=
+    '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
+    '<p class="collection-intro">매일 방문하면 새로운 친구를 만날 수 있어요.</p>'+
+    '<div class="collection-progress" role="progressbar" aria-label="다음 캐릭터 해금 진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+percent+'" style="--progress:'+percent+'%"><span></span></div>'+
+    '<p class="collection-next">'+(next?'다음 캐릭터까지 '+(next.unlockAt-count)+'일 더 방문해 주세요. ('+count+' / '+next.unlockAt+'회)':'축하해요! 모든 캐릭터를 만났어요.')+'</p>'+
+    '<div class="collection-grid">'+cards+'</div>';
+  // Small mascot accents inside each relevant page.
+  const pageMascots=[
+    {selector:"#products-panel",image:"lightning.png",alt:"노란 번개",message:"새로운 카드 소식을 번개처럼 찾아볼게!"},
+    {selector:"#raffles-panel",image:"bell.png",alt:"노란 종",message:"추첨 일정도 놓치지 말고 확인해 봐!"},
+    {selector:"#schedulePanel",image:"rabbit.png",alt:"하얀 토끼",message:"중요한 날짜를 달력에서 확인해 봐!"},
+    {selector:"#settings-panel",image:"cat.png",alt:"하얀 고양이",message:"편한 방식으로 POKÉ ALERT를 설정해 줘!"}
+  ];
+  pageMascots.forEach(item=>{
+    const target=document.querySelector(item.selector);
+    if(!target||target.querySelector(".page-mascot")) return;
+    const accent=document.createElement("div");
+    accent.className="page-mascot";
+    const img=document.createElement("img");
+    img.src=assetBase+item.image+"?v=20261218";
+    img.alt=item.alt;
+    img.loading="lazy";
+    const caption=document.createElement("span");
+    caption.textContent=item.message;
+    accent.append(img,caption);
+    target.appendChild(accent);
+  });
+  const mascotStyle=document.createElement("style");
+  mascotStyle.textContent=[
+    ".page-mascot{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:16px;margin:22px 8px 0;min-height:178px;pointer-events:none}",
+    ".page-mascot img{display:block;width:176px;height:176px;object-fit:contain;filter:drop-shadow(0 4px 7px #00000022)}",
+    ".page-mascot span{display:block;max-width:300px;padding:0;border:0;border-radius:0;background:transparent;color:var(--app-text);font-size:16px;font-weight:800;line-height:1.55;box-shadow:none}",
+    "body[data-theme=dark] .page-mascot span{background:#273148;border-color:#3a4660;color:#f1eefa}",
+    "body[data-theme=dark] .page-mascot img{filter:drop-shadow(0 3px 5px #0008)}",
+    "@media(max-width:520px){.page-mascot{gap:10px;margin-top:16px;min-height:128px}.page-mascot img{width:126px;height:126px}.page-mascot span{display:block;font-size:13px;max-width:190px}}"
+  ].join("");
+  document.head.appendChild(mascotStyle);
+  const status=document.querySelector(".status-grid");
+  if(status) status.insertAdjacentElement("afterend",panel);
+  let guideCharacter=unlocked[unlocked.length-1]||characters[0];
+  let speechIndex=0;
+  let speechInterval=10000;
+  let currentNewsTitle="";
+  const guide=document.createElement("aside");
+  guide.className="collection-guide";
+  guide.setAttribute("aria-label","캐릭터 안내");
+  guide.innerHTML='<span class="guide-avatar"><img src="'+characterImage(guideCharacter)+'" alt=""></span><span class="guide-bubble" aria-live="polite"></span>';
+  document.body.appendChild(guide);
+  const guideBubble=guide.querySelector(".guide-bubble");
+  const speechMessages=character=>[
+    character.line,
+    "새로운 소식이 있는지 같이 확인해 보자!",
+    "신상품과 추첨 일정은 공식 링크에서 확인할 수 있어.",
+    "오늘도 POKÉ ALERT에 방문해 줘서 고마워!",
+    "알림을 놓치지 않게 최신 소식을 살펴봐!"
+  ];
+  let activeMessages=speechMessages(guideCharacter);
+  function showSpeech(){
+    const message=activeMessages[speechIndex%activeMessages.length];
+    guideBubble.replaceChildren(document.createTextNode(message));
+    const small=document.createElement("small");
+    small.textContent=currentNewsTitle
+      ? "최근 감지된 신상품: "+currentNewsTitle
+      : "오늘 방문 "+count+"일째 · "+guideCharacter.name;
+    guideBubble.appendChild(small);
+    speechIndex=(speechIndex+1)%activeMessages.length;
+  }
+  function startSpeechTimer(){
+    window.clearInterval(window.__pokeAlertSpeechTimer);
+    window.__pokeAlertSpeechTimer=window.setInterval(showSpeech,speechInterval);
+  }
+  function selectCharacter(character){
+    guideCharacter=character;
+    speechIndex=0;
+    activeMessages=speechMessages(character);
+    guide.querySelector(".guide-avatar img").src=characterImage(character);
+    panel.querySelectorAll(".collection-character").forEach(card=>{
+      card.setAttribute("aria-pressed",String(card.dataset.character===character.name));
+    });
+    showSpeech();
+    startSpeechTimer();
+  }
+  panel.querySelectorAll(".collection-character:not(:disabled)").forEach(card=>{
+    card.addEventListener("click",()=>{
+      const character=characters.find(item=>item.name===card.dataset.character);
+      if(character) selectCharacter(character);
+      if(character&&character.unlockAt===3){
+        card.classList.remove("unlock-celebrate","effect-bell");
+        void card.offsetWidth;
+        card.classList.add("unlock-celebrate","effect-bell");
+        window.setTimeout(()=>card.classList.remove("unlock-celebrate"),2600);
+      }
+    });
+  });
+  try{
+    const savedInterval=localStorage.getItem("poke-alert-speech-interval");
+    if(savedInterval==="15") speechInterval=15000;
+  }catch(_){}
+  window.addEventListener("poke-alert-speech-interval",event=>{
+    speechInterval=event.detail==="15"?15000:10000;
+    speechIndex=0;
+    showSpeech();
+    startSpeechTimer();
+  });
+  fetch("data.json?t="+Date.now(),{cache:"no-store"})
+    .then(response=>response.ok?response.json():null)
+    .then(data=>{
+      const first=Array.isArray(data?.products)?data.products.find(item=>item&&typeof item.title==="string"&&item.title.trim()):null;
+      currentNewsTitle=first?first.title:"";
+      showSpeech();
+    })
+    .catch(()=>{});
+  selectCharacter(guideCharacter);
+})();
