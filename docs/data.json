@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-19T11:22:41.265Z",
+  "updatedAt": "2026-12-19T15:20:24.452Z",
   "monitor": {
     "state": "ok"
   },
@@ -7,25 +7,7 @@
     "state": "connected",
     "checkedAt": "2026-12-17T09:09:15.387Z"
   },
-  "products": [
-    {
-      "title": "포켓몬 카드 게임 MEGA 확장팩 「파동시커」12월 대발매!",
-      "url": "https://pokemoncard.co.kr/card/1004",
-      "date": "2026년 12월 04일",
-      "releaseDate": "2026-12-23"
-    },
-    {
-      "title": "포켓몬 카드 게임 MEGA 스페셜 덱 세트 MEGA 「메가장크로다일・메가망나뇽・메가팬텀」발매!",
-      "url": "https://pokemoncard.co.kr/card/1003",
-      "date": "2026년 12월 04일",
-      "releaseDate": "2026-12-11"
-    },
-    {
-      "title": "포켓몬 카드 게임 MEGA「30th CELEBRATION 카드 세트」발매!",
-      "url": "https://pokemonstore.co.kr/pages/pokemoncardgame30th/product/cardset/index.html",
-      "date": "2026년 11월 27일"
-    }
-  ],
+  "products": [],
   "raffles": [
     {
       "title": "포켓몬 카드 게임 MEGA「30th CELEBRATION 프리미엄 덱 세트 에브이·블래키」 추첨 응모 일정 안내",
