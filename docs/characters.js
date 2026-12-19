@@ -41,9 +41,12 @@
   days.sort();
   const count=days.length;
   const newlyUnlocked=!visitedToday
-    ? characters.find(c=>c.unlockAt>previousCount&&c.unlockAt<=count&&!announced.includes(c.name))||null
+    ? characters.find(c=>c.unlockAt>previousCount&&c.unlockAt<=count&&!announced.includes(c.name)&&sessionStorage.getItem("poke-alert-unlock:"+c.name)!=="1")||null
     : null;
-  if(newlyUnlocked) announced.push(newlyUnlocked.name);
+  if(newlyUnlocked){
+    announced.push(newlyUnlocked.name);
+    try{sessionStorage.setItem("poke-alert-unlock:"+newlyUnlocked.name,"1");}catch(_){}
+  }
   try{localStorage.setItem(KEY,JSON.stringify({days,announced}));}catch(_){}
   const unlocked=characters.filter(c=>count>=c.unlockAt);
   const next=characters.find(c=>count<c.unlockAt);

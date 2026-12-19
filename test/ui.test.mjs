@@ -63,6 +63,10 @@ async function openPage(data, viewport = { width: 1280, height: 900 }, colorSche
   fixture = data;
   const context = await browser.newContext({ viewport, colorScheme });
   if (initScript) await context.addInitScript(initScript);
+  else await context.addInitScript(() => {
+    localStorage.setItem("poke-alert-collection-v1", JSON.stringify({ days: [], announced: ["초록 새싹"] }));
+    sessionStorage.setItem("poke-alert-unlock:초록 새싹", "1");
+  });
   const page = await context.newPage();
   await page.route("https://raw.githubusercontent.com/**", route => route.fulfill({ status: 200, contentType: "image/gif", body: tinyGif }));
   await page.goto(`${origin}/docs/index.html`);
@@ -157,7 +161,8 @@ test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
 test("다크 테마에서 종 GIF의 검정 배경을 남색 카드 배경과 자연스럽게 섞는다", async () => {
   const unlockAll = () => {
     localStorage.setItem("poke-alert-collection-v1", JSON.stringify({
-      days: Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
+      days: Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`),
+      announced: ["초록 새싹","노란 번개","노란 종","하얀 고양이","하얀 토끼","검은 몬스터","갈색 둥근이","회색 찡그리","보라 드래곤"]
     }));
     localStorage.setItem("poke-alert-theme-v1", "dark");
   };
@@ -173,7 +178,8 @@ test("다크 테마에서 종 GIF의 검정 배경을 남색 카드 배경과 �
 test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
   const unlockAll = () => {
     localStorage.setItem("poke-alert-collection-v1", JSON.stringify({
-      days: Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
+      days: Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`),
+      announced: ["초록 새싹","노란 번개","노란 종","하얀 고양이","하얀 토끼","검은 몬스터","갈색 둥근이","회색 찡그리","보라 드래곤"]
     }));
   };
   const { page, context } = await openPage(sampleData(), { width: 1280, height: 900 }, "light", unlockAll);
