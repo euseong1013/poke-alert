@@ -130,7 +130,7 @@
     ".saeromi-welcome{position:fixed;inset:0;z-index:1100;display:grid;place-items:center;padding:18px;background:#101525d9;backdrop-filter:blur(8px)}",
     ".saeromi-welcome-card{width:min(480px,100%);max-height:min(88vh,760px);overflow:auto;padding:24px 22px 20px;text-align:center;border:1px solid #ffffff55;border-radius:26px;background:linear-gradient(155deg,#fffdfb,#f0f8e9);box-shadow:0 24px 80px #0006;color:#493e55;animation:unlock-card-in .65s cubic-bezier(.18,.9,.25,1.25)}",
     ".saeromi-welcome-card h2{margin:0;color:#57934b;font-size:clamp(25px,6vw,34px);font-weight:950}",
-    ".saeromi-welcome-card img{display:block;width:min(220px,58vw);height:min(190px,48vw);object-fit:contain;margin:8px auto;transform-origin:50% 100%;filter:drop-shadow(0 8px 10px #315b2633);animation:saeromi-grow 1.35s cubic-bezier(.2,.85,.25,1) both}",
+    ".saeromi-welcome-card img{display:block;width:min(220px,58vw);height:min(190px,48vw);object-fit:contain;margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633);animation:none}",
     ".saeromi-welcome-copy{min-height:58px;margin:8px auto 16px;font-size:15px;font-weight:750;line-height:1.65}",
     ".saeromi-welcome-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}",
     ".saeromi-welcome-actions button{padding:11px 19px;border:0;border-radius:999px;background:#68a85b;color:white;font:inherit;font-weight:850;cursor:pointer}",
@@ -242,7 +242,7 @@
     modal.setAttribute("role","dialog");
     modal.setAttribute("aria-modal","true");
     modal.setAttribute("aria-labelledby","saeromi-welcome-title");
-    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2><img src="'+assetBase+'sprout.png?v=20261219" alt="새로미"><p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
+    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2><img src="'+assetBase+(firstVisit?"saeromi-website.gif":"sprout.png")+'?v=20261220" alt="새로미"><p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
     const copy=modal.querySelector(".saeromi-welcome-copy");
     const prev=modal.querySelector(".saeromi-prev");
     const next=modal.querySelector(".saeromi-next");
