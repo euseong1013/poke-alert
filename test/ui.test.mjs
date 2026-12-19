@@ -146,8 +146,10 @@ test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
   const bell = panel.locator('[data-character="노란 종"] img');
   const stone = panel.locator('[data-character="회색 찡그리"] img');
   assert.match(await bell.getAttribute("src"), /main\/docs\/bell\.png/);
-  assert.equal(await stone.getAttribute("hidden"), "");
-  assert.equal(await panel.locator('[data-character="회색 찡그리"] canvas.stone-static-frame').count(), 1);
+  assert.match(await stone.getAttribute("src"), /main\/docs\/stone\.png/);
+  assert.equal(await stone.getAttribute("hidden"), null);
+  assert.equal(await panel.locator('[data-character="회색 찡그리"] canvas.stone-static-frame').count(), 0);
+  assert.equal(await panel.locator('[data-character="회색 찡그리"]').isDisabled(), true);
   assert.equal(await page.locator(".collection-guide").count(), 1);
   await context.close();
 });
@@ -166,7 +168,9 @@ test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
   const stone = panel.locator('[data-character="회색 찡그리"]');
   assert.equal(await panel.locator('img[src*="magical-bell.gif"]').count(), 0);
   assert.equal(await panel.locator('img[src*="stone.gif.gif"]').count(), 0);
-  assert.equal(await stone.locator("canvas.stone-static-frame").count(), 1);
+  assert.match(await stone.locator("img").getAttribute("src"), /stone\.png/);
+  assert.equal(await stone.locator("img").isVisible(), true);
+  assert.equal(await stone.isDisabled(), false);
   assert.doesNotMatch(await page.locator(".collection-guide .guide-avatar img").getAttribute("src"), /\.gif/);
   await bell.click();
   assert.match(await bell.locator("img").getAttribute("src"), /magical-bell\.gif/);
@@ -176,6 +180,8 @@ test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
   assert.match(await stone.locator("img").getAttribute("src"), /stone\.gif\.gif/);
   assert.match(await page.locator(".collection-guide .guide-avatar img").getAttribute("src"), /stone\.gif\.gif/);
   assert.equal(await panel.locator('img[src*="magical-bell.gif"]').count(), 0);
+  assert.match(await bell.locator("img").getAttribute("src"), /bell\.png/);
+  assert.match(await stone.locator("img").getAttribute("src"), /stone\.gif\.gif/);
   assert.equal(await stone.getAttribute("aria-pressed"), "true");
   assert.equal(await bell.getAttribute("aria-pressed"), "false");
   await context.close();
