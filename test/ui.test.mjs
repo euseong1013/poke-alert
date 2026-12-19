@@ -166,7 +166,7 @@ test("다크 테마에서 종 GIF의 검정 배경을 남색 카드 배경과 �
   const bell = page.locator('[data-character="노란 종"]');
   await bell.click();
   assert.equal(await bell.locator(".avatar img").evaluate(el => getComputedStyle(el).mixBlendMode), "screen");
-  assert.equal(await bell.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(52, 48, 74)");
+  assert.equal(await bell.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(58, 45, 73)");
   await context.close();
 });
 
