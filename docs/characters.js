@@ -242,7 +242,7 @@
     modal.setAttribute("role","dialog");
     modal.setAttribute("aria-modal","true");
     modal.setAttribute("aria-labelledby","saeromi-welcome-title");
-    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2><img src="'+assetBase+'sprout.png?v=20261219" alt="새로미"><p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
+    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2><img src="'+assetBase+(firstVisit?"saeromi-smooth.gif":"sprout.png")+'?v=20261219" alt="새로미"><p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
     const copy=modal.querySelector(".saeromi-welcome-copy");
     const prev=modal.querySelector(".saeromi-prev");
     const next=modal.querySelector(".saeromi-next");
