@@ -38,8 +38,8 @@ function setFixture(sb, { items, extra = '', details, robots }) {
   if (robots !== undefined) fs.writeFileSync(rb, robots); else fs.rmSync(rb, { force: true });
 }
 
-function run(sb, { useDefaultPaths = false } = {}) {
-  const env = { ...process.env, MONITOR_FIXTURE: sb.fx, MONITOR_NOW: '2026-12-19T12:00:00.000Z' };
+function run(sb, { useDefaultPaths = false, now = '2026-12-10T12:00:00.000Z' } = {}) {
+  const env = { ...process.env, MONITOR_FIXTURE: sb.fx, MONITOR_NOW: now };
   delete env.MONITOR_DATA;
   delete env.MONITOR_STATE;
 
@@ -674,7 +674,7 @@ test('31. 게시일 기준 14일 이상 지난 신제품은 홈페이지 목록�
   const boundary = { ...P_NEW, href: '/news/2/51002', title: '포켓몬 카드 게임 14일 된 확장팩 발매!', date: '2026년 12월 05일' };
   const recent = { ...P_NEW, href: '/news/2/51003', title: '포켓몬 카드 게임 최근 확장팩 발매!', date: '2026년 12월 06일' };
   setFixture(sb, { items: [stale, boundary, recent] });
-  eq(run(sb).code, 0);
+  eq(run(sb, { now: '2026-12-19T12:00:00.000Z' }).code, 0);
   const products = readJson(sb.data).products;
   eq(products.map(x => x.url), [NEWS(51003)], '14일 이상 된 신제품은 사라지고 13일 된 신제품은 남아야 함');
 });
