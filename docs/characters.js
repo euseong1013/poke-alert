@@ -18,9 +18,11 @@
     return get("year")+"-"+get("month")+"-"+get("day");
   }
   let days=[];
+  let announced=[];
   try {
     const saved=JSON.parse(localStorage.getItem(KEY)||"null");
     if(saved&&Array.isArray(saved.days)) days=[...new Set(saved.days.filter(x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)))].sort();
+    if(saved&&Array.isArray(saved.announced)) announced=[...new Set(saved.announced.filter(x=>typeof x==="string"))];
   } catch(_){}
   const assetBase="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/";
   const stoneGif="https://raw.githubusercontent.com/euseong1013/poke-alert/main/docs/stone.gif.gif";
@@ -33,16 +35,37 @@
     return assetBase+character.image+"?v=20261219";
   };
   const today=todayKey();
-  if(!days.includes(today)) days.push(today);
+  const visitedToday=days.includes(today);
+  const previousCount=days.length;
+  if(!visitedToday) days.push(today);
   days.sort();
-  try{localStorage.setItem(KEY,JSON.stringify({days}));}catch(_){}
   const count=days.length;
+  const newlyUnlocked=!visitedToday
+    ? characters.find(c=>c.unlockAt>previousCount&&c.unlockAt<=count&&!announced.includes(c.name)&&sessionStorage.getItem("poke-alert-unlock:"+c.name)!=="1")||null
+    : null;
+  if(newlyUnlocked){
+    announced.push(newlyUnlocked.name);
+    try{sessionStorage.setItem("poke-alert-unlock:"+newlyUnlocked.name,"1");}catch(_){}
+  }
+  try{localStorage.setItem(KEY,JSON.stringify({days,announced}));}catch(_){}
   const unlocked=characters.filter(c=>count>=c.unlockAt);
   const next=characters.find(c=>count<c.unlockAt);
   const percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
   const style=document.createElement("style");
   style.textContent=[
     ".collection-panel{margin:18px 0 20px;padding:20px;background:#fffdfb;border:1px solid #eee4ef;border-radius:20px;box-shadow:0 8px 24px #78618a12;color:#493e55}",
+    ".unlock-celebration{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:#101525c9;backdrop-filter:blur(7px);animation:unlock-overlay-in .25s ease-out}",
+    ".unlock-celebration-card{width:min(420px,100%);padding:28px 22px 24px;text-align:center;border:1px solid #ffffff55;border-radius:28px;background:linear-gradient(155deg,#fffdfb,#fff1f5);box-shadow:0 24px 80px #0006;color:#493e55;animation:unlock-card-in .65s cubic-bezier(.18,.9,.25,1.25)}",
+    ".unlock-celebration-title{margin:0;font-size:clamp(25px,6vw,34px);font-weight:950;letter-spacing:-1px;color:#d94d70}",
+    ".unlock-celebration-image{display:block;width:min(260px,70vw);height:min(260px,70vw);object-fit:contain;margin:12px auto 8px;filter:drop-shadow(0 12px 18px #6f597344);animation:unlock-mascot-pop .8s cubic-bezier(.18,.9,.25,1.25) both}",
+    ".unlock-celebration-name{margin:4px 0 18px;font-size:19px;font-weight:900;color:#51445b}",
+    ".unlock-celebration-close{min-width:150px;padding:12px 24px;border:0;border-radius:999px;background:#e85d7b;color:white;font:inherit;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 5px 14px #e85d7b55}",
+    "body[data-theme=dark] .unlock-celebration-card{background:linear-gradient(155deg,#252d43,#342a43);color:#f5f0fb;border-color:#ffffff2b}",
+    "body[data-theme=dark] .unlock-celebration-name{color:#f5f0fb}",
+    "@keyframes unlock-overlay-in{from{opacity:0}to{opacity:1}}",
+    "@keyframes unlock-card-in{0%{opacity:0;transform:translateY(24px) scale(.78)}70%{transform:translateY(-4px) scale(1.035)}100%{opacity:1;transform:translateY(0) scale(1)}}",
+    "@keyframes unlock-mascot-pop{0%{opacity:0;transform:scale(.35) rotate(-12deg)}65%{opacity:1;transform:scale(1.12) rotate(5deg)}100%{transform:scale(1) rotate(0)}}",
+    "@media(prefers-reduced-motion:reduce){.unlock-celebration,.unlock-celebration-card,.unlock-celebration-image{animation:none!important}}",
     ".collection-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}",
     ".collection-title{margin:0;font-size:19px;font-weight:900;color:#594b60}",
     ".collection-count{font-size:13px;font-weight:800;color:var(--red)}",
@@ -240,4 +263,27 @@
   showSpeech();
   startSpeechTimer();
   guide.querySelector(".guide-avatar img").src=characterImage(guideCharacter);
+  if(newlyUnlocked){
+    const celebration=document.createElement("div");
+    celebration.className="unlock-celebration";
+    celebration.setAttribute("role","dialog");
+    celebration.setAttribute("aria-modal","true");
+    celebration.setAttribute("aria-labelledby","unlock-celebration-title");
+    celebration.innerHTML='<div class="unlock-celebration-card"><h2 class="unlock-celebration-title" id="unlock-celebration-title">새로운 친구!</h2><img class="unlock-celebration-image" alt=""><p class="unlock-celebration-name"></p><button type="button" class="unlock-celebration-close">만나러 가기</button></div>';
+    const image=celebration.querySelector(".unlock-celebration-image");
+    image.src=characterImage(newlyUnlocked,true);
+    image.alt=newlyUnlocked.name;
+    celebration.querySelector(".unlock-celebration-name").textContent=newlyUnlocked.name;
+    const closeCelebration=()=>celebration.remove();
+    celebration.querySelector(".unlock-celebration-close").addEventListener("click",closeCelebration);
+    celebration.addEventListener("click",event=>{if(event.target===celebration) closeCelebration();});
+    document.addEventListener("keydown",function onUnlockKey(event){
+      if(event.key==="Escape"&&document.body.contains(celebration)){
+        closeCelebration();
+        document.removeEventListener("keydown",onUnlockKey);
+      }
+    });
+    document.body.appendChild(celebration);
+    celebration.querySelector(".unlock-celebration-close").focus();
+  }
 })();
