@@ -281,7 +281,7 @@ async function modifiedOf(url) {
 }
 
 async function main() {
-  const now = new Date().toISOString();
+  const now = process.env.MONITOR_NOW || new Date().toISOString();
   if (path.resolve(DATA) === path.resolve(STATE)) {
     console.error('오류: MONITOR_DATA와 MONITOR_STATE가 같은 파일이에요. 서로 덮어쓰게 되어서 아무것도 저장하지 않고 멈췄어요.');
     process.exitCode = 1;
