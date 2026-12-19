@@ -154,6 +154,22 @@ test("캐릭터 도감과 종·돌 GIF 주소를 표시한다", async () => {
   await context.close();
 });
 
+test("다크 테마에서 종 GIF의 검정 배경을 남색 카드 배경과 자연스럽게 섞는다", async () => {
+  const unlockAll = () => {
+    localStorage.setItem("poke-alert-collection-v1", JSON.stringify({
+      days: Array.from({ length: 10 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`)
+    }));
+    localStorage.setItem("poke-alert-theme-v1", "dark");
+  };
+  const { page, context } = await openPage(sampleData(), { width: 1280, height: 900 }, "dark", unlockAll);
+  await page.locator('[data-tab="collection"]').click();
+  const bell = page.locator('[data-character="노란 종"]');
+  await bell.click();
+  assert.equal(await bell.locator(".avatar img").evaluate(el => getComputedStyle(el).mixBlendMode), "screen");
+  assert.equal(await bell.evaluate(el => getComputedStyle(el).backgroundColor), "rgb(52, 48, 74)");
+  await context.close();
+});
+
 test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
   const unlockAll = () => {
     localStorage.setItem("poke-alert-collection-v1", JSON.stringify({
