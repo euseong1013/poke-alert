@@ -38,8 +38,8 @@ function setFixture(sb, { items, extra = '', details, robots }) {
   if (robots !== undefined) fs.writeFileSync(rb, robots); else fs.rmSync(rb, { force: true });
 }
 
-function run(sb, { useDefaultPaths = false } = {}) {
-  const env = { ...process.env, MONITOR_FIXTURE: sb.fx };
+function run(sb, { useDefaultPaths = false, now = '2026-12-10T12:00:00.000Z' } = {}) {
+  const env = { ...process.env, MONITOR_FIXTURE: sb.fx, MONITOR_NOW: now };
   delete env.MONITOR_DATA;
   delete env.MONITOR_STATE;
 
@@ -107,7 +107,7 @@ test('3. 첫 실행: 과거 게시물로 알림을 만들지 않는다 (상태 �
   let s = readJson(sb.state);
   eq(s.pending, []); eq(Object.keys(s.seen).length, 5);
   const d = readJson(sb.data);
-  eq(d.products.length, 2); eq(d.raffles.length, 1); eq(d.monitor.state, 'ok');
+  eq(d.products.length, 1, '14일 이상 지난 신제품은 목록에서 제외'); eq(d.raffles.length, 1); eq(d.monitor.state, 'ok');
   // 빈 기본 구조에서도 기준선 처리
   const sb2 = sandbox();
   fs.mkdirSync(path.dirname(sb2.state), { recursive: true });
@@ -667,3 +667,14 @@ for (const t of tests) {
 for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
 console.log(`\n결과: ${tests.length - failed - skipped}개 통과, ${failed}개 실패, ${skipped}개 건너뜀`);
 process.exitCode = failed ? 1 : 0;
+
+test('31. 게시일 기준 14일 이상 지난 신제품은 홈페이지 목록에서 제외하고 13일 이내는 유지한다', () => {
+  const sb = sandbox();
+  const stale = { ...P_NEW, href: '/news/2/51001', title: '포켓몬 카드 게임 오래된 확장팩 발매!', date: '2026년 12월 05일' };
+  const boundary = { ...P_NEW, href: '/news/2/51002', title: '포켓몬 카드 게임 14일 된 확장팩 발매!', date: '2026년 12월 05일' };
+  const recent = { ...P_NEW, href: '/news/2/51003', title: '포켓몬 카드 게임 최근 확장팩 발매!', date: '2026년 12월 06일' };
+  setFixture(sb, { items: [stale, boundary, recent] });
+  eq(run(sb, { now: '2026-12-19T12:00:00.000Z' }).code, 0);
+  const products = readJson(sb.data).products;
+  eq(products.map(x => x.url), [NEWS(51003)], '14일 이상 된 신제품은 사라지고 13일 된 신제품은 남아야 함');
+});
