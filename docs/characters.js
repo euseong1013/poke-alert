@@ -71,7 +71,7 @@
     "body[data-theme=dark] .collection-character{background:#20283b;border-color:#30394d;color:#f4f2fb}",
     "body[data-theme=dark] .collection-character[aria-pressed=true]{background:#34304a;border-color:#b58bea}",
     "body[data-theme=dark] .collection-character.locked{background:#1b2232;color:#a9b0c2}",
-    ".collection-character.effect-bell.is-selected .avatar img{mix-blend-mode:screen}",
+    "body[data-theme=dark] .collection-character.effect-bell.is-selected .avatar img{mix-blend-mode:screen}",
     "body[data-theme=dark] .collection-guide.effect-bell .guide-avatar img{mix-blend-mode:screen}",
     ".collection-character.effect-bell.unlock-celebrate .avatar{transform-origin:50% 18%;animation:bell-fairy-enter 1.15s cubic-bezier(.2,.8,.2,1) 2}",
     ".collection-character.effect-bell.unlock-celebrate .avatar:before{inset:-9%;border:0;background:radial-gradient(ellipse at center,#17151d 0%,#17151d 42%,#17151d00 72%);box-shadow:0 0 24px #17151d88;animation:bell-stage 1.15s ease-out 2}",
