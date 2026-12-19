@@ -28,7 +28,7 @@
   const characterImage=(character,animated=false)=>{
     if(animated&&character.name==="회색 찡그리") return stoneGif+"?v=20261219";
     if(animated&&character.name==="노란 종") return bellGif+"?v=20261219";
-    if(character.name==="회색 찡그리") return "";
+    if(character.name==="회색 찡그리") return assetBase+"stone.png?v=20261219";
     if(character.name==="노란 종") return assetBase+"bell.png?v=20261219";
     return assetBase+character.image+"?v=20261219";
   };
@@ -68,6 +68,8 @@
     ".collection-character.unlock-celebrate .avatar:before{border:2px solid var(--unlock-color,#d9a5e8);animation:unlock-ring 1s ease-out 2}",
     ".collection-character.unlock-celebrate .avatar:after{background:radial-gradient(circle at 15% 25%,#fff 0 2px,transparent 3px),radial-gradient(circle at 82% 20%,#fff 0 2px,transparent 3px),radial-gradient(circle at 88% 75%,var(--unlock-color,#d9a5e8) 0 3px,transparent 4px),radial-gradient(circle at 18% 78%,var(--unlock-color,#d9a5e8) 0 3px,transparent 4px);animation:unlock-sparkle .8s ease-out 2}",
     ".collection-character.effect-bell{--unlock-color:#f2c94c}.collection-character.effect-cat{--unlock-color:#f19cbd}.collection-character.effect-rabbit{--unlock-color:#a9d8ef}.collection-character.effect-shadow{--unlock-color:#9c83c9}.collection-character.effect-brown{--unlock-color:#c99568}.collection-character.effect-stone{--unlock-color:#aab4c2}.collection-character.effect-dragon{--unlock-color:#b58bea}",
+    ".collection-character.effect-bell.is-selected .avatar img{mix-blend-mode:screen}",
+    "body[data-theme=dark] .collection-guide.effect-bell .guide-avatar img{mix-blend-mode:screen}",
     ".collection-character.effect-bell.unlock-celebrate .avatar{transform-origin:50% 18%;animation:bell-fairy-enter 1.15s cubic-bezier(.2,.8,.2,1) 2}",
     ".collection-character.effect-bell.unlock-celebrate .avatar:before{inset:-9%;border:0;background:radial-gradient(ellipse at center,#17151d 0%,#17151d 42%,#17151d00 72%);box-shadow:0 0 24px #17151d88;animation:bell-stage 1.15s ease-out 2}",
     ".collection-character.effect-bell.unlock-celebrate .avatar:after{background:radial-gradient(circle at 15% 25%,#fff7bd 0 3px,transparent 4px),radial-gradient(circle at 82% 20%,#ffe27a 0 3px,transparent 4px),radial-gradient(circle at 88% 75%,#fff 0 2px,transparent 3px),radial-gradient(circle at 18% 78%,#f2c94c 0 3px,transparent 4px);animation:unlock-sparkle .8s ease-out 3}",
@@ -112,8 +114,7 @@
     const open=count>=c.unlockAt;
     const effectTypes={3:"bell",4:"cat",5:"rabbit",6:"shadow",7:"brown",8:"stone",11:"dragon"};
     const imageUrl=characterImage(c);
-    const staticFrame=c.name==="회색 찡그리"?'<canvas class="stone-static-frame" aria-hidden="true"></canvas>':"";
-    return '<button type="button" class="collection-character'+(open?'':' locked')+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar">'+staticFrame+'<img src="'+imageUrl+'" alt="" loading="eager" decoding="async"'+(c.name==="회색 찡그리"?' hidden':'')+'></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
+    return '<button type="button" class="collection-character'+(open?'':' locked')+(effectTypes[c.unlockAt]?" effect-"+effectTypes[c.unlockAt]:"")+'" data-character="'+c.name+'" '+(open?'':'disabled')+' aria-pressed="false" aria-label="'+c.name+' 선택"><span class="avatar"><img src="'+imageUrl+'" alt="" loading="eager" decoding="async"></span><strong>'+c.name+'</strong><small>'+(open?'해금 완료':c.unlockAt+'회 방문 시 해금')+'</small></button>';
   }).join("");;
   panel.innerHTML=
     '<div class="collection-head"><h2 class="collection-title" id="collection-title">내 캐릭터 도감</h2><span class="collection-count">'+unlocked.length+' / '+characters.length+'마리 해금</span></div>'+
@@ -190,6 +191,7 @@
     guideCharacter=character;
     speechIndex=0;
     activeMessages=speechMessages(character);
+    guide.classList.toggle("effect-bell",character.name==="노란 종");
     guide.querySelector(".guide-avatar img").src=characterImage(character,true);
     panel.querySelectorAll(".collection-character").forEach(card=>{
       const selected=card.dataset.character===character.name;
@@ -201,8 +203,8 @@
         image.src=characterImage(character,true);
       }else{
         const other=characters.find(item=>item.name===card.dataset.character);
-        if(other.name==="회색 찡그리") image.hidden=true;
-        else { image.hidden=false; image.src=characterImage(other); }
+        image.hidden=false;
+        image.src=characterImage(other);
       }
     });
     showSpeech();
@@ -235,17 +237,4 @@
   showSpeech();
   startSpeechTimer();
   guide.querySelector(".guide-avatar img").src=characterImage(guideCharacter);
-  const stoneCard=panel.querySelector('[data-character="회색 찡그리"]');
-  if(stoneCard){
-    const canvas=stoneCard.querySelector("canvas");
-    const source=new Image();
-    source.crossOrigin="anonymous";
-    source.onload=()=>{
-      canvas.width=source.naturalWidth;
-      canvas.height=source.naturalHeight;
-      const context=canvas.getContext("2d");
-      if(context) context.drawImage(source,0,0);
-    };
-    source.src=stoneGif+"?v=20261219";
-  }
 })();
