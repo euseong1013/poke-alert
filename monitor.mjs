@@ -12,6 +12,7 @@ const STATE = process.env.MONITOR_STATE || 'data/state.json'; // 설정이 없�
 const CATS = ['카드 게임', '애니 & 영화', '애니메이션', '게임', '상품', '이벤트', '뉴스'];
 // 알림(pending)을 만드는 종류. notice(일반 공지 등)는 감지해서 기록만 하고 알림은 만들지 않습니다.
 const ALERT_KINDS = new Set(['product', 'raffle']);
+const PRODUCT_RETENTION_DAYS = 14;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pad = n => String(n).padStart(2, '0');
@@ -354,10 +355,20 @@ async function main() {
     }
     const by = k => {
       const used = new Set(), list = [];
+      const today = new Date(now);
+      const todayUtc = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
       for (const i of items) {
         const key = `${i.title}|${i.date}`;
         if (kindOf(i.title, i.category) !== k || used.has(key)) continue;
         used.add(key);
+        if (k === 'product') {
+          const posted = i.date.match(/^(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일$/);
+          if (posted && validDate(+posted[1], +posted[2], +posted[3])) {
+            const postedUtc = Date.UTC(+posted[1], +posted[2] - 1, +posted[3]);
+            const ageDays = Math.floor((todayUtc - postedUtc) / 86400000);
+            if (ageDays >= PRODUCT_RETENTION_DAYS) continue;
+          }
+        }
         const item = { title: i.title, url: i.url, date: i.date };
         if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
         list.push(item);

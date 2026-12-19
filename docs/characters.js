@@ -218,7 +218,8 @@
     speechIndex=0;
     activeMessages=speechMessages(character);
     guide.classList.toggle("effect-bell",character.name==="노란 종");
-    guide.querySelector(".guide-avatar img").src=characterImage(character,true);
+    // 오른쪽 위 안내 캐릭터는 기존 정지 이미지로 유지하고, GIF는 도감 선택 카드에서만 재생합니다.
+    guide.querySelector(".guide-avatar img").src=characterImage(character);
     panel.querySelectorAll(".collection-character").forEach(card=>{
       const selected=card.dataset.character===character.name;
       card.setAttribute("aria-pressed",String(selected));
