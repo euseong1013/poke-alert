@@ -202,3 +202,23 @@ test("캐릭터 GIF는 선택된 캐릭터에서만 재생한다", async () => {
   assert.equal(await bell.getAttribute("aria-pressed"), "false");
   await context.close();
 });
+
+test("새 캐릭터 해금 시 축하 화면을 한 번만 표시한다", async () => {
+  const beforeUnlock = () => {
+    localStorage.setItem("poke-alert-collection-v1", JSON.stringify({
+      days: ["2020-01-01", "2020-01-02", "2020-01-03", "2020-01-04", "2020-01-05"],
+      announced: []
+    }));
+  };
+  const { page, context } = await openPage(sampleData(), { width: 1280, height: 900 }, "light", beforeUnlock);
+  const celebration = page.locator(".unlock-celebration");
+  await celebration.waitFor({ state: "visible" });
+  assert.equal(await celebration.locator(".unlock-celebration-title").innerText(), "새로운 친구!");
+  assert.equal(await celebration.locator(".unlock-celebration-name").innerText(), "검은 몬스터");
+  assert.equal(await celebration.locator(".unlock-celebration-image").isVisible(), true);
+  await celebration.locator(".unlock-celebration-close").click();
+  assert.equal(await page.locator(".unlock-celebration").count(), 0);
+  await page.reload();
+  assert.equal(await page.locator(".unlock-celebration").count(), 0);
+  await context.close();
+});
