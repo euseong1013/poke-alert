@@ -41,7 +41,7 @@
   days.sort();
   const count=days.length;
   const newlyUnlocked=!visitedToday
-    ? characters.find(c=>c.unlockAt>previousCount&&c.unlockAt<=count&&!announced.includes(c.name)&&sessionStorage.getItem("poke-alert-unlock:"+c.name)!=="1")||null
+    ? characters.find(c=>c.unlockAt>1&&c.unlockAt>previousCount&&c.unlockAt<=count&&!announced.includes(c.name)&&sessionStorage.getItem("poke-alert-unlock:"+c.name)!=="1")||null
     : null;
   if(newlyUnlocked){
     announced.push(newlyUnlocked.name);
