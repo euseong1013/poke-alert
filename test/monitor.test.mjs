@@ -642,6 +642,26 @@ test('30. 발매일: 앞쪽의 안내 문구를 건너뛰고 실제 날짜를 �
   ok(!('releaseDate' in out.find(x => x.url === products[2].href)), '존재하지 않는 날짜는 저장하지 않아야 함');
 });
 
+test('32. 응모 마감일이 지난 추첨은 숨기고, 진행 중이거나 날짜를 확인하지 못한 추첨은 유지한다', () => {
+  const sb = sandbox();
+  const expired = { ...R_NEW, href: '/news/2/52001', title: '포켓몬 카드 게임 추첨 응모 마감 테스트' };
+  const active = { ...R_NEW, href: '/news/2/52002', title: '포켓몬 카드 게임 추첨 응모 진행 테스트' };
+  const unknown = { ...R_NEW, href: '/news/2/52003', title: '포켓몬 카드 게임 추첨 응모 날짜 미확인 테스트' };
+  setFixture(sb, {
+    items: [expired, active, unknown],
+    details: {
+      [NEWS(52001)]: '<p>응모 기간: 2026.12.01 ~ 2026.12.10</p>',
+      [NEWS(52002)]: '<p>응모 기간: 2026.12.01 ~ 2026.12.25</p>'
+    },
+    robots: 'User-agent: *\\nAllow: /'
+  });
+  eq(run(sb, { now: '2026-12-20T12:00:00.000Z' }).code, 0);
+  const raffles = readJson(sb.data).raffles;
+  eq(raffles.map(x => x.url).sort(), [NEWS(52002), NEWS(52003)].sort());
+  eq(raffles.find(x => x.url === NEWS(52002)).endDate, '2026-12-25');
+  ok(!raffles.some(x => x.url === NEWS(52001)), '마감된 응모는 숨겨야 함');
+});
+
 // ── 실행 ────────────────────────────────────────────────
 let failed = 0, skipped = 0;
 for (const t of tests) {
