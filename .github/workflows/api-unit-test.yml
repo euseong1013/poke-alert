@@ -10,6 +10,7 @@ on:
       - 'docs/_routes.json'
       - 'docs/_headers'
       - 'test/pages-config.test.mjs'
+      - 'test/dispatch-push.test.mjs'
       - 'docs/push-*.js'
       - 'docs/account-client.js'
       - 'test/account-client.test.mjs'
@@ -40,6 +41,8 @@ jobs:
         run: npm run test:push-sw
       - name: Web Push 암호화·VAPID 발송 테스트
         run: npm run test:web-push
+      - name: Web Push 예약 실행 스크립트 테스트
+        run: npm run test:push-dispatch
       - name: Cloudflare Pages 보안 헤더 설정 테스트
         run: npm run test:pages-config
       - name: D1 스키마 마이그레이션 검증
