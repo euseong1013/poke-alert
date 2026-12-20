@@ -328,6 +328,84 @@ export default {
     if (url.pathname === "/api/v1/logout" && request.method === "POST") {
       return logout(request, env);
     }
+    if (url.pathname === "/api/v1/consents" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        const result = await env.DB.prepare(
+          "SELECT document_type, document_version, accepted_at, withdrawn_at " +
+          "FROM consent_records WHERE user_id = ? " +
+          "AND id IN (SELECT id FROM consent_records c2 WHERE c2.user_id = consent_records.user_id " +
+          "AND c2.document_type = consent_records.document_type ORDER BY accepted_at DESC, id DESC LIMIT 1) " +
+          "ORDER BY document_type"
+        ).bind(user.id).all();
+        return json({ consents: result.results || [] }, 200, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
+    if (url.pathname === "/api/v1/consents" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+        return json({ error: "json_required" }, 415, origin);
+      }
+      let body;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 512) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "invalid_consent" }, 400, origin);
+      }
+      const keys = Object.keys(body || {}).sort();
+      if (keys.join(",") !== "accept_privacy,accept_terms,accept_notifications" ||
+          body.accept_terms !== true || body.accept_privacy !== true ||
+          typeof body.accept_notifications !== "boolean") {
+        return json({ error: "invalid_consent" }, 400, origin);
+      }
+      const versions = {
+        terms: env.TERMS_VERSION,
+        privacy: env.PRIVACY_VERSION,
+        notification: env.NOTIFICATION_VERSION,
+      };
+      if (!versions.terms || !versions.privacy || !versions.notification) {
+        return json({ error: "consent_versions_not_configured" }, 503, origin);
+      }
+      try {
+        const now = new Date().toISOString();
+        const statements = [
+          env.DB.prepare(
+            "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) VALUES (?, ?, 'terms', ?, ?)"
+          ).bind(crypto.randomUUID(), user.id, versions.terms, now),
+          env.DB.prepare(
+            "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) VALUES (?, ?, 'privacy', ?, ?)"
+          ).bind(crypto.randomUUID(), user.id, versions.privacy, now),
+        ];
+        if (body.accept_notifications) {
+          statements.push(env.DB.prepare(
+            "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) VALUES (?, ?, 'notification', ?, ?)"
+          ).bind(crypto.randomUUID(), user.id, versions.notification, now));
+        }
+        await env.DB.batch(statements);
+        return json({ saved: true, notifications_accepted: body.accept_notifications }, 201, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
+    if (url.pathname === "/api/v1/consents/notification/withdraw" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        const result = await env.DB.prepare(
+          "UPDATE consent_records SET withdrawn_at = ? WHERE user_id = ? " +
+          "AND document_type = 'notification' AND withdrawn_at IS NULL"
+        ).bind(new Date().toISOString(), user.id).run();
+        return json({ withdrawn: true, records_updated: result.meta?.changes ?? 0 }, 200, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
     if (url.pathname === "/api/v1/account/delete" && request.method === "POST") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
