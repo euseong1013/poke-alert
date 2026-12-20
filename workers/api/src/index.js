@@ -227,7 +227,7 @@ async function fetchKakaoUser(accessToken) {
   if (!response.ok) throw new Error("kakao_user_lookup_failed");
   const data = await response.json();
   const userId = String(data.id ?? "");
-  if (!/^\\d{1,32}$/.test(userId)) throw new Error("invalid_kakao_user");
+  if (!/^\d{1,32}$/.test(userId)) throw new Error("invalid_kakao_user");
   return userId;
 }
 
