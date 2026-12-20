@@ -222,7 +222,10 @@ async function logout(request, env, origin) {
 function isOfficialAnnouncement(row) {
   try {
     const parsed = new URL(row.url);
-    return parsed.protocol === "https:" && OFFICIAL_HOSTS.has(parsed.hostname);
+    return parsed.protocol === "https:" &&
+      OFFICIAL_HOSTS.has(parsed.hostname) &&
+      !parsed.username && !parsed.password &&
+      (!parsed.port || parsed.port === "443");
   } catch {
     return false;
   }
