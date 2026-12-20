@@ -967,10 +967,12 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     const target = new URL(url);
     if (target.hostname === "kauth.kakao.com") {
       assert.equal(options.method, "POST");
+      assert.ok(options.signal instanceof AbortSignal);
       return { ok: true, json: async () => ({ access_token: "temporary-kakao-token", expires_in: 3600 }) };
     }
     if (target.hostname === "kapi.kakao.com") {
       assert.equal(options.headers.Authorization, "Bearer temporary-kakao-token");
+      assert.ok(options.signal instanceof AbortSignal);
       return { ok: true, json: async () => ({ id: 123456789 }) };
     }
     throw new Error("Unexpected external request");
