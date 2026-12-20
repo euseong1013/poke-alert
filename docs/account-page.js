@@ -102,12 +102,19 @@ function showAccount(preferences, deliveries, consents) {
   const push = panel("이 기기에서 브라우저 알림 받기", "브라우저 권한은 사용자가 직접 버튼을 누른 경우에만 요청됩니다.");
   if (!notificationConsent || notificationConsent.withdrawn_at) {
     push.append(element("p", "muted", "브라우저 알림을 받으려면 별도의 선택 동의가 필요합니다."));
-    push.append(button("브라우저 알림 수신에 동의", async () => {
-      await saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: true });
-      setStatus("알림 수신 동의를 저장했어요. 아래 1단계부터 진행해 주세요.");
-      await loadAccount();
-    }));
+  } else {
+    push.append(element("p", "muted", "알림 동의가 최신 버전인지 다시 확인하려면 아래에서 동의를 갱신할 수 있습니다."));
   }
+  const termsLink = element("a", "", "이용약관 확인");
+  termsLink.href = "./TERMS_DRAFT.md";
+  const privacyLink = element("a", "", "개인정보 처리방침 확인");
+  privacyLink.href = "./PRIVACY_DRAFT.md";
+  push.append(termsLink, element("span", "muted", " · "), privacyLink);
+  push.append(button("알림 수신 동의 확인·갱신", async () => {
+    await saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: true });
+    setStatus("알림 수신 동의를 저장했어요. 아래 1단계부터 진행해 주세요.");
+    await loadAccount();
+  }, true));
   let prepared = false;
   const prepare = button("1단계 · 서버 동의 확인", async () => {
     await preparePushNotifications();
