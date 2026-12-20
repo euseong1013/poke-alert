@@ -73,19 +73,33 @@ test("consent history selects the most recently inserted record when timestamps 
   assert.match(query.sql, /ORDER BY accepted_at DESC, rowid DESC LIMIT 1/);
 });
 
-test("Web Push public key is exposed only when a valid VAPID public key is configured", async () => {
-  const { env } = makeEnv();
+test("Web Push public key requires an authenticated member with current notification consent", async () => {
+  const { env, calls } = makeEnv();
   env.VAPID_PUBLIC_KEY = VALID_PUSH_SUBSCRIPTION.keys.p256dh;
   const response = await worker.fetch(
-    new Request("https://api.example.test/api/v1/push/public-key"),
+    new Request("https://api.example.test/api/v1/push/public-key", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "7".repeat(64),
+      },
+    }),
     env,
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { public_key: VALID_PUSH_SUBSCRIPTION.keys.p256dh });
+  const permission = calls.find(call => call.sql.includes("FROM preferences p WHERE p.user_id"));
+  assert.ok(permission);
+  assert.match(permission.sql, /document_version = \\?/);
+  assert.deepEqual(permission.values, ["user-1", env.NOTIFICATION_VERSION]);
 
   delete env.VAPID_PUBLIC_KEY;
   const missing = await worker.fetch(
-    new Request("https://api.example.test/api/v1/push/public-key"),
+    new Request("https://api.example.test/api/v1/push/public-key", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "7".repeat(64),
+      },
+    }),
     env,
   );
   assert.equal(missing.status, 503);
