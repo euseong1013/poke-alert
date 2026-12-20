@@ -38,6 +38,8 @@ jobs:
         run: npm run test:account
       - name: Web Push 서비스 워커 보안 테스트
         run: npm run test:push-sw
+      - name: Web Push 암호화·VAPID 발송 테스트
+        run: npm run test:web-push
       - name: Cloudflare Pages 보안 헤더 설정 테스트
         run: npm run test:pages-config
       - name: D1 스키마 마이그레이션 검증
