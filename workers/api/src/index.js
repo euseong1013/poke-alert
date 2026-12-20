@@ -275,15 +275,15 @@ export default {
         item.title.length <= 300 && typeof item.url === "string" &&
         ["product", "raffle"].includes(item.kind) &&
         typeof item.date === "string" &&
-        (!item.releaseDate || /^\\d{4}-\\d{2}-\\d{2}$/.test(item.releaseDate)) &&
-        (!item.endDate || /^\\d{4}-\\d{2}-\\d{2}$/.test(item.endDate)) &&
+        (!item.releaseDate || /^\d{4}-\d{2}-\d{2}$/.test(item.releaseDate)) &&
+        (!item.endDate || /^\d{4}-\d{2}-\d{2}$/.test(item.endDate)) &&
         isOfficialAnnouncement(item)
       );
       if (!valid) return json({ error: "invalid_announcement" }, 400);
       try {
         const statements = [];
         for (const item of rows) {
-          const parsedDate = item.date.match(/^(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일$/);
+          const parsedDate = item.date.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/);
           if (!parsedDate) return json({ error: "invalid_announcement_date" }, 400);
           const year = Number(parsedDate[1]), month = Number(parsedDate[2]), day = Number(parsedDate[3]);
           const published = new Date(Date.UTC(year, month - 1, day));
