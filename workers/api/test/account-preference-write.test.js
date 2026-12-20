@@ -12,9 +12,6 @@ test("preference updates and pending-delivery cancellation stay within the signe
   const prepared = [];
   let batchStatements = [];
   const DB = {
-    async batch(statements) {
-      return statements.map(() => ({ success: true, meta: { changes: 1 } }));
-    },
     prepare(sql) {
       const statement = {
         sql,
