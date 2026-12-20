@@ -61,7 +61,16 @@ export async function processPushBatch(env, {
       "SELECT a.id AS announcement_id, a.title, a.url, a.kind, " +
       "ps.endpoint_hash, ps.payload_ciphertext, ps.payload_iv, ps.encryption_key_version " +
       "FROM announcements a JOIN push_subscriptions ps ON ps.user_id = ? " +
-      "WHERE a.id = ? AND a.active = 1 AND ps.revoked_at IS NULL"
+      "JOIN users u ON u.id = ps.user_id JOIN preferences p ON p.user_id = u.id " +
+      "WHERE a.id = ? AND a.active = 1 AND u.status = 'active' " +
+      "AND p.notifications_enabled = 1 " +
+      "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
+      "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
+      "AND ps.revoked_at IS NULL " +
+      "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
+        "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+        "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
+          "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification'))"
     ).bind(delivery.user_id, delivery.announcement_id).all();
 
     const subscriptions = rows.results || [];
