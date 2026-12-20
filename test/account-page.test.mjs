@@ -206,3 +206,13 @@ test("키보드 초점 표시가 버튼과 링크에 제공된다", async () => 
   assert.equal(outline, "3px");
   await context.close();
 });
+
+test("브라우저 구독이 없는 상태에서 이 기기 알림 해제는 오류 없이 완료된다", async () => {
+  state = { authenticated: true, consented: true, notificationConsent: false, requests: [] };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  await page.getByRole("button", { name: "이 기기 알림 해제" }).click();
+  await page.getByText("이 기기의 브라우저 알림을 해제했어요.").waitFor();
+  assert.equal(await page.getByRole("status").getAttribute("class"), "status");
+  await context.close();
+});
