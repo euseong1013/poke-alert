@@ -69,6 +69,51 @@ test("internal announcement sync bounds request bodies before parsing", async ()
   assert.deepEqual(await response.json(), { error: "payload_too_large" });
 });
 
+test("all authenticated JSON endpoints enforce their own streaming body limit", async () => {
+  const cases = [
+    { path: "/api/v1/consents", limit: 512 },
+    { path: "/api/v1/account/delete", limit: 256 },
+    { path: "/api/v1/push/subscriptions", limit: 4096 },
+    { path: "/api/v1/push/subscriptions/revoke", limit: 2300 },
+  ];
+  for (const item of cases) {
+    const { env, calls } = makeEnv();
+    const response = await worker.fetch(
+      new Request("https://api.example.test" + item.path, {
+        method: "POST",
+        headers: {
+          Origin: "https://euseong1013.github.io",
+          Cookie: "__Host-poke_session=" + "8".repeat(64),
+          "Content-Type": "application/json",
+        },
+        body: " ".repeat(item.limit + 1),
+      }),
+      env,
+    );
+    assert.equal(response.status, 413, item.path);
+    assert.deepEqual(await response.json(), { error: "payload_too_large" }, item.path);
+    assert.equal(calls.some(call => /^(INSERT|UPDATE|DELETE) /.test(call.sql)), false, item.path);
+  }
+});
+
+test("internal push dispatch enforces its streaming body limit", async () => {
+  const { env } = makeEnv();
+  env.INGEST_SECRET = "test-ingest-secret";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-ingest-secret",
+        "Content-Type": "application/json",
+      },
+      body: " ".repeat(1025),
+    }),
+    env,
+  );
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "payload_too_large" });
+});
+
 test("API rejects browser origins when the allowlist is not configured", async () => {
   const { env } = makeEnv();
   delete env.ALLOWED_ORIGINS;
