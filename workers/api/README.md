@@ -15,6 +15,7 @@
 - `POST /api/v1/consents/notification/withdraw`: 알림 동의 철회
 - `POST /api/v1/account/delete`: 명시적 확인 후 서비스 회원 탈퇴 및 개인 데이터 삭제
 - `GET /api/v1/health`: Worker와 D1 연결 확인
+- `GET /api/v1/deliveries`: 로그인한 회원 본인의 알림 발송 대기·처리 이력 조회 (계정 간 조회 차단)
 - `GET /api/v1/announcements`: 공개 가능한 카드 상품·추첨 소식 조회
 - `GET /api/v1/announcements?kind=product`: 상품만 조회
 - `GET /api/v1/announcements?kind=raffle`: 추첨·응모만 조회
@@ -49,7 +50,8 @@
 3. 세션 쿠키의 브라우저 호환성 및 same-site 배포 구조 확정
 4. `POKE_ALERT_API_URL` 및 `POKE_ALERT_INGEST_SECRET` GitHub Actions Secret 설정 후 모니터 결과를 D1에 동기화
 5. Web Push 구독·발송 구조 설계 (알림 채널 결정 후)
-6. 중복 방지 큐와 사용자별 발송 처리
+6. Web Push 구독 저장 및 발송 작업자 구현
+7. 중복 방지 큐 처리·재시도·실패 복구 테스트
 7. 자동화·부하·보안 테스트
 
 ## 테스트
