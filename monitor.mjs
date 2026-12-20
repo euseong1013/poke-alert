@@ -404,7 +404,7 @@ async function main() {
         if (kindOf(i.title, i.category) !== k || used.has(key)) continue;
         used.add(key);
         if (k === 'product') {
-          const posted = i.date.match(/^(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일$/);
+          const posted = i.date.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/);
           if (posted && validDate(+posted[1], +posted[2], +posted[3])) {
             const postedUtc = Date.UTC(+posted[1], +posted[2] - 1, +posted[3]);
             const ageDays = Math.floor((todayUtc - postedUtc) / 86400000);
