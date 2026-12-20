@@ -389,14 +389,24 @@ export default {
           product_enabled: body.product_enabled ?? Boolean(current.product_enabled),
           raffle_enabled: body.raffle_enabled ?? Boolean(current.raffle_enabled),
         };
-        await env.DB.prepare(
-          "UPDATE preferences SET notifications_enabled = ?, product_enabled = ?, raffle_enabled = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?"
-        ).bind(
-          Number(next.notifications_enabled),
-          Number(next.product_enabled),
-          Number(next.raffle_enabled),
-          user.id,
-        ).run();
+        const statements = [
+          env.DB.prepare(
+            "UPDATE preferences SET notifications_enabled = ?, product_enabled = ?, raffle_enabled = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?"
+          ).bind(Number(next.notifications_enabled), Number(next.product_enabled), Number(next.raffle_enabled), user.id),
+        ];
+        if (!next.notifications_enabled) {
+          statements.push(env.DB.prepare(
+            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending'"
+          ).bind(user.id));
+        } else {
+          if (!next.product_enabled) statements.push(env.DB.prepare(
+            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE kind = 'product')"
+          ).bind(user.id));
+          if (!next.raffle_enabled) statements.push(env.DB.prepare(
+            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE kind = 'raffle')"
+          ).bind(user.id));
+        }
+        await env.DB.batch(statements);
         return json({ preferences: {
           notifications_enabled: Number(next.notifications_enabled),
           product_enabled: Number(next.product_enabled),
