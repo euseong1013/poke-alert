@@ -93,7 +93,7 @@ test("Web Push subscription requires current notification consent and stores enc
   assert.deepEqual(await response.json(), { saved: true });
   const permission = calls.find(call => call.sql.includes("FROM consent_records c WHERE c.user_id = p.user_id"));
   assert.ok(permission);
-  assert.match(permission.sql, /document_version = \\?/);
+  assert.match(permission.sql, /document_version = \?/);
   assert.deepEqual(permission.values, ["user-1", env.NOTIFICATION_VERSION]);
   const insert = calls.find(call => call.sql.startsWith("INSERT INTO push_subscriptions"));
   assert.ok(insert);
@@ -277,7 +277,7 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.deepEqual(queue.values, [queue.values[0], env.NOTIFICATION_VERSION]);
   assert.match(queue.sql, /product_enabled = 1/);
   assert.match(queue.sql, /document_type = 'notification'/);
-  assert.match(queue.sql, /document_version = \\?/);
+  assert.match(queue.sql, /document_version = \?/);
   assert.match(queue.sql, /withdrawn_at IS NULL/);
 });
 
