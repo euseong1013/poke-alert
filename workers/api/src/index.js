@@ -474,7 +474,20 @@ export default {
       return completeKakaoLogin(request, env);
     }
     if (url.pathname === "/api/v1/push/public-key" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
       try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+        const permission = await env.DB.prepare(
+          "SELECT 1 AS ok FROM preferences p WHERE p.user_id = ? AND p.notifications_enabled = 1 " +
+          "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = p.user_id " +
+            "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
+            "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
+              "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification')) LIMIT 1"
+        ).bind(user.id, env.NOTIFICATION_VERSION).first();
+        if (!permission) return json({ error: "notification_consent_required" }, 403, origin);
         const publicKey = decodeBase64Url(env.VAPID_PUBLIC_KEY || "");
         if (publicKey.length !== 65 || publicKey[0] !== 4) {
           return json({ error: "push_not_configured" }, 503, origin);
