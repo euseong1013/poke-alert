@@ -286,11 +286,8 @@ export default {
         // This keeps items removed by the monitor's age/eligibility rules out of the public API.
         const statements = [
           env.DB.prepare("UPDATE announcements SET active = 0 WHERE active = 1"),
-          env.DB.prepare(
-            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
-            "WHERE status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE active = 0)"
-          ),
         ];
+        const deliveryStatements = [];
         for (const item of rows) {
           const parsedDate = item.date.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/);
           if (!parsedDate) return json({ error: "invalid_announcement_date" }, 400);
@@ -311,7 +308,7 @@ export default {
           ).bind(id, sourceKey, item.title.trim(), item.url, item.kind, published.toISOString(),
             item.releaseDate || null, item.endDate || null));
           // Queue once per eligible account; the unique user/announcement key prevents duplicates.
-          statements.push(env.DB.prepare(
+          deliveryStatements.push(env.DB.prepare(
             "INSERT OR IGNORE INTO deliveries (id, user_id, announcement_id, status, next_attempt_at) " +
             "SELECT lower(hex(randomblob(16))), u.id, ?, 'pending', strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "FROM users u JOIN preferences p ON p.user_id = u.id " +
@@ -323,6 +320,13 @@ export default {
             "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification'))"
           ).bind(id));
         }
+        // Cancel only pending deliveries for announcements still absent after all
+        // current snapshot items have been reactivated. Then enqueue current items.
+        statements.push(env.DB.prepare(
+          "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+          "WHERE status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE active = 0)"
+        ));
+        statements.push(...deliveryStatements);
         if (statements.length) await env.DB.batch(statements);
         return json({ synced: rows.length }, 200);
       } catch {
