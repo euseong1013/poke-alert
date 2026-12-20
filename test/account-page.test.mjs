@@ -199,7 +199,9 @@ test("키보드 초점 표시가 버튼과 링크에 제공된다", async () => 
   state = { authenticated: false, consented: false, requests: [] };
   const { page, context } = await openAccount();
   const link = page.getByRole("link", { name: "카카오 로그인 시작" });
-  await link.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  assert.equal(await link.evaluate(el => el === document.activeElement), true);
   const outline = await link.evaluate(el => getComputedStyle(el).outlineWidth);
   assert.equal(outline, "3px");
   await context.close();
