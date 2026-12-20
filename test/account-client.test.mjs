@@ -6,6 +6,7 @@ import {
   getPreferences,
   updatePreferences,
   getConsents,
+  getDeliveries,
   saveConsents,
   withdrawNotificationConsent,
   logout,
@@ -47,6 +48,15 @@ test("세션·설정·동의 조회는 같은 출처 쿠키와 캐시 금지를 
   mockFetch({ consents: [] });
   await getConsents();
   assert.equal(calls[0].url, "/api/v1/consents");
+
+  mockFetch({ deliveries: [] });
+  await getDeliveries();
+  assert.equal(calls[0].url, "/api/v1/deliveries?limit=20");
+  await getDeliveries(50);
+  assert.equal(calls[0].url, "/api/v1/deliveries?limit=50");
+  assert.throws(() => getDeliveries(0), TypeError);
+  assert.throws(() => getDeliveries(51), TypeError);
+  assert.throws(() => getDeliveries("20"), TypeError);
 });
 
 test("알림 설정은 허용된 boolean 필드만 전송한다", async () => {
