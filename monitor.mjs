@@ -292,7 +292,7 @@ function raffleEndDateFromHtml(html) {
 
 async function raffleEndDateOf(url, rules) {
   try {
-    if (!/pokemonkorea\\.co\\.kr\\/news\\//.test(url) || !allowedBy(rules, url)) return null;
+    const parsed = new URL(url);\n    if (parsed.hostname !== 'pokemonkorea.co.kr' && parsed.hostname !== 'www.pokemonkorea.co.kr') return null;\n    if (!parsed.pathname.startsWith('/news/') || !allowedBy(rules, url)) return null;
     return raffleEndDateFromHtml(await getPage(url));
   } catch (e) {
     console.warn(`[추첨 마감일] 조회 실패: ${url} — ${e.message}`);
@@ -381,7 +381,7 @@ async function main() {
       }
     }
     const raffleEndDates = new Map();
-    const rafflePages = items.filter(i => kindOf(i.title, i.category) === 'raffle' && /pokemonkorea\\.co\\.kr\\/news\\//.test(i.url)).slice(0, 6);
+    const rafflePages = items.filter(i => {\n      if (kindOf(i.title, i.category) !== 'raffle') return false;\n      try {\n        const url = new URL(i.url);\n        return ['pokemonkorea.co.kr', 'www.pokemonkorea.co.kr'].includes(url.hostname) && url.pathname.startsWith('/news/');\n      } catch { return false; }\n    }).slice(0, 6);
     for (const item of rafflePages) {
       if (!fixtureInfo()) await sleep(1500);
       const endDate = await raffleEndDateOf(item.url, rules);
