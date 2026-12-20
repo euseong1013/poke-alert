@@ -23,8 +23,9 @@
 - `GET /api/v1/announcements?kind=product`: 상품만 조회
 - `GET /api/v1/announcements?kind=raffle`: 추첨·응모만 조회
 - `POST /internal/v1/announcements/sync`: 모니터 전용 비밀값으로 공식 카드 소식을 D1에 upsert (서버 간 요청 전용)
+- `POST /internal/v1/push/dispatch`: 알림 동의·계정 설정·활성 구독을 다시 확인한 뒤 발송 대기열을 처리하는 내부 발송 경로 (서버 간 요청 전용)
 - 동기화는 정상 모니터 결과를 전체 스냅샷으로 처리합니다. 이번 결과에서 사라진 소식은 비활성화하고, 현재 결과는 다시 upsert하여 오래되거나 조건에서 제외된 소식이 공개 API에 남지 않게 합니다.
-- `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달
+- `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달한 뒤 내부 Web Push 발송 대기열을 최대 20건 처리
 - 모니터가 정상 완료된 경우 개인 카카오 알림은 다인용 DB 동기화 실패와 분리해 계속 실행합니다. 다인용 API 장애가 기존 개인 알림을 막지 않도록 했습니다.
 - `migrations/0001_initial.sql`~`0004_push_subscriptions.sql`: 회원, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 및 암호화된 Web Push 구독 테이블
 - `wrangler.example.jsonc`: 실제 계정 값이 들어가기 전 설정 예시
@@ -45,7 +46,7 @@
 - 알림 동의를 거절·철회하거나 전체 알림을 끄면 해당 계정의 기존 Web Push 구독도 즉시 폐기 처리됩니다. 계정 삭제 시 외래 키 cascade로 구독 기록도 삭제됩니다.
 - `docs/push-client.js`는 사용자가 직접 버튼을 눌렀을 때만 브라우저 알림 권한을 요청하고, 구독 저장·철회 API를 호출하는 클라이언트 함수입니다. 페이지 로드 시 권한을 자동 요청하지 않습니다.
 - `docs/push-sw.js`는 알림 표시와 공식 포켓몬 사이트 링크 검증을 담당합니다. 아직 기존 화면에서 로드하거나 등록하지 않았습니다.
-- 현재는 구독 저장·철회 API와 브라우저 코드 준비까지만 구현되어 있습니다. 실제 푸시 발송 작업자와 설정 화면 연결은 별도 테스트 및 운영 승인 전까지 활성화하지 않습니다.
+- Web Push 발송은 정상 모니터 동기화 뒤 내부 dispatch 경로에서만 실행됩니다. 로그인 UI·구독 UI는 아직 운영 화면에 연결하지 않았으며, VAPID 및 암호화 비밀값이 설정되지 않으면 발송은 실패 폐쇄 방식으로 재시도 대기 상태에 남습니다.
 - 정상 모니터 스냅샷을 동기화할 때 활성 회원 중 알림 수신을 켜고 최신 알림 동의가 유효한 계정에만 발송 대기 항목을 생성합니다. 상품·추첨 설정도 각각 적용하며, 중복 항목은 DB 고유 제약으로 차단합니다. 모니터 결과에서 사라진 소식의 미발송 항목은 `skipped` 처리합니다. 회원이 알림을 끄거나 동의를 철회해도 해당 회원의 미발송 대기 항목은 즉시 `skipped` 처리합니다.
 - 회원 탈퇴는 로그인 세션과 명시적 `DELETE` 확인을 요구하며, 사용자 행 삭제 시 외래 키 `ON DELETE CASCADE`로 세션·개인 설정·동의 기록·발송 기록을 함께 정리합니다.
 - 약관과 개인정보 필수 동의는 각각 `TERMS_VERSION`, `PRIVACY_VERSION`에 설정된 버전으로 기록합니다. 알림 동의는 선택 사항이며, 동의하지 않으면 기존 알림 동의도 철회하고 대기 중인 발송을 취소합니다. 별도 알림 동의 철회 API도 제공합니다.
@@ -53,14 +54,15 @@
 - 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
 - 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다. 모니터 동기화는 `INGEST_SECRET` Worker Secret과 GitHub Actions의 `POKE_ALERT_INGEST_SECRET`가 일치하고, `POKE_ALERT_API_URL`이 설정된 경우에만 실행됩니다. 비밀값은 저장소에 커밋하지 않습니다.
 
-## Web Push 발송 암호화 모듈
+## Web Push 발송 암호화 및 큐 처리
 
 - `src/web-push.js`는 RFC 8291 방식의 P-256 ECDH + HKDF + AES-128-GCM payload 암호화와 RFC 8292 VAPID ES256 JWT 인증을 구현합니다.
 - 구독 endpoint는 승인된 브라우저 푸시 서비스 호스트만 허용합니다.
 - 2xx는 성공, 404/410은 만료 구독, 429/5xx는 재시도, 그 밖의 4xx는 영구 실패로 분류합니다. 공급자 응답 본문이나 구독 endpoint는 로그·API 응답으로 노출하지 않습니다.
-- 발송 모듈은 아직 운영 라우트/스케줄러에서 호출하지 않습니다. 실제 큐 claim, 암호화 구독 복호화, 재시도·중복 방지 트랜잭션, 비밀값 검증을 연결하고 통합 테스트하기 전까지는 어떤 사용자에게도 알림을 보내지 않습니다.
-- `VAPID_PRIVATE_KEY`와 `PUSH_ENCRYPTION_KEY`는 Worker Secret으로만 관리해야 합니다. VAPID 공개 키는 브라우저 설정에만 노출합니다.
-- `npm run test:web-push`는 암호화 레코드 형식, VAPID JWT claim, endpoint 검증 및 공급자 응답 분류를 검사합니다.
+- `src/push-delivery.js`는 D1에서 대기 항목을 원자적으로 claim하고, 발송 직전에 계정 상태·상품/추첨 설정·최신 알림 동의·활성 구독을 다시 확인합니다. 구독 endpoint 및 키는 AES-GCM으로 복호화해 발송 모듈에만 전달합니다.
+- `VAPID_PRIVATE_KEY`와 `PUSH_ENCRYPTION_KEY`는 Worker Secret으로만 관리해야 합니다. `VAPID_SUBJECT`에는 운영자 연락처를 `mailto:` 또는 HTTPS URL로 설정합니다. VAPID 공개 키만 브라우저 설정에 노출합니다.
+- 2xx 성공, 404/410 만료 구독 폐기, 429/5xx 재시도, 그 밖의 4xx 실패로 분류합니다. 재시도는 최대 5회이며 지수형 대기 시간을 사용합니다. 10분 넘게 `sending`에 남은 작업은 다음 실행에서 복구합니다. 전송 완료 후 상태 저장 전에 Worker가 종료되면 중복 전송 가능성이 있는 at-least-once 방식이며, 서비스 워커의 안정적인 알림 tag로 중복 배너를 줄입니다.
+- `npm run test:web-push`와 `npm run test:api`는 RFC 8291 암호화 형식, VAPID JWT, 큐 claim, 동의 재검증, 재시도·만료 구독 정리를 검사합니다.
 
 ## Cloudflare Pages 보안 헤더
 
