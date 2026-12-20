@@ -215,19 +215,19 @@ assert not has_current_notification_consent("user-2", "2.0"), (
 )
 
 # Equal timestamps must still select exactly the last inserted consent record.
-tie_timestamp = "2026-12-20T00:00:00.123Z"
+tie_timestamp = "2026-12-20T00:00:01.123Z"
 db.executemany(
     "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
-    "VALUES (?, 'user-1', 'notification', ?, ?)",
+    "VALUES (?, 'user-2', 'notification', ?, ?)",
     [
         ("notification-tie-v1", "1.0", tie_timestamp),
         ("notification-tie-v2", "2.0", tie_timestamp),
     ],
 )
-assert not has_current_notification_consent("user-1", "1.0"), (
+assert not has_current_notification_consent("user-2", "1.0"), (
     "A previous version must not remain current when accepted_at timestamps tie"
 )
-assert has_current_notification_consent("user-1", "2.0"), (
+assert has_current_notification_consent("user-2", "2.0"), (
     "The last inserted consent must win when accepted_at timestamps tie"
 )
 print("Notification consent version changes, withdrawal, and timestamp ties: PASS")
