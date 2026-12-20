@@ -2,7 +2,7 @@ name: ui-browser-tests
 
 on:
   push:
-    branches: [ui-redesign, ui-redesign-final]
+    branches: [ui-redesign, ui-redesign-final, feature/multi-user-foundation]
     paths:
       - "docs/index.html"
       - "docs/account.html"
