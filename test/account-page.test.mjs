@@ -136,6 +136,7 @@ test("필수 동의 전에는 설정을 조회하지 않고 필수 동의 후 �
   await page.getByLabel("개인정보 처리방침에 동의합니다. (필수)").check();
   await page.getByRole("button", { name: "동의 내용 저장" }).click();
   await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  await page.getByRole("status").filter({ hasText: "동의 내용을 저장했어요." }).waitFor();
   assert.equal(await page.getByText("테스트 신상품").count(), 1);
   assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
   assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
@@ -201,6 +202,7 @@ test("회원 탈퇴는 명시적으로 확인한 뒤에만 계정 삭제 API를 
   page.once("dialog", dialog => dialog.accept());
   await page.getByRole("button", { name: "회원 탈퇴" }).click();
   await page.getByRole("link", { name: "카카오 로그인 시작" }).waitFor();
+  await page.getByRole("status").filter({ hasText: "회원 탈퇴가 완료되었습니다." }).waitFor();
   assert.equal(state.requests.some(item => item.path === "/api/v1/account/delete" && item.method === "POST"), true);
   await context.close();
 });
@@ -260,5 +262,15 @@ test("알림 동의 철회 후 로컬 구독 정리 실패 메시지를 화면�
   assert.equal(await page.evaluate(() => window.__localPushUnsubscribed || false), false);
   assert.equal(state.requests.some(item => item.path === "/api/v1/consents/notification/withdraw"), true);
   assert.equal(state.requests.some(item => item.path === "/api/v1/push/subscriptions/revoke"), true);
+  await context.close();
+});
+
+test("알림 설정 저장 완료 메시지는 계정 정보 새로고침 후에도 표시된다", async () => {
+  state = { authenticated: true, consented: true, notificationConsent: false, requests: [] };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  await page.getByRole("button", { name: "알림 설정 저장" }).click();
+  await page.getByRole("status").filter({ hasText: "알림 설정을 저장했어요." }).waitFor();
+  assert.ok(state.requests.some(item => item.path === "/api/v1/preferences" && item.method === "POST"));
   await context.close();
 });
