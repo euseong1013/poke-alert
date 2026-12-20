@@ -53,12 +53,15 @@ function showLogin() {
   content.append(box);
   setStatus("로그인되어 있지 않습니다.");
 }
-function showConsent() {
+function showConsent(notificationRenewal = false) {
   content.replaceChildren();
-  const box = panel("서비스 이용 동의", "필수 문서를 확인하고 동의해야 계정 설정을 이용할 수 있습니다.");
+  const box = panel(
+    notificationRenewal ? "최신 동의 확인" : "서비스 이용 동의",
+    notificationRenewal ? "최신 문서를 다시 확인하고 알림 수신 여부를 선택해 주세요." : "필수 문서를 확인하고 동의해야 계정 설정을 이용할 수 있습니다."
+  );
   const terms = check("이용약관에 동의합니다. (필수)", false, true);
   const privacy = check("개인정보 처리방침에 동의합니다. (필수)", false, true);
-  const notifications = check("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)", false, false);
+  const notifications = check("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)", notificationRenewal, false);
   const termsLink = element("a", "", "이용약관 초안 보기");
   termsLink.href = "./TERMS_DRAFT.md";
   const privacyLink = element("a", "", "개인정보 처리방침 초안 보기");
@@ -78,7 +81,7 @@ function showConsent() {
     await loadAccount();
   }));
   content.append(box);
-  setStatus("필수 동의가 아직 완료되지 않았습니다.");
+  setStatus(notificationRenewal ? "최신 약관과 개인정보 처리방침을 확인한 뒤 선택 항목을 결정해 주세요." : "필수 동의가 아직 완료되지 않았습니다.");
 }
 function showAccount(preferences, deliveries, consents) {
   content.replaceChildren();
@@ -110,10 +113,8 @@ function showAccount(preferences, deliveries, consents) {
   const privacyLink = element("a", "", "개인정보 처리방침 확인");
   privacyLink.href = "./PRIVACY_DRAFT.md";
   push.append(termsLink, element("span", "muted", " · "), privacyLink);
-  push.append(button("알림 수신 동의 확인·갱신", async () => {
-    await saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: true });
-    setStatus("알림 수신 동의를 저장했어요. 아래 1단계부터 진행해 주세요.");
-    await loadAccount();
+  push.append(button("알림 수신 동의 다시 확인", async () => {
+    showConsent(true);
   }, true));
   let prepared = false;
   const prepare = button("1단계 · 서버 동의 확인", async () => {
