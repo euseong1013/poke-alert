@@ -7,7 +7,10 @@
     "enabled": true
   },
   "vars": {
-    "ALLOWED_ORIGINS": "https://euseong1013.github.io"
+    "ALLOWED_ORIGINS": "https://euseong1013.github.io",
+    "TERMS_VERSION": "1.0",
+    "PRIVACY_VERSION": "1.0",
+    "NOTIFICATION_VERSION": "1.0"
   },
   "d1_databases": [
     {
