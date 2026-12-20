@@ -256,10 +256,6 @@ async function completeKakaoLogin(request, env) {
     ).bind(crypto.randomUUID(), kakaoUserId).first();
     if (!user) return redirect(frontendUrl(env, "?login=unavailable"));
 
-    const accessExpiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
-    const refreshExpiresAt = Number.isFinite(tokens.refresh_token_expires_in)
-      ? new Date(Date.now() + tokens.refresh_token_expires_in * 1000).toISOString()
-      : null;
     const session = randomToken();
     const sessionHash = await sha256(session);
     const sessionExpiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
