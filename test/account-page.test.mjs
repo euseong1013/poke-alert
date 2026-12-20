@@ -1,0 +1,109 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import http from "node:http";
+import { chromium } from "playwright";
+
+const files = new Map();
+for (const name of ["account.html", "account.css", "account-page.js", "account-client.js", "push-client.js"]) {
+  files.set("/docs/" + name, await readFile(new URL("../docs/" + name, import.meta.url)));
+}
+let browser;
+let server;
+let origin;
+let state;
+
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    const path = new URL(req.url, "http://localhost").pathname;
+    if (path.startsWith("/api/v1/")) {
+      const method = req.method || "GET";
+      if (path === "/api/v1/session") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(state.authenticated
+          ? { authenticated: true, required_consents_accepted: state.consented }
+          : { authenticated: false }));
+        return;
+      }
+      if (path === "/api/v1/consents" && method === "POST") {
+        state.consented = true;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"saved":true}');
+        return;
+      }
+      if (path === "/api/v1/preferences" && method === "GET") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"preferences":{"notifications_enabled":1,"product_enabled":1,"raffle_enabled":0}}');
+        return;
+      }
+      if (path === "/api/v1/deliveries") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"deliveries":[{"title":"테스트 신상품","kind":"product","status":"sent"}]}');
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("{}");
+      return;
+    }
+    const body = files.get(path);
+    if (!body) { res.writeHead(404); res.end("Not found"); return; }
+    const type = path.endsWith(".css") ? "text/css" : path.endsWith(".js") ? "text/javascript" : "text/html";
+    res.writeHead(200, { "content-type": type + "; charset=utf-8" });
+    res.end(body);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  origin = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch({ headless: true });
+});
+
+after(async () => {
+  await browser?.close();
+  await new Promise(resolve => server?.close(resolve));
+});
+
+async function openAccount() {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await context.addInitScript(() => {
+    window.__permissionCalls = 0;
+    const original = Notification.requestPermission.bind(Notification);
+    Object.defineProperty(Notification, "requestPermission", {
+      configurable: true,
+      value: (...args) => { window.__permissionCalls++; return original(...args); }
+    });
+  });
+  const page = await context.newPage();
+  await page.goto(origin + "/docs/account.html");
+  return { page, context };
+}
+
+test("로그아웃 상태에서는 로그인 안내만 보이고 계정 API 외 설정은 노출하지 않는다", async () => {
+  state = { authenticated: false, consented: false };
+  const { page, context } = await openAccount();
+  await page.getByRole("link", { name: "카카오 로그인 시작" }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "서비스 이용 동의" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "알림 설정 저장" }).count(), 0);
+  await context.close();
+});
+
+test("필수 동의 전에는 설정을 조회하지 않고 필수 동의 후 개인 설정을 표시한다", async () => {
+  state = { authenticated: true, consented: false };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "서비스 이용 동의" }).waitFor();
+  await page.getByLabel("이용약관에 동의합니다. (필수)").check();
+  await page.getByLabel("개인정보 처리방침에 동의합니다. (필수)").check();
+  await page.getByRole("button", { name: "동의 내용 저장" }).click();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  assert.equal(await page.getByText("테스트 신상품").count(), 1);
+  assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
+  assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
+  await context.close();
+});
+
+test("알림 권한은 화면 진입이나 서버 확인만으로 요청하지 않는다", async () => {
+  state = { authenticated: true, consented: true };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
+  assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
+  await context.close();
+});
