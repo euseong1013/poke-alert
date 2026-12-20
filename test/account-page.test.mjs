@@ -34,6 +34,11 @@ before(async () => {
         return;
       }
       if (path === "/api/v1/preferences" && method === "GET") {
+        if (state.failPreferences) {
+          res.writeHead(503, { "content-type": "application/json" });
+          res.end('{"error":"service_unavailable"}');
+          return;
+        }
         res.writeHead(200, { "content-type": "application/json" });
         res.end('{"preferences":{"notifications_enabled":1,"product_enabled":1,"raffle_enabled":0}}');
         return;
@@ -178,5 +183,14 @@ test("회원 탈퇴는 명시적으로 확인한 뒤에만 계정 삭제 API를 
   await page.getByRole("button", { name: "회원 탈퇴" }).click();
   await page.getByRole("link", { name: "카카오 로그인 시작" }).waitFor();
   assert.equal(state.requests.some(item => item.path === "/api/v1/account/delete" && item.method === "POST"), true);
+  await context.close();
+});
+
+test("계정 API 오류가 발생하면 설정 화면을 정상 상태로 가장하지 않는다", async () => {
+  state = { authenticated: true, consented: true, failPreferences: true, requests: [] };
+  const { page, context } = await openAccount();
+  await page.getByRole("status").filter({ hasText: "계정 요청을 처리하지 못했습니다." }).waitFor();
+  assert.equal(await page.getByRole("heading", { name: "알림 설정" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).count(), 0);
   await context.close();
 });
