@@ -8,7 +8,9 @@ on:
     paths:
       - 'monitor.mjs'
       - 'kakao-send.mjs'
+      - 'docs/**'
       - 'test/**'
+      - 'package.json'
       - '.github/workflows/mock-e2e.yml'
 
 permissions:
@@ -17,7 +19,7 @@ permissions:
 jobs:
   mock-e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: 저장소 코드 가져오기
         uses: actions/checkout@v7
@@ -27,8 +29,16 @@ jobs:
         with:
           node-version: '24'
 
+      - name: 브라우저 테스트 도구 설치
+        run: |
+          npm install --no-package-lock
+          npx playwright install --with-deps chromium
+
       - name: 모니터 가짜 공지 테스트
         run: node test/monitor.test.mjs
 
       - name: 카카오 발송 모의 테스트
         run: npm run test:kakao
+
+      - name: 홈페이지 UI 브라우저 테스트
+        run: node --test test/ui.test.mjs
