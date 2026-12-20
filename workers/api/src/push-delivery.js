@@ -94,8 +94,32 @@ export async function processPushBatch(env, {
     let permanentFailure = false;
     let expired = 0;
     let lastCode = null;
+    let eligibilityLost = false;
 
     for (const record of subscriptions) {
+      // Recheck account consent, preferences, announcement state, and this device
+      // immediately before decrypting and contacting the external push provider.
+      const eligibility = await env.DB.prepare(
+        "SELECT " +
+        "CASE WHEN u.status = 'active' AND a.active = 1 AND p.notifications_enabled = 1 " +
+          "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
+          "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
+          "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
+            "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
+            "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
+              "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification')) " +
+        "THEN 1 ELSE 0 END AS user_eligible, " +
+        "EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id " +
+          "AND ps.endpoint_hash = ? AND ps.revoked_at IS NULL) AS subscription_active " +
+        "FROM users u JOIN preferences p ON p.user_id = u.id " +
+        "JOIN announcements a ON a.id = ? WHERE u.id = ?"
+      ).bind(env.NOTIFICATION_VERSION, record.endpoint_hash, delivery.announcement_id, delivery.user_id).first();
+      if (!eligibility?.user_eligible) {
+        eligibilityLost = true;
+        break;
+      }
+      if (!eligibility.subscription_active) continue;
+
       let subscription;
       try {
         subscription = await decrypt(record, env, delivery.user_id);
@@ -133,7 +157,11 @@ export async function processPushBatch(env, {
     if (expired) counts.expired_subscriptions += expired;
     let status;
     let nextAttempt = null;
-    if (sent) {
+    if (eligibilityLost) {
+      status = "skipped";
+      counts.skipped++;
+      lastCode = "eligibility_changed";
+    } else if (sent) {
       status = "sent";
       counts.sent++;
     } else if (retry && Number(delivery.attempts) < MAX_ATTEMPTS) {
