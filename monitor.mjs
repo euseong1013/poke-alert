@@ -292,7 +292,9 @@ function raffleEndDateFromHtml(html) {
 
 async function raffleEndDateOf(url, rules) {
   try {
-    const parsed = new URL(url);\n    if (parsed.hostname !== 'pokemonkorea.co.kr' && parsed.hostname !== 'www.pokemonkorea.co.kr') return null;\n    if (!parsed.pathname.startsWith('/news/') || !allowedBy(rules, url)) return null;
+    const parsed = new URL(url);
+    if (parsed.hostname !== 'pokemonkorea.co.kr' && parsed.hostname !== 'www.pokemonkorea.co.kr') return null;
+    if (!parsed.pathname.startsWith('/news/') || !allowedBy(rules, url)) return null;
     return raffleEndDateFromHtml(await getPage(url));
   } catch (e) {
     console.warn(`[추첨 마감일] 조회 실패: ${url} — ${e.message}`);
