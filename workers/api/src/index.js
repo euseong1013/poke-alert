@@ -65,15 +65,23 @@ function encodeBase64Url(bytes) {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 
-function validPushSubscription(value) {
+function validPushEndpoint(value) {
   try {
-    if (!value || typeof value !== "object" || typeof value.endpoint !== "string" ||
-        value.endpoint.length > 2048 || !value.keys || typeof value.keys !== "object") return false;
-    const endpoint = new URL(value.endpoint);
+    if (typeof value !== "string" || value.length > 2048) return false;
+    const endpoint = new URL(value);
     const allowedHost = PUSH_ENDPOINT_HOSTS.has(endpoint.hostname) ||
       endpoint.hostname.endsWith(".notify.windows.com");
-    if (endpoint.protocol !== "https:" || !allowedHost || endpoint.username ||
-        endpoint.password || endpoint.port) return false;
+    return endpoint.protocol === "https:" && allowedHost && !endpoint.username &&
+      !endpoint.password && !endpoint.port;
+  } catch {
+    return false;
+  }
+}
+
+function validPushSubscription(value) {
+  try {
+    if (!value || typeof value !== "object" || !validPushEndpoint(value.endpoint) ||
+        !value.keys || typeof value.keys !== "object") return false;
     const p256dh = decodeBase64Url(value.keys.p256dh);
     const auth = decodeBase64Url(value.keys.auth);
     return p256dh.length === 65 && p256dh[0] === 4 && auth.length === 16;
