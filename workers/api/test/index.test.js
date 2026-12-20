@@ -617,8 +617,9 @@ test("Kakao callback rejects missing or invalid state before token exchange", as
     }),
     env,
   );
-  assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), { error: "invalid_or_expired_state" });
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("Location"), /login=cancelled/);
+  assert.equal(calls.length, 0);
 });
 
 test("session endpoint never authenticates without a session cookie", async () => {
