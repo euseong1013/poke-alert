@@ -16,6 +16,7 @@ on:
       - 'test/account-client.test.mjs'
       - 'test/push-sw.test.mjs'
       - 'test/push-client.test.mjs'
+      - 'test/sync-announcements.test.mjs'
       - 'wrangler.pages.example.jsonc'
       - 'package.json'
       - '.github/workflows/api-unit-test.yml'
