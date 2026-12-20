@@ -9,6 +9,7 @@ for filename in (
     "0001_initial.sql",
     "0002_oauth_states.sql",
     "0003_drop_unused_oauth_tokens.sql",
+    "0004_push_subscriptions.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -19,7 +20,7 @@ tables = {
 }
 required = {
     "users", "sessions", "preferences", "announcements",
-    "deliveries", "consent_records", "oauth_states",
+    "deliveries", "consent_records", "oauth_states", "push_subscriptions",
 }
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
@@ -59,3 +60,19 @@ print("D1 schema migrations: PASS")
 print("Required tables and preference columns: PASS")
 print("OAuth token minimization: PASS")
 print("Foreign keys and duplicate-delivery constraint: PASS")
+
+push_columns = {
+    row[1] for row in db.execute("PRAGMA table_info(push_subscriptions)")
+}
+assert {
+    "user_id", "endpoint_hash", "payload_ciphertext", "payload_iv", "revoked_at"
+} <= push_columns
+
+db.execute(
+    "INSERT INTO push_subscriptions "
+    "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv) VALUES (?, ?, ?, ?, ?)",
+    ("push-1", "user-1", "endpoint-hash", "encrypted-payload", "iv"),
+)
+db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
+assert db.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
+print("Encrypted push subscription schema and account-deletion cascade: PASS")
