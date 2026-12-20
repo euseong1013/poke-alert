@@ -231,3 +231,39 @@ assert has_current_notification_consent("user-2", "2.0"), (
     "The last inserted consent must win when accepted_at timestamps tie"
 )
 print("Notification consent version changes, withdrawal, and timestamp ties: PASS")
+
+# Required terms/privacy gates must use the latest record, including after a version rollback.
+db.execute(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, ?, 'privacy', ?, ?)",
+    ("privacy-consent-v1", "user-2", "1.0", "2026-12-19T00:00:00Z"),
+)
+
+def has_current_required_consents(user_id, terms_version, privacy_version):
+    row = db.execute(
+        "SELECT COUNT(DISTINCT cr.document_type) FROM consent_records cr "
+        "WHERE cr.user_id = ? AND cr.withdrawn_at IS NULL "
+        "AND cr.rowid = (SELECT c2.rowid FROM consent_records c2 "
+        "WHERE c2.user_id = cr.user_id AND c2.document_type = cr.document_type "
+        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1) "
+        "AND ((cr.document_type = 'terms' AND cr.document_version = ?) OR "
+        "(cr.document_type = 'privacy' AND cr.document_version = ?))",
+        (user_id, terms_version, privacy_version),
+    ).fetchone()
+    return row[0] == 2
+
+assert has_current_required_consents("user-2", "1.0", "1.0"), (
+    "Current terms and privacy versions should satisfy the required-consent gate"
+)
+db.execute(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, ?, 'terms', ?, ?)",
+    ("terms-consent-v2", "user-2", "2.0", "2026-12-21T00:00:00Z"),
+)
+assert not has_current_required_consents("user-2", "1.0", "1.0"), (
+    "A newer terms record must invalidate the previous terms version"
+)
+assert has_current_required_consents("user-2", "2.0", "1.0"), (
+    "The latest terms version and current privacy version should satisfy the gate"
+)
+print("Latest required terms/privacy version gate and rollback safety: PASS")
