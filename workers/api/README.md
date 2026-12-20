@@ -58,7 +58,7 @@
 
 ## Web Push 발송 암호화 및 큐 처리
 
-- `src/web-push.js`는 RFC 8291 방식의 P-256 ECDH + HKDF + AES-128-GCM payload 암호화와 RFC 8292 VAPID ES256 JWT 인증을 구현합니다.
+- `src/web-push.js`는 RFC 8291 방식의 P-256 ECDH + HKDF + AES-128-GCM payload 암호화와 RFC 8292 VAPID ES256 JWT 인증을 구현합니다. 푸시 공급자 요청은 10초 제한을 적용해 외부 서비스 지연으로 발송 작업이 무기한 대기하지 않게 합니다.
 - 구독 endpoint는 승인된 브라우저 푸시 서비스 호스트만 허용합니다.
 - 2xx는 성공, 404/410은 만료 구독, 429/5xx는 재시도, 그 밖의 4xx는 영구 실패로 분류합니다. 공급자 응답 본문이나 구독 endpoint는 로그·API 응답으로 노출하지 않습니다.
 - `src/push-delivery.js`는 D1에서 대기 항목을 원자적으로 claim하고, 발송 직전에 계정 상태·상품/추첨 설정·최신 알림 동의·활성 구독을 다시 확인합니다. 구독 endpoint 및 키는 AES-GCM으로 복호화해 발송 모듈에만 전달합니다.
