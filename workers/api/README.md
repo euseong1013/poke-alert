@@ -9,7 +9,11 @@
 - `GET /api/v1/session`: 현재 로그인 세션 확인
 - `GET /api/v1/preferences`: 내 알림 설정 조회
 - `POST /api/v1/preferences`: 내 알림 설정 일부 변경
-- `POST /api/v1/logout`: 현재 서비스 세션 종료\n- `POST /api/v1/account/delete`: 명시적 확인 후 서비스 회원 탈퇴 및 개인 데이터 삭제
+- `POST /api/v1/logout`: 현재 서비스 세션 종료
+- `GET /api/v1/consents`: 내 최신 동의 기록 조회
+- `POST /api/v1/consents`: 약관·개인정보 필수 동의 및 선택 알림 동의 기록
+- `POST /api/v1/consents/notification/withdraw`: 알림 동의 철회
+- `POST /api/v1/account/delete`: 명시적 확인 후 서비스 회원 탈퇴 및 개인 데이터 삭제
 - `GET /api/v1/health`: Worker와 D1 연결 확인
 - `GET /api/v1/announcements`: 공개 가능한 카드 상품·추첨 소식 조회
 - `GET /api/v1/announcements?kind=product`: 상품만 조회
@@ -28,13 +32,16 @@
 - 로그인 세션은 원문 대신 해시를 저장하고, 쿠키는 Secure 및 HttpOnly로 설정하는 것을 목표로 합니다.
 - 허용된 웹사이트 Origin만 CORS에 등록합니다.
 - 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
-- 회원 탈퇴는 로그인 세션과 명시적 `DELETE` 확인을 요구하며, 사용자 행 삭제 시 외래 키 `ON DELETE CASCADE`로 세션·개인 설정·동의 기록·발송 기록을 함께 정리합니다.\n- 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
+- 회원 탈퇴는 로그인 세션과 명시적 `DELETE` 확인을 요구하며, 사용자 행 삭제 시 외래 키 `ON DELETE CASCADE`로 세션·개인 설정·동의 기록·발송 기록을 함께 정리합니다.
+- 약관과 개인정보 필수 동의는 각각 `TERMS_VERSION`, `PRIVACY_VERSION`에 설정된 버전으로 기록합니다. 알림 동의는 선택 사항이며, 동의한 경우에만 기록하고 별도 철회 API를 제공합니다.
+- 동의 API는 동의 사실과 버전만 기록하며, 실제 약관·개인정보 처리방침 문서의 법적 적합성 검토를 대체하지 않습니다.
+- 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
 - 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다.
 
 ## 다음 구현 단계
 
 1. 카카오 연결 해제의 별도 재인증·공식 unlink 절차 검토
-2. 약관·개인정보 처리방침·알림 동의 버전 관리 API
+2. 실제 약관·개인정보 처리방침 문서 작성 및 보호자·전문가 검토
 3. 세션 쿠키의 브라우저 호환성 및 same-site 배포 구조 확정
 4. 기존 모니터 결과를 D1에 동기화
 5. Web Push 구독·발송 구조 설계 (알림 채널 결정 후)
