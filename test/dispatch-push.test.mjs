@@ -33,6 +33,7 @@ test("scheduled dispatch calls only the HTTPS internal endpoint and reports coun
 test("scheduled dispatch rejects insecure or credential-bearing API URLs", async () => {
   for (const apiUrl of [
     "http://poke-alert.example.test",
+    "not-a-valid-url",
     "https://user:pass@poke-alert.example.test",
     "https://poke-alert.example.test:444",
     "https://poke-alert.example.test/?forward=1",
