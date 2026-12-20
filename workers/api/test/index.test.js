@@ -90,14 +90,14 @@ test("unknown origins are rejected", async () => {
   assert.deepEqual(await response.json(), { error: "origin_not_allowed" });
 });
 
-test("non-GET methods are rejected", async () => {
+test("POST requests without an Origin are rejected", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
     new Request("https://api.example.test/api/v1/health", { method: "POST" }),
     env,
   );
-  assert.equal(response.status, 405);
-  assert.deepEqual(await response.json(), { error: "method_not_allowed" });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "origin_required" });
 });
 
 test("Kakao login start creates a hashed one-time state and redirects to Kakao", async () => {
