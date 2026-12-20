@@ -44,6 +44,18 @@ async function hkdfExpand(prk, info, length) {
   return concat(...blocks).slice(0, length);
 }
 
+async function deriveEncryptionKeys(shared, authSecret, userPublic, serverPublic, salt) {
+  const keyInfo = concat(
+    new TextEncoder().encode("WebPush: info\\0"), userPublic, serverPublic,
+  );
+  const authPrk = await hmac(authSecret, shared);
+  const ikm = await hkdfExpand(authPrk, keyInfo, 32);
+  const prk = await hmac(salt, ikm);
+  const cek = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: aes128gcm\\0"), 16);
+  const nonce = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: nonce\\0"), 12);
+  return { cek, nonce };
+}
+
 function validEndpoint(value) {
   try {
     const url = new URL(value);
@@ -114,15 +126,8 @@ export async function encryptWebPushPayload(subscription, payload, env) {
     { name: "ECDH", public: recipientKey }, ephemeral.privateKey, 256,
   ));
   const serverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", ephemeral.publicKey));
-  const keyInfo = concat(
-    new TextEncoder().encode("WebPush: info\0"), userPublic, serverPublic,
-  );
-  const authPrk = await hmac(authSecret, shared);
-  const ikm = await hkdfExpand(authPrk, keyInfo, 32);
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const prk = await hmac(salt, ikm);
-  const cek = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: aes128gcm\0"), 16);
-  const nonce = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: nonce\0"), 12);
+  const { cek, nonce } = await deriveEncryptionKeys(shared, authSecret, userPublic, serverPublic, salt);
 
   const data = typeof payload === "string" ? payload : JSON.stringify(payload);
   const plaintext = concat(new TextEncoder().encode(data), new Uint8Array([2]));
@@ -163,4 +168,4 @@ export async function sendWebPush(subscription, payload, env, fetchImpl = fetch)
   }
 }
 
-export const __test = { decode, encode, validEndpoint, makeVapidToken };
+export const __test = { decode, encode, validEndpoint, makeVapidToken, deriveEncryptionKeys };
