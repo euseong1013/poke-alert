@@ -548,7 +548,7 @@ export default {
       try {
         const current = await env.DB.prepare(
           "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
-        ).bind(user.id).first();
+        ).bind(user.id, env.NOTIFICATION_VERSION).first();
         if (!current) return json({ error: "preferences_not_found" }, 404, origin);
         const next = {
           notifications_enabled: body.notifications_enabled ?? Boolean(current.notifications_enabled),
@@ -749,7 +749,7 @@ export default {
         const permission = await env.DB.prepare(
           "SELECT 1 AS ok FROM preferences p WHERE p.user_id = ? AND p.notifications_enabled = 1 " +
           "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = p.user_id " +
-          "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+          "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
           "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
           "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification')) LIMIT 1"
         ).bind(user.id).first();
