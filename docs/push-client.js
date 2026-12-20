@@ -22,6 +22,27 @@ function decodeApplicationServerKey(value) {
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
+function sameApplicationServerKey(subscription, publicKey) {
+  const current = subscription?.options?.applicationServerKey;
+  if (!current) return false;
+  const expected = decodeApplicationServerKey(publicKey);
+  const actual = new Uint8Array(current);
+  return actual.length === expected.length &&
+    actual.every((byte, index) => byte === expected[index]);
+}
+
+async function revokeServerSubscription(endpoint) {
+  const response = await fetch(PUSH_API.revoke, {
+    method: "POST",
+    credentials: "same-origin",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ endpoint }),
+  });
+  await readJson(response);
+}
+
 async function readJson(response) {
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -78,6 +99,16 @@ export async function enablePushNotifications() {
   await navigator.serviceWorker.ready;
 
   let subscription = await registration.pushManager.getSubscription();
+  if (subscription && !sameApplicationServerKey(subscription, publicKey)) {
+    // VAPID key rotation invalidates old subscriptions. Revoke the old server
+    // record before removing it locally, so a failed revoke remains recoverable.
+    await revokeServerSubscription(subscription.endpoint);
+    const unsubscribed = await subscription.unsubscribe();
+    if (!unsubscribed) {
+      throw new Error("기존 브라우저 알림 구독을 갱신하지 못했습니다.");
+    }
+    subscription = null;
+  }
   if (!subscription) {
     subscription = await registration.pushManager.subscribe({
       userVisibleOnly: true,
