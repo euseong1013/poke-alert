@@ -306,6 +306,18 @@ export default {
             "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
           ).bind(id, sourceKey, item.title.trim(), item.url, item.kind, published.toISOString(),
             item.releaseDate || null, item.endDate || null));
+          // Queue once per eligible account; the unique user/announcement key prevents duplicates.
+          statements.push(env.DB.prepare(
+            "INSERT OR IGNORE INTO deliveries (id, user_id, announcement_id, status, next_attempt_at) " +
+            "SELECT lower(hex(randomblob(16))), u.id, ?, 'pending', strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "FROM users u JOIN preferences p ON p.user_id = u.id " +
+            "WHERE u.status = 'active' AND p.notifications_enabled = 1 " +
+            "AND p."+ (item.kind === "product" ? "product_enabled" : "raffle_enabled") + " = 1 " +
+            "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
+            "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+            "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
+            "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification'))"
+          ).bind(id));
         }
         if (statements.length) await env.DB.batch(statements);
         return json({ synced: statements.length }, 200);
