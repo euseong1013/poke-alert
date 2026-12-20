@@ -154,6 +154,7 @@ function showAccount(preferences, deliveries, consents) {
   account.append(button("회원 탈퇴", async () => {
     const confirmed = window.confirm("회원 탈퇴 시 이 계정의 설정과 알림 기록이 삭제됩니다. 계속할까요?");
     if (!confirmed) return;
+    await disablePushNotifications();
     await deleteAccount();
     setStatus("회원 탈퇴가 완료되었습니다.");
     showLogin();
