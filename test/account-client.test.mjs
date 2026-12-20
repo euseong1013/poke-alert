@@ -39,6 +39,7 @@ test("세션·설정·동의 조회는 같은 출처 쿠키와 캐시 금지를 
   assert.equal(calls[0].url, "/api/v1/session");
   assert.equal(calls[0].options.credentials, "same-origin");
   assert.equal(calls[0].options.cache, "no-store");
+  assert.ok(calls[0].options.signal instanceof AbortSignal);
   assert.equal(calls[0].options.method, "GET");
 
   mockFetch({ preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1 } });
