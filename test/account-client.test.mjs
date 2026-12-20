@@ -55,8 +55,8 @@ test("알림 설정은 허용된 boolean 필드만 전송한다", async () => {
   assert.equal(calls[0].options.method, "POST");
   assert.deepEqual(JSON.parse(calls[0].options.body), { notifications_enabled: false });
   assert.equal(calls[0].options.headers["Content-Type"], "application/json");
-  await assert.rejects(() => updatePreferences({ admin: true }), TypeError);
-  await assert.rejects(() => updatePreferences({ product_enabled: "yes" }), TypeError);
+  assert.throws(() => updatePreferences({ admin: true }), TypeError);
+  assert.throws(() => updatePreferences({ product_enabled: "yes" }), TypeError);
 });
 
 test("필수 약관 동의와 선택 알림 동의를 분리해 전송한다", async () => {
@@ -67,7 +67,7 @@ test("필수 약관 동의와 선택 알림 동의를 분리해 전송한다", a
     accept_privacy: true,
     accept_notifications: false
   });
-  await assert.rejects(() => saveConsents({
+  assert.throws(() => saveConsents({
     acceptTerms: false, acceptPrivacy: true, acceptNotifications: true
   }), TypeError);
 });
