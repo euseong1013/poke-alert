@@ -147,7 +147,10 @@ test("로그아웃·알림 동의 변경·탈퇴는 준비된 푸시 권한 단�
       () => logout(),
       () => withdrawNotificationConsent(),
       () => updatePreferences({ notifications_enabled: false }),
+      () => updatePreferences({ notifications_enabled: true }),
+      () => updatePreferences({ product_enabled: false }),
       () => saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: false }),
+      () => saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: true }),
       () => deleteAccount(),
     ];
     for (const invalidate of invalidators) {
