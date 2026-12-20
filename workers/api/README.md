@@ -34,7 +34,6 @@
 - 로그인 세션도 원문 대신 SHA-256 해시를 저장하며 7일 후 만료됩니다.
 - 세션 쿠키는 Secure, HttpOnly, SameSite=Lax를 사용합니다. Cloudflare Pages에서 화면과 API를 같은 사이트로 제공해 브라우저의 서드파티 쿠키 제한을 피하는 구조를 준비했습니다.
 - POST 요청은 허용된 Origin이 있어야 합니다.
-- 로그인 세션은 원문 대신 해시를 저장하고, 쿠키는 Secure 및 HttpOnly로 설정하는 것을 목표로 합니다.
 - 허용된 웹사이트 Origin만 CORS에 등록하고, 세션 쿠키를 사용하는 브라우저 요청에는 자격 증명 허용 헤더를 함께 반환합니다.
 - 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
 - 정상 모니터 스냅샷을 동기화할 때 활성 회원 중 알림 수신을 켜고 최신 알림 동의가 유효한 계정에만 발송 대기 항목을 생성합니다. 상품·추첨 설정도 각각 적용하며, 중복 항목은 DB 고유 제약으로 차단합니다. 모니터 결과에서 사라진 소식의 미발송 항목은 `skipped` 처리합니다. 회원이 알림을 끄거나 동의를 철회해도 해당 회원의 미발송 대기 항목은 즉시 `skipped` 처리합니다.
@@ -62,7 +61,7 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 
 1. 카카오 연결 해제의 별도 재인증·공식 unlink 절차 검토
 2. 실제 약관·개인정보 처리방침 문서 작성 및 보호자·전문가 검토
-3. 세션 쿠키의 브라우저 호환성 및 same-site 배포 구조 확정
+3. Cloudflare Pages same-site 쿠키 동작을 실제 브라우저에서 검증
 4. `POKE_ALERT_API_URL` 및 `POKE_ALERT_INGEST_SECRET` GitHub Actions Secret 설정 후 모니터 결과를 D1에 동기화
 5. Web Push 구독·발송 구조 설계 (알림 채널 결정 후)
 6. Web Push 구독 저장 및 발송 작업자 구현
@@ -86,4 +85,4 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 
 Cloudflare 계정이나 실제 앱 비밀값 없이도 SQL 마이그레이션과 Worker 코드를 검토할 수 있습니다. 배포와 실제 카카오 OAuth 연결은 보호자가 계정 및 서비스 약관을 확인한 뒤 진행합니다.
 
-설정 파일은 `wrangler.example.jsonc`를 복사해 `wrangler.jsonc`로 만들고, 실제 D1 데이터베이스 ID를 넣어야 합니다. 비밀값은 저장소나 채팅에 넣지 말고 Cloudflare Secret으로 등록해야 합니다.
+Cloudflare Pages 배포 예시는 저장소 루트의 `wrangler.pages.example.jsonc`입니다. 실제 계정 설정 전에는 이 파일을 `wrangler.jsonc`로 복사하지 말고, 보호자와 함께 Pages 및 D1 설정을 확인해야 합니다. 비밀값은 저장소나 채팅에 넣지 말고 Cloudflare Secret으로 등록해야 합니다.
