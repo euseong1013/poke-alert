@@ -42,6 +42,13 @@ jobs:
       - name: 공식 홈페이지 확인
         run: node monitor.mjs
 
+      - name: 다인용 소식 DB 동기화
+        if: success()
+        run: node workers/api/scripts/sync-announcements.mjs
+        env:
+          POKE_ALERT_API_URL: ${{ secrets.POKE_ALERT_API_URL }}
+          POKE_ALERT_INGEST_SECRET: ${{ secrets.POKE_ALERT_INGEST_SECRET }}
+
       - name: 카카오톡 알림 발송
         run: node kakao-send.mjs
         env:
