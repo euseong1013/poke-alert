@@ -40,7 +40,10 @@ test("queue claim is atomic and rechecks active account, preferences and notific
   assert.deepEqual(result, {
     claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, expired_subscriptions: 0,
   });
-  const claim = calls[0];
+  const recovery = calls[0];
+  assert.match(recovery.sql, /status = 'sending'/);
+  assert.match(recovery.sql, /stale_sending_recovered/);
+  const claim = calls[1];
   assert.match(claim.sql, /^UPDATE deliveries SET status = 'sending'/);
   assert.match(claim.sql, /u\.status = 'active'/);
   assert.match(claim.sql, /p\.notifications_enabled = 1/);
@@ -98,4 +101,14 @@ test("deliveries with no active subscription are safely skipped", async () => {
   const result = await processPushBatch(env);
   assert.equal(result.skipped, 1);
   assert.match(calls.at(-1).sql, /no_active_subscription/);
+});
+
+test("stale in-flight claims are recovered with a bounded retry or failed after the attempt limit", async () => {
+  const { env, calls } = fakeEnv();
+  await processPushBatch(env, { now: 1_800_000_000_000 });
+  const recovery = calls[0];
+  assert.match(recovery.sql, /CASE WHEN attempts >= \? THEN 'failed' ELSE 'pending' END/);
+  assert.equal(recovery.values[0], 5);
+  assert.equal(recovery.values[1], 5);
+  assert.equal(recovery.values[4], new Date(1_799_999_400_000).toISOString());
 });
