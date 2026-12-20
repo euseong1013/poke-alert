@@ -45,3 +45,20 @@ if (!response.ok) {
 }
 const result = await response.json();
 console.log(`Announcement sync complete: ${result.synced} item(s).`);
+
+const dispatchEndpoint = new URL("/internal/v1/push/dispatch", apiUrl);
+const dispatchResponse = await fetch(dispatchEndpoint, {
+  method: "POST",
+  headers: {
+    "Authorization": `Bearer ${secret}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ limit: 20 }),
+  signal: AbortSignal.timeout(30000),
+});
+if (!dispatchResponse.ok) {
+  const detail = await dispatchResponse.text();
+  throw new Error(`Web Push dispatch failed (HTTP ${dispatchResponse.status}): ${detail.slice(0, 300)}`);
+}
+const dispatch = await dispatchResponse.json();
+console.log(`Web Push queue processed: ${dispatch.processed?.claimed ?? 0} claimed, ${dispatch.processed?.sent ?? 0} sent, ${dispatch.processed?.retried ?? 0} retried.`);
