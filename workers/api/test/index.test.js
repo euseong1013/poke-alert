@@ -610,7 +610,7 @@ test("Kakao login start fails safely when configuration is missing", async () =>
 });
 
 test("Kakao callback rejects missing or invalid state before token exchange", async () => {
-  const { env } = makeEnv();
+  const { env, calls } = makeEnv();
   const response = await worker.fetch(
     new Request("https://api.example.test/auth/kakao/callback?code=not-a-real-code&state=invalid", {
       headers: { Cookie: "__Host-poke_oauth_state=invalid" },
