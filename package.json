@@ -11,6 +11,7 @@
     "test:account": "node --test test/account-client.test.mjs",
     "test:push-sw": "node --test test/push-sw.test.mjs",
     "test:pages-config": "node --test test/pages-config.test.mjs",
-    "test:web-push": "node --test workers/api/test/web-push.test.js"
+    "test:web-push": "node --test workers/api/test/web-push.test.js",
+    "test:push-dispatch": "node --test test/dispatch-push.test.mjs"
   }
 }
