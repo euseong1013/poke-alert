@@ -6,6 +6,9 @@ on:
       - feature/multi-user-foundation
     paths:
       - 'workers/api/**'
+      - 'functions/**'
+      - 'docs/_routes.json'
+      - 'wrangler.pages.example.jsonc'
       - 'package.json'
       - '.github/workflows/api-unit-test.yml'
   workflow_dispatch:
