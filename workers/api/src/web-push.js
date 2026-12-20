@@ -150,6 +150,7 @@ export async function sendWebPush(subscription, payload, env, fetchImpl = fetch)
     const token = await makeVapidToken(subscription.endpoint, env);
     const response = await fetchImpl(subscription.endpoint, {
       method: "POST",
+      redirect: "error",
       headers: {
         Authorization: `vapid t=${token}, k=${env.VAPID_PUBLIC_KEY}`,
         "Content-Encoding": "aes128gcm",
