@@ -386,6 +386,6 @@ test("notification consent can be withdrawn without deleting the account", async
     env,
   );
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { withdrawn: true, records_updated: 0 });
+  assert.deepEqual(await response.json(), { withdrawn: true, records_updated: 1 });
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE consent_records")));
 });
