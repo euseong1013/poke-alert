@@ -86,8 +86,8 @@ test("successful delivery marks the queue item sent", async () => {
   assert.deepEqual(preflight.values, ["user-1", "news-1", env.NOTIFICATION_VERSION]);
   const lastCheck = calls.find(call => call.sql.startsWith("SELECT CASE WHEN u.status"));
   assert.ok(lastCheck);
-  assert.match(lastCheck.sql, /document_version = \\?/);
-  assert.match(lastCheck.sql, /ps.endpoint_hash = \\?/);
+  assert.match(lastCheck.sql, /document_version = \?/);
+  assert.match(lastCheck.sql, /ps.endpoint_hash = \?/);
   assert.deepEqual(lastCheck.values, [
     env.NOTIFICATION_VERSION, subscriptionRecord.endpoint_hash, "news-1", "user-1",
   ]);
