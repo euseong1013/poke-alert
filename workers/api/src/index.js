@@ -1,23 +1,23 @@
 const ALLOWED_KINDS = new Set(["product", "raffle"]);
 const MAX_ANNOUNCEMENTS = 50;
-const OFFICIAL_HOSTS = new Set(["pokemonkorea.co.kr", "www.pokemonkorea.co.kr", "pokemoncard.co.kr", "www.pokemoncard.co.kr"]);
+const OFFICIAL_HOSTS = new Set([
+  "pokemonkorea.co.kr",
+  "www.pokemonkorea.co.kr",
+  "pokemoncard.co.kr",
+  "www.pokemoncard.co.kr",
+]);
+const SESSION_COOKIE = "__Host-poke_session";
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
+const OAUTH_STATE_SECONDS = 10 * 60;
 
-function isOfficialAnnouncement(row) {
-  try {
-    const parsed = new URL(row.url);
-    return parsed.protocol === "https:" && OFFICIAL_HOSTS.has(parsed.hostname);
-  } catch {
-    return false;
-  }
-}
-
-function json(data, status = 200, origin = null) {
+function json(data, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
     "x-content-type-options": "nosniff",
     "referrer-policy": "strict-origin-when-cross-origin",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    ...extraHeaders,
   };
   if (origin) {
     headers["access-control-allow-origin"] = origin;
@@ -34,30 +34,254 @@ function corsOrigin(request, env) {
   return allowed.includes(origin) ? origin : false;
 }
 
+function randomToken(bytes = 32) {
+  const data = crypto.getRandomValues(new Uint8Array(bytes));
+  return Array.from(data, value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function fromBase64(value) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+
+async function encryptionKey(env) {
+  if (!env.TOKEN_ENCRYPTION_KEY) throw new Error("missing_encryption_key");
+  const raw = fromBase64(env.TOKEN_ENCRYPTION_KEY);
+  if (raw.length !== 32) throw new Error("invalid_encryption_key");
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+}
+
+async function encryptSecret(value, env) {
+  const key = await encryptionKey(env);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(value),
+  );
+  const bytes = new Uint8Array(iv.length + ciphertext.byteLength);
+  bytes.set(iv);
+  bytes.set(new Uint8Array(ciphertext), iv.length);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function cookieValue(request, name) {
+  const cookie = request.headers.get("Cookie") || "";
+  for (const part of cookie.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() === name) {
+      return part.slice(separator + 1).trim();
+    }
+  }
+  return null;
+}
+
+function sessionCookie(value, maxAge = SESSION_SECONDS) {
+  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
+}
+
+function redirect(location, headers = {}) {
+  return new Response(null, {
+    status: 302,
+    headers: { Location: location, "Cache-Control": "no-store", ...headers },
+  });
+}
+
+function frontendUrl(env, path = "/") {
+  const base = new URL(env.FRONTEND_URL || "https://euseong1013.github.io/poke-alert/");
+  return new URL(path.replace(/^\//, ""), base).toString();
+}
+
+async function startKakaoLogin(env) {
+  if (!env.KAKAO_REST_API_KEY || !env.KAKAO_REDIRECT_URI) {
+    return json({ error: "oauth_not_configured" }, 503);
+  }
+  const state = randomToken();
+  const stateHash = await sha256(state);
+  const expiresAt = new Date(Date.now() + OAUTH_STATE_SECONDS * 1000).toISOString();
+  await env.DB.prepare(
+    "INSERT INTO oauth_states (state_hash, expires_at) VALUES (?, ?)"
+  ).bind(stateHash, expiresAt).run();
+
+  const authorize = new URL("https://kauth.kakao.com/oauth/authorize");
+  authorize.searchParams.set("response_type", "code");
+  authorize.searchParams.set("client_id", env.KAKAO_REST_API_KEY);
+  authorize.searchParams.set("redirect_uri", env.KAKAO_REDIRECT_URI);
+  authorize.searchParams.set("state", state);
+  return redirect(authorize.toString());
+}
+
+async function exchangeKakaoCode(code, env) {
+  if (!env.KAKAO_REST_API_KEY || !env.KAKAO_CLIENT_SECRET || !env.KAKAO_REDIRECT_URI) {
+    throw new Error("oauth_not_configured");
+  }
+  const body = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: env.KAKAO_REST_API_KEY,
+    redirect_uri: env.KAKAO_REDIRECT_URI,
+    code,
+    client_secret: env.KAKAO_CLIENT_SECRET,
+  });
+  const response = await fetch("https://kauth.kakao.com/oauth/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded;charset=utf-8" },
+    body,
+  });
+  if (!response.ok) throw new Error("kakao_token_exchange_failed");
+  const data = await response.json();
+  if (!data.access_token || !data.refresh_token || !Number.isFinite(data.expires_in)) {
+    throw new Error("invalid_kakao_token_response");
+  }
+  return data;
+}
+
+async function fetchKakaoUser(accessToken) {
+  const response = await fetch("https://kapi.kakao.com/v2/user/me", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!response.ok) throw new Error("kakao_user_lookup_failed");
+  const data = await response.json();
+  if (data.id === undefined || data.id === null) throw new Error("invalid_kakao_user");
+  return String(data.id);
+}
+
+async function completeKakaoLogin(request, env) {
+  const url = new URL(request.url);
+  const state = url.searchParams.get("state");
+  const code = url.searchParams.get("code");
+  if (!state || !code || url.searchParams.has("error")) {
+    return redirect(frontendUrl(env, "?login=cancelled"));
+  }
+
+  const stateHash = await sha256(state);
+  const consumed = await env.DB.prepare(
+    "DELETE FROM oauth_states WHERE state_hash = ? AND expires_at > ? RETURNING state_hash"
+  ).bind(stateHash, new Date().toISOString()).first();
+  if (!consumed) return json({ error: "invalid_or_expired_state" }, 400);
+
+  try {
+    const tokens = await exchangeKakaoCode(code, env);
+    const kakaoUserId = await fetchKakaoUser(tokens.access_token);
+    const user = await env.DB.prepare(
+      "INSERT INTO users (id, kakao_user_id) VALUES (?, ?) " +
+      "ON CONFLICT(kakao_user_id) DO UPDATE SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+      "WHERE users.status = 'active' RETURNING id"
+    ).bind(crypto.randomUUID(), kakaoUserId).first();
+    if (!user) return redirect(frontendUrl(env, "?login=unavailable"));
+
+    const accessCiphertext = await encryptSecret(tokens.access_token, env);
+    const refreshCiphertext = await encryptSecret(tokens.refresh_token, env);
+    const accessExpiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
+    const refreshExpiresAt = Number.isFinite(tokens.refresh_token_expires_in)
+      ? new Date(Date.now() + tokens.refresh_token_expires_in * 1000).toISOString()
+      : null;
+    const session = randomToken();
+    const sessionHash = await sha256(session);
+    const sessionExpiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
+
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO preferences (user_id) VALUES (?) ON CONFLICT(user_id) DO NOTHING"
+      ).bind(user.id),
+      env.DB.prepare(
+        "INSERT INTO oauth_tokens (user_id, access_token_ciphertext, refresh_token_ciphertext, access_expires_at, refresh_expires_at, encryption_key_version) " +
+        "VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET " +
+        "access_token_ciphertext=excluded.access_token_ciphertext, " +
+        "refresh_token_ciphertext=excluded.refresh_token_ciphertext, " +
+        "access_expires_at=excluded.access_expires_at, refresh_expires_at=excluded.refresh_expires_at, " +
+        "updated_at=strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+      ).bind(user.id, accessCiphertext, refreshCiphertext, accessExpiresAt, refreshExpiresAt),
+      env.DB.prepare(
+        "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)"
+      ).bind(sessionHash, user.id, sessionExpiresAt),
+    ]);
+
+    return redirect(frontendUrl(env, "?login=success"), {
+      "Set-Cookie": sessionCookie(session),
+    });
+  } catch {
+    return redirect(frontendUrl(env, "?login=failed"));
+  }
+}
+
+async function currentUser(request, env) {
+  const token = cookieValue(request, SESSION_COOKIE);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const tokenHash = await sha256(token);
+  return env.DB.prepare(
+    "SELECT users.id, users.created_at FROM sessions " +
+    "JOIN users ON users.id = sessions.user_id " +
+    "WHERE sessions.token_hash = ? AND sessions.expires_at > ? AND users.status = 'active' LIMIT 1"
+  ).bind(tokenHash, new Date().toISOString()).first();
+}
+
+async function logout(request, env) {
+  const token = cookieValue(request, SESSION_COOKIE);
+  if (token && /^[a-f0-9]{64}$/.test(token)) {
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
+      .bind(await sha256(token)).run();
+  }
+  return json({ logged_out: true }, 200, null, {
+    "Set-Cookie": sessionCookie("", 0),
+  });
+}
+
+function isOfficialAnnouncement(row) {
+  try {
+    const parsed = new URL(row.url);
+    return parsed.protocol === "https:" && OFFICIAL_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = corsOrigin(request, env);
     if (origin === false) return json({ error: "origin_not_allowed" }, 403);
 
+    const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       if (!origin) return new Response(null, { status: 204 });
       return new Response(null, {
         status: 204,
         headers: {
           "access-control-allow-origin": origin,
-          "access-control-allow-methods": "GET, OPTIONS",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
           "access-control-allow-headers": "content-type",
+          "access-control-allow-credentials": "true",
           "access-control-max-age": "600",
           "vary": "Origin",
         },
       });
     }
 
-    const url = new URL(request.url);
+    if (url.pathname === "/auth/kakao/start" && request.method === "GET") {
+      return startKakaoLogin(env);
+    }
+    if (url.pathname === "/auth/kakao/callback" && request.method === "GET") {
+      return completeKakaoLogin(request, env);
+    }
+    if (url.pathname === "/api/v1/session" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      return json(user ? { authenticated: true, user: { id: user.id, created_at: user.created_at } }
+        : { authenticated: false }, 200, origin);
+    }
+    if (url.pathname === "/api/v1/logout" && request.method === "POST") {
+      return logout(request, env);
+    }
+
     if (request.method !== "GET") {
       return json({ error: "method_not_allowed" }, 405, origin);
     }
-
     if (url.pathname === "/api/v1/health") {
       try {
         await env.DB.prepare("SELECT 1 AS ok").first();
@@ -66,7 +290,6 @@ export default {
         return json({ status: "unavailable", database: "unavailable" }, 503, origin);
       }
     }
-
     if (url.pathname === "/api/v1/announcements") {
       try {
         const requestedLimit = Number(url.searchParams.get("limit") || 20);
@@ -77,7 +300,6 @@ export default {
         if (kind && !ALLOWED_KINDS.has(kind)) {
           return json({ error: "invalid_kind" }, 400, origin);
         }
-
         const query = kind
           ? env.DB.prepare(
               "SELECT id, title, url, kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 AND kind = ? ORDER BY published_at DESC LIMIT ?"
@@ -86,13 +308,11 @@ export default {
               "SELECT id, title, url, kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 ORDER BY published_at DESC LIMIT ?"
             ).bind(limit);
         const result = await query.all();
-        const announcements = (result.results || []).filter(isOfficialAnnouncement);
-        return json({ announcements }, 200, origin);
+        return json({ announcements: (result.results || []).filter(isOfficialAnnouncement) }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
       }
     }
-
     return json({ error: "not_found" }, 404, origin);
   },
 };
