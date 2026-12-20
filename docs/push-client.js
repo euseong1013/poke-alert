@@ -1,0 +1,106 @@
+const PUSH_API = Object.freeze({
+  publicKey: "/api/v1/push/public-key",
+  subscriptions: "/api/v1/push/subscriptions",
+  revoke: "/api/v1/push/subscriptions/revoke",
+});
+
+function decodeApplicationServerKey(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new Error("푸시 공개 키 형식이 올바르지 않습니다.");
+  }
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+async function readJson(response) {
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(body.error || "푸시 설정을 처리하지 못했습니다.");
+    error.status = response.status;
+    throw error;
+  }
+  return body;
+}
+
+/**
+ * Call only from a clear user action, such as clicking an "알림 켜기" button.
+ * This function is deliberately never invoked automatically on page load.
+ */
+export async function enablePushNotifications() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) ||
+      !("Notification" in window)) {
+    throw new Error("이 브라우저는 웹 알림을 지원하지 않습니다.");
+  }
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("브라우저 알림 권한이 허용되지 않았습니다.");
+  }
+
+  const registration = await navigator.serviceWorker.register("/push-sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
+
+  const keyResponse = await fetch(PUSH_API.publicKey, {
+    credentials: "same-origin",
+    cache: "no-store",
+  });
+  const { public_key: publicKey } = await readJson(keyResponse);
+  if (!publicKey) throw new Error("푸시 공개 키가 설정되지 않았습니다.");
+
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) {
+    subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodeApplicationServerKey(publicKey),
+    });
+  }
+
+  try {
+    const response = await fetch(PUSH_API.subscriptions, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(subscription.toJSON()),
+    });
+    await readJson(response);
+    return { enabled: true };
+  } catch (error) {
+    await subscription.unsubscribe().catch(() => false);
+    throw error;
+  }
+}
+
+/** Revoke the server record and browser subscription after an explicit user action. */
+export async function disablePushNotifications() {
+  if (!("serviceWorker" in navigator)) return { disabled: true, found: false };
+
+  const registration = await navigator.serviceWorker.getRegistration("/");
+  const subscription = await registration?.pushManager.getSubscription();
+  if (!subscription) return { disabled: true, found: false };
+
+  const endpoint = subscription.endpoint;
+  let serverError = null;
+  try {
+    const response = await fetch(PUSH_API.revoke, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint }),
+    });
+    await readJson(response);
+  } catch (error) {
+    serverError = error;
+  }
+
+  const unsubscribed = await subscription.unsubscribe();
+  if (!unsubscribed) {
+    throw new Error("브라우저 알림 구독을 해제하지 못했습니다.");
+  }
+  if (serverError) {
+    const error = new Error("브라우저 구독은 해제했지만 서버 기록을 갱신하지 못했습니다. 로그인 후 다시 확인해 주세요.");
+    error.cause = serverError;
+    throw error;
+  }
+  return { disabled: true, found: true };
+}
