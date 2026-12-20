@@ -395,6 +395,40 @@ test("announcement sync rejects non-official URLs and invalid categories", async
   }
 });
 
+test("announcement sync rejects impossible release and application end dates", async () => {
+  const { env } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  let batches = 0;
+  env.DB.batch = async () => { batches++; return { success: true }; };
+  const base = {
+    title: "포켓몬 카드 신상품",
+    url: "https://pokemonkorea.co.kr/news/21588",
+    date: "2026년 11월 27일",
+    kind: "product",
+  };
+  for (const item of [
+    { ...base, releaseDate: "2026-02-30" },
+    { ...base, releaseDate: "2026-13-01" },
+    { ...base, endDate: "2026-04-31" },
+    { ...base, endDate: "2026-00-10" },
+  ]) {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/internal/v1/announcements/sync", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer private-test-secret",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ announcements: [item] }),
+      }),
+      env,
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid_announcement" });
+  }
+  assert.equal(batches, 0);
+});
+
 test("health endpoint checks D1 and returns a minimal status", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
