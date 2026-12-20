@@ -66,6 +66,10 @@ db.execute(
     "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
     ("delivery-1", "user-1", "notice-1"),
 )
+db.execute(
+    "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
+    ("delivery-2-user2", "user-2", "notice-1"),
+)
 try:
     db.execute(
         "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
@@ -92,6 +96,11 @@ db.execute(
     "INSERT INTO push_subscriptions "
     "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv) VALUES (?, ?, ?, ?, ?)",
     ("push-1", "user-1", "endpoint-hash", "encrypted-payload", "iv"),
+)
+db.execute(
+    "INSERT INTO push_subscriptions "
+    "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv) VALUES (?, ?, ?, ?, ?)",
+    ("push-2", "user-2", "endpoint-hash-2", "encrypted-payload-2", "iv-2"),
 )
 db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
 for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions"):
