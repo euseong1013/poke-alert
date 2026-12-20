@@ -528,6 +528,26 @@ export default {
         return json({ status: "unavailable", database: "unavailable" }, 503, origin);
       }
     }
+    if (url.pathname === "/api/v1/deliveries" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        const requestedLimit = Number(url.searchParams.get("limit") || 20);
+        const limit = Number.isInteger(requestedLimit)
+          ? Math.max(1, Math.min(requestedLimit, MAX_ANNOUNCEMENTS))
+          : 20;
+        const result = await env.DB.prepare(
+          "SELECT d.id, d.status, d.attempts, d.sent_at, d.created_at, " +
+          "a.id AS announcement_id, a.title, a.url, a.kind, a.published_at " +
+          "FROM deliveries d JOIN announcements a ON a.id = d.announcement_id " +
+          "WHERE d.user_id = ? ORDER BY d.created_at DESC LIMIT ?"
+        ).bind(user.id, limit).all();
+        const deliveries = (result.results || []).filter(item => isOfficialAnnouncement(item));
+        return json({ deliveries }, 200, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
     if (url.pathname === "/api/v1/announcements") {
       try {
         const requestedLimit = Number(url.searchParams.get("limit") || 20);
