@@ -61,7 +61,7 @@ function showConsent(notificationRenewal = false) {
   );
   const terms = check("이용약관에 동의합니다. (필수)", false, true);
   const privacy = check("개인정보 처리방침에 동의합니다. (필수)", false, true);
-  const notifications = check("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)", notificationRenewal, false);
+  const notifications = check("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)", false, false);
   const termsLink = element("a", "", "이용약관 초안 보기");
   termsLink.href = "./TERMS_DRAFT.md";
   const privacyLink = element("a", "", "개인정보 처리방침 초안 보기");
