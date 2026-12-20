@@ -103,7 +103,7 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 8. 자동화·부하·보안 테스트
 
 
-- `docs/account-client.js`는 브라우저에서 같은 출처의 계정 API를 호출하는 얇은 클라이언트입니다. 세션·설정·동의 조회, 알림 설정 변경, 동의 철회, 로그아웃, 회원 탈퇴 요청을 제공하며 세션 쿠키만 `credentials: same-origin`으로 사용합니다. 카카오 토큰이나 세션 값을 localStorage/sessionStorage에 저장하지 않습니다.
+- `docs/account-client.js`는 브라우저에서 같은 출처의 계정 API를 호출하는 얇은 클라이언트입니다. 세션·설정·동의·회원별 발송 기록 조회, 알림 설정 변경, 동의 철회, 로그아웃, 회원 탈퇴 요청을 제공하며 발송 기록 조회 범위는 1~50건으로 제한합니다. 세션 쿠키만 `credentials: same-origin`으로 사용합니다. 카카오 토큰이나 세션 값을 localStorage/sessionStorage에 저장하지 않습니다.
 - 이 모듈은 API 호출과 입력 검증까지만 담당하며 현재 GitHub Pages 화면에서는 아직 불러오지 않습니다. 로그인 UI를 현재 운영 사이트에 연결하면 별도 사이트 쿠키 문제가 생기므로 Cloudflare Pages 같은 사이트 배포 검증이 끝난 뒤에 연결합니다.
 
 ## 테스트
