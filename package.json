@@ -10,6 +10,7 @@
     "test:api": "node --test workers/api/test/*.test.js",
     "test:account": "node --test test/account-client.test.mjs",
     "test:push-sw": "node --test test/push-sw.test.mjs",
-    "test:pages-config": "node --test test/pages-config.test.mjs"
+    "test:pages-config": "node --test test/pages-config.test.mjs",
+    "test:web-push": "node --test workers/api/test/web-push.test.js"
   }
 }
