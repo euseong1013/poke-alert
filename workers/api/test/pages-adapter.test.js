@@ -20,3 +20,34 @@ test("Cloudflare Pages adapter forwards same-origin API requests to the Worker",
     database: "connected",
   });
 });
+
+test("Cloudflare Pages adapter preserves the allowed same-origin credentialed CORS contract", async () => {
+  const env = {
+    ALLOWED_ORIGINS: "https://poke-alert.pages.dev",
+    DB: {
+      prepare() {
+        return { async first() { return { ok: 1 }; } };
+      },
+    },
+  };
+  const allowed = await onRequest({
+    request: new Request("https://poke-alert.pages.dev/api/v1/health", {
+      headers: { Origin: "https://poke-alert.pages.dev" },
+    }),
+    env,
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://poke-alert.pages.dev");
+  assert.equal(allowed.headers.get("access-control-allow-credentials"), "true");
+  assert.equal(allowed.headers.get("vary"), "Origin");
+
+  const denied = await onRequest({
+    request: new Request("https://poke-alert.pages.dev/api/v1/health", {
+      headers: { Origin: "https://attacker.example" },
+    }),
+    env,
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("access-control-allow-origin"), null);
+  assert.deepEqual(await denied.json(), { error: "origin_not_allowed" });
+});
