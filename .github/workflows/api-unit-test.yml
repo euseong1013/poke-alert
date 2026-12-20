@@ -48,3 +48,5 @@ jobs:
         run: |
           node --check docs/push-client.js
           node --check docs/push-sw.js
+          node --check workers/api/scripts/sync-announcements.mjs
+          node --check workers/api/scripts/dispatch-push.mjs
