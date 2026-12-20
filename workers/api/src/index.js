@@ -22,6 +22,7 @@ function json(data, status = 200, origin = null, extraHeaders = {}) {
   };
   if (origin) {
     headers["access-control-allow-origin"] = origin;
+    headers["access-control-allow-credentials"] = "true";
     headers["vary"] = "Origin";
   }
   return new Response(JSON.stringify(data), { status, headers });
