@@ -201,3 +201,21 @@ test("encrypted stored subscription is bound to its user and key version", async
   await assert.rejects(decryptSubscription({ ...record, encryption_key_version: 2 }, env, userId),
     /push_key_version_unavailable/);
 });
+
+test("RFC 8291 Appendix A key derivation matches the published CEK and nonce", async () => {
+  const decode = value => Buffer.from(value, "base64url");
+  const shared = decode("kyrL1jIIOHEzg3sM2ZWRHDRB62YACZhhSlknJ672kSs");
+  const auth = decode("BTBZMqHH6r4Tts7J_aSIgg");
+  const userPublic = decode(
+    "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+  );
+  const serverPublic = decode(
+    "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8",
+  );
+  const salt = decode("DGv6ra1nlYgDCS1FRnbzlw");
+  const { cek, nonce } = await __test.deriveEncryptionKeys(
+    shared, auth, userPublic, serverPublic, salt,
+  );
+  assert.equal(encode(cek), "oIhVW04MRdy2XN9CiKLxTg");
+  assert.equal(encode(nonce), "4h_95klXJ5E_qnoN");
+});
