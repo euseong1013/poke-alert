@@ -18,6 +18,8 @@
 - `GET /api/v1/announcements`: 공개 가능한 카드 상품·추첨 소식 조회
 - `GET /api/v1/announcements?kind=product`: 상품만 조회
 - `GET /api/v1/announcements?kind=raffle`: 추첨·응모만 조회
+- `POST /internal/v1/announcements/sync`: 모니터 전용 비밀값으로 공식 카드 소식을 D1에 upsert (서버 간 요청 전용)
+- `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달
 - `migrations/0001_initial.sql`~`0003_drop_unused_oauth_tokens.sql`: 회원, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 테이블
 - `wrangler.example.jsonc`: 실제 계정 값이 들어가기 전 설정 예시
 
@@ -36,14 +38,14 @@
 - 약관과 개인정보 필수 동의는 각각 `TERMS_VERSION`, `PRIVACY_VERSION`에 설정된 버전으로 기록합니다. 알림 동의는 선택 사항이며, 동의한 경우에만 기록하고 별도 철회 API를 제공합니다.
 - 동의 API는 동의 사실과 버전만 기록하며, 실제 약관·개인정보 처리방침 문서의 법적 적합성 검토를 대체하지 않습니다.
 - 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
-- 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다.
+- 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다. 모니터 동기화는 `INGEST_SECRET` Worker Secret과 GitHub Actions의 `POKE_ALERT_INGEST_SECRET`가 일치하고, `POKE_ALERT_API_URL`이 설정된 경우에만 실행됩니다. 비밀값은 저장소에 커밋하지 않습니다.
 
 ## 다음 구현 단계
 
 1. 카카오 연결 해제의 별도 재인증·공식 unlink 절차 검토
 2. 실제 약관·개인정보 처리방침 문서 작성 및 보호자·전문가 검토
 3. 세션 쿠키의 브라우저 호환성 및 same-site 배포 구조 확정
-4. 기존 모니터 결과를 D1에 동기화
+4. `POKE_ALERT_API_URL` 및 `POKE_ALERT_INGEST_SECRET` GitHub Actions Secret 설정 후 모니터 결과를 D1에 동기화
 5. Web Push 구독·발송 구조 설계 (알림 채널 결정 후)
 6. 중복 방지 큐와 사용자별 발송 처리
 7. 자동화·부하·보안 테스트
