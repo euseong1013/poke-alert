@@ -44,48 +44,6 @@ async function sha256(value) {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
 }
 
-function fromBase64(value) {
-  const binary = atob(value);
-  return Uint8Array.from(binary, char => char.charCodeAt(0));
-}
-
-async function encryptionKey(env) {
-  if (!env.TOKEN_ENCRYPTION_KEY) throw new Error("missing_encryption_key");
-  const raw = fromBase64(env.TOKEN_ENCRYPTION_KEY);
-  if (raw.length !== 32) throw new Error("invalid_encryption_key");
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
-
-async function encryptSecret(value, env) {
-  const key = await encryptionKey(env);
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    key,
-    new TextEncoder().encode(value),
-  );
-  const bytes = new Uint8Array(iv.length + ciphertext.byteLength);
-  bytes.set(iv);
-  bytes.set(new Uint8Array(ciphertext), iv.length);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-export async function decryptSecret(encoded, env) {
-  const key = await encryptionKey(env);
-  const bytes = fromBase64(encoded);
-  if (bytes.length <= 12) throw new Error("invalid_ciphertext");
-  const iv = bytes.slice(0, 12);
-  const ciphertext = bytes.slice(12);
-  const plaintext = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv },
-    key,
-    ciphertext,
-  );
-  return new TextDecoder().decode(plaintext);
-}
-
 function cookieValue(request, name) {
   const cookie = request.headers.get("Cookie") || "";
   for (const part of cookie.split(";")) {
@@ -192,8 +150,6 @@ async function completeKakaoLogin(request, env) {
     ).bind(crypto.randomUUID(), kakaoUserId).first();
     if (!user) return redirect(frontendUrl(env, "?login=unavailable"));
 
-    const accessCiphertext = await encryptSecret(tokens.access_token, env);
-    const refreshCiphertext = await encryptSecret(tokens.refresh_token, env);
     const accessExpiresAt = new Date(Date.now() + tokens.expires_in * 1000).toISOString();
     const refreshExpiresAt = Number.isFinite(tokens.refresh_token_expires_in)
       ? new Date(Date.now() + tokens.refresh_token_expires_in * 1000).toISOString()
@@ -206,14 +162,6 @@ async function completeKakaoLogin(request, env) {
       env.DB.prepare(
         "INSERT INTO preferences (user_id) VALUES (?) ON CONFLICT(user_id) DO NOTHING"
       ).bind(user.id),
-      env.DB.prepare(
-        "INSERT INTO oauth_tokens (user_id, access_token_ciphertext, refresh_token_ciphertext, access_expires_at, refresh_expires_at, encryption_key_version) " +
-        "VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT(user_id) DO UPDATE SET " +
-        "access_token_ciphertext=excluded.access_token_ciphertext, " +
-        "refresh_token_ciphertext=excluded.refresh_token_ciphertext, " +
-        "access_expires_at=excluded.access_expires_at, refresh_expires_at=excluded.refresh_expires_at, " +
-        "updated_at=strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
-      ).bind(user.id, accessCiphertext, refreshCiphertext, accessExpiresAt, refreshExpiresAt),
       env.DB.prepare(
         "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)"
       ).bind(sessionHash, user.id, sessionExpiresAt),
