@@ -928,6 +928,8 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
   const state = "a".repeat(64);
   const statements = [];
   const batches = [];
+  let stateConsumed = false;
+  let externalCalls = 0;
   const DB = {
     prepare(sql) {
       const statement = {
@@ -937,6 +939,8 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
         async first() {
           if (sql.startsWith("DELETE FROM oauth_states")) {
             assert.equal(this.values[0], createHash("sha256").update(state).digest("hex"));
+            if (stateConsumed) return null;
+            stateConsumed = true;
             return { state_hash: this.values[0] };
           }
           if (sql.startsWith("INSERT INTO users")) return { id: "new-user" };
@@ -953,6 +957,7 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     },
   };
   globalThis.fetch = async (url, options = {}) => {
+    externalCalls++;
     const target = new URL(url);
     if (target.hostname === "kauth.kakao.com") {
       assert.equal(options.method, "POST");
@@ -1001,6 +1006,17 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     );
     assert.notEqual(batches[0][1].values[0], sessionToken);
     assert.ok(statements.some(item => item.sql.startsWith("DELETE FROM oauth_states")));
+
+    const replay = await worker.fetch(
+      new Request("https://app.example.test/auth/kakao/callback?code=fake-code&state=" + state, {
+        headers: { Cookie: "__Host-poke_oauth_state=" + state },
+      }),
+      env,
+    );
+    assert.equal(replay.status, 400);
+    assert.deepEqual(await replay.json(), { error: "invalid_or_expired_state" });
+    assert.equal(externalCalls, 2, "a replayed state must not trigger another Kakao request");
+    assert.equal(batches.length, 1, "a replayed state must not create another session");
   } finally {
     globalThis.fetch = previousFetch;
   }
