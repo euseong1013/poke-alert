@@ -14,6 +14,7 @@ function makeEnv(rows = []) {
         },
         async first() { return { ok: 1 }; },
         async all() { return { results: rows }; },
+        async run() { return { success: true, meta: { changes: 1 } }; },
       };
     },
   };
@@ -97,4 +98,64 @@ test("non-GET methods are rejected", async () => {
   );
   assert.equal(response.status, 405);
   assert.deepEqual(await response.json(), { error: "method_not_allowed" });
+});
+
+test("Kakao login start creates a hashed one-time state and redirects to Kakao", async () => {
+  const { env, calls } = makeEnv();
+  env.KAKAO_REST_API_KEY = "test-rest-key";
+  env.KAKAO_REDIRECT_URI = "https://api.example.test/auth/kakao/callback";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/auth/kakao/start"),
+    env,
+  );
+  assert.equal(response.status, 302);
+  const target = new URL(response.headers.get("Location"));
+  assert.equal(target.origin, "https://kauth.kakao.com");
+  assert.equal(target.pathname, "/oauth/authorize");
+  assert.equal(target.searchParams.get("client_id"), "test-rest-key");
+  assert.equal(target.searchParams.get("redirect_uri"), env.KAKAO_REDIRECT_URI);
+  assert.match(target.searchParams.get("state"), /^[a-f0-9]{64}$/);
+  const insert = calls.find(call => call.sql.includes("INSERT INTO oauth_states"));
+  assert.ok(insert);
+  assert.notEqual(insert.values[0], target.searchParams.get("state"));
+});
+
+test("Kakao login start fails safely when configuration is missing", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/auth/kakao/start"),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "oauth_not_configured" });
+});
+
+test("Kakao callback rejects missing or invalid state before token exchange", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/auth/kakao/callback?code=not-a-real-code&state=invalid"),
+    env,
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "invalid_or_expired_state" });
+});
+
+test("session endpoint never authenticates without a session cookie", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/session"),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { authenticated: false });
+});
+
+test("logout requires a browser Origin and rejects requests without one", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/logout", { method: "POST" }),
+    env,
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "origin_required" });
 });
