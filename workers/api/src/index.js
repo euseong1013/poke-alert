@@ -292,6 +292,17 @@ async function currentUser(request, env) {
   ).bind(tokenHash, new Date().toISOString()).first();
 }
 
+async function hasCurrentRequiredConsents(user, env) {
+  if (!env.TERMS_VERSION || !env.PRIVACY_VERSION) return false;
+  const result = await env.DB.prepare(
+    "SELECT COUNT(DISTINCT document_type) AS accepted FROM consent_records " +
+    "WHERE user_id = ? AND withdrawn_at IS NULL AND (" +
+    "(document_type = 'terms' AND document_version = ?) OR " +
+    "(document_type = 'privacy' AND document_version = ?))"
+  ).bind(user.id, env.TERMS_VERSION, env.PRIVACY_VERSION).first();
+  return Number(result?.accepted || 0) === 2;
+}
+
 async function logout(request, env, origin) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (token && /^[a-f0-9]{64}$/.test(token)) {
@@ -445,13 +456,25 @@ export default {
     }
     if (url.pathname === "/api/v1/session" && request.method === "GET") {
       const user = await currentUser(request, env);
-      return json(user ? { authenticated: true, user: { id: user.id, created_at: user.created_at } }
-        : { authenticated: false }, 200, origin);
+      if (!user) return json({ authenticated: false }, 200, origin);
+      try {
+        const requiredConsentsAccepted = await hasCurrentRequiredConsents(user, env);
+        return json({
+          authenticated: true,
+          required_consents_accepted: requiredConsentsAccepted,
+          user: { id: user.id, created_at: user.created_at },
+        }, 200, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
     }
     if (url.pathname === "/api/v1/preferences" && request.method === "GET") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
       try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
         const preferences = await env.DB.prepare(
           "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
         ).bind(user.id).first();
@@ -464,6 +487,13 @@ export default {
     if (url.pathname === "/api/v1/preferences" && request.method === "POST") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
       if (!hasJsonContentType(request)) {
         return json({ error: "json_required" }, 415, origin);
       }
@@ -662,6 +692,13 @@ export default {
     if (url.pathname === "/api/v1/push/subscriptions" && request.method === "POST") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
       if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
       let body;
       try {
@@ -748,6 +785,9 @@ export default {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
       try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
         const requestedLimit = Number(url.searchParams.get("limit") || 20);
         const limit = Number.isInteger(requestedLimit)
           ? Math.max(1, Math.min(requestedLimit, MAX_ANNOUNCEMENTS))
