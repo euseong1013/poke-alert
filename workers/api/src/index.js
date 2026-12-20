@@ -488,6 +488,9 @@ export default {
           statements.push(env.DB.prepare(
             "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending'"
           ).bind(user.id));
+          statements.push(env.DB.prepare(
+            "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND revoked_at IS NULL"
+          ).bind(new Date().toISOString(), user.id));
         } else {
           if (!next.product_enabled) statements.push(env.DB.prepare(
             "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE kind = 'product')"
@@ -577,6 +580,10 @@ export default {
             "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "WHERE user_id = ? AND status = 'pending'"
           ).bind(user.id));
+          statements.push(env.DB.prepare(
+            "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ? AND revoked_at IS NULL"
+          ).bind(now, user.id));
         }
         await env.DB.batch(statements);
         return json({ saved: true, notifications_accepted: body.accept_notifications }, 201, origin);
@@ -596,6 +603,10 @@ export default {
           "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
           "WHERE user_id = ? AND status = 'pending'"
         ).bind(user.id).run();
+        await env.DB.prepare(
+          "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+          "WHERE user_id = ? AND revoked_at IS NULL"
+        ).bind(new Date().toISOString(), user.id).run();
         return json({ withdrawn: true, records_updated: result.meta?.changes ?? 0 }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
