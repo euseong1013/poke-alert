@@ -72,7 +72,15 @@ test("VAPID JWT contains the push service audience and bounded expiry", async ()
   assert.equal(decoded.aud, "https://fcm.googleapis.com");
   assert.equal(decoded.sub, "mailto:admin@example.test");
   assert.equal(decoded.exp, 1_800_000_000 + 12 * 60 * 60);
-  assert.equal(Buffer.from(signature, "base64url").length, 64);
+  const signatureBytes = Buffer.from(signature, "base64url");
+  assert.equal(signatureBytes.length, 64);
+  const publicKey = await crypto.subtle.importKey(
+    "raw", material.publicRaw, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
+  );
+  assert.equal(await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" }, publicKey, signatureBytes,
+    new TextEncoder().encode(`${header}.${claims}`),
+  ), true);
 });
 
 test("sendWebPush reports success without exposing provider response content", async () => {
