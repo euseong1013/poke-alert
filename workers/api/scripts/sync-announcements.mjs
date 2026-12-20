@@ -14,6 +14,9 @@ const data = JSON.parse(fs.readFileSync(dataPath, "utf8"));
 if (data.monitor?.state !== "ok") {
   throw new Error("Monitor result is not healthy; refusing to sync.");
 }
+if (!Array.isArray(data.products) || !Array.isArray(data.raffles)) {
+  throw new Error("Monitor result is missing product or raffle arrays; refusing to deactivate existing announcements.");
+}
 
 const announcements = [
   ...(Array.isArray(data.products) ? data.products.map(item => ({
