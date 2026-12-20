@@ -7,6 +7,8 @@
 - `GET /auth/kakao/start`: 카카오 OAuth 로그인 시작 (일회용 state 저장)
 - `GET /auth/kakao/callback`: state 검증, 인가 코드 교환, 최소 사용자 식별자 조회, 토큰 암호화 저장, 세션 발급
 - `GET /api/v1/session`: 현재 로그인 세션 확인
+- `GET /api/v1/preferences`: 내 알림 설정 조회
+- `POST /api/v1/preferences`: 내 알림 설정 일부 변경
 - `POST /api/v1/logout`: 현재 서비스 세션 종료
 - `GET /api/v1/health`: Worker와 D1 연결 확인
 - `GET /api/v1/announcements`: 공개 가능한 카드 상품·추첨 소식 조회
@@ -43,7 +45,7 @@
 ## 테스트
 
 - `npm run test:api`: API의 D1 연결 오류, 공식 도메인 필터, 잘못된 분류, 조회 개수 제한, CORS, HTTP 메서드를 검사합니다.
-- 초기 API 테스트 7개 통과
+- API 단위 테스트 16개 및 D1 스키마 검증을 CI에서 실행
 - SQLite에서 초기 D1 스키마 SQL 실행 검증 통과
 - GitHub Actions의 `multi-user-api-tests`가 이 브랜치의 API 변경을 검사합니다.
 
