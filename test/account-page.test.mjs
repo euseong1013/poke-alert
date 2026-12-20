@@ -129,8 +129,8 @@ test("서버에서 받은 소식 제목은 HTML로 실행되지 않고 텍스트
   state = { authenticated: true, consented: true, deliveryTitle: '<img src=x onerror="window.__injected=1">'};
   const { page, context } = await openAccount();
   await page.getByRole("heading", { name: "알림 설정" }).waitFor();
-  const title = page.getByText('<img src=x onerror="window.__injected=1">', { exact: true });
-  assert.equal(await title.count(), 1);
+  const title = page.locator("#content li").first();
+  assert.equal(await title.evaluate(el => el.firstChild.textContent), '<img src=x onerror="window.__injected=1">');
   assert.equal(await page.locator("#content img").count(), 0);
   assert.equal(await page.locator("#content script").count(), 0);
   assert.equal(await page.evaluate(() => window.__injected || 0), 0);
