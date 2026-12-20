@@ -80,8 +80,13 @@ function validPushEndpoint(value) {
 
 function validPushSubscription(value) {
   try {
-    if (!value || typeof value !== "object" || !validPushEndpoint(value.endpoint) ||
-        !value.keys || typeof value.keys !== "object") return false;
+    if (!value || typeof value !== "object" || Array.isArray(value) ||
+        Object.keys(value).some(key => !["endpoint", "expirationTime", "keys"].includes(key)) ||
+        !validPushEndpoint(value.endpoint) || !value.keys || typeof value.keys !== "object" ||
+        Array.isArray(value.keys) ||
+        Object.keys(value.keys).sort().join(",") !== "auth,p256dh" ||
+        (value.expirationTime !== undefined && value.expirationTime !== null &&
+          !Number.isFinite(value.expirationTime))) return false;
     const p256dh = decodeBase64Url(value.keys.p256dh);
     const auth = decodeBase64Url(value.keys.auth);
     return p256dh.length === 65 && p256dh[0] === 4 && auth.length === 16;
@@ -668,7 +673,11 @@ export default {
           "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification')) LIMIT 1"
         ).bind(user.id).first();
         if (!permission) return json({ error: "notification_consent_required" }, 403, origin);
-        const encrypted = await encryptPushPayload(body, env);
+        const subscription = {
+          endpoint: body.endpoint,
+          keys: { p256dh: body.keys.p256dh, auth: body.keys.auth },
+        };
+        const encrypted = await encryptPushPayload(subscription, env);
         const endpointHash = await sha256(body.endpoint);
         await env.DB.prepare(
           "INSERT INTO push_subscriptions (id, user_id, endpoint_hash, payload_ciphertext, payload_iv) " +
