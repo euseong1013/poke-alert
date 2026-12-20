@@ -5,11 +5,11 @@
 ## 현재 포함된 것
 
 - `GET /auth/kakao/start`: 카카오 OAuth 로그인 시작 (일회용 state 저장)
-- `GET /auth/kakao/callback`: state 검증, 인가 코드 교환, 최소 사용자 식별자 조회, 토큰 암호화 저장, 세션 발급
+- `GET /auth/kakao/callback`: state 검증, 인가 코드 교환, 최소 사용자 식별자 조회, 세션 발급
 - `GET /api/v1/session`: 현재 로그인 세션 확인
 - `GET /api/v1/preferences`: 내 알림 설정 조회
 - `POST /api/v1/preferences`: 내 알림 설정 일부 변경
-- `POST /api/v1/logout`: 현재 서비스 세션 종료
+- `POST /api/v1/logout`: 현재 서비스 세션 종료\n- `POST /api/v1/account/delete`: 명시적 확인 후 서비스 회원 탈퇴 및 개인 데이터 삭제
 - `GET /api/v1/health`: Worker와 D1 연결 확인
 - `GET /api/v1/announcements`: 공개 가능한 카드 상품·추첨 소식 조회
 - `GET /api/v1/announcements?kind=product`: 상품만 조회
@@ -28,8 +28,8 @@
 - 로그인 세션은 원문 대신 해시를 저장하고, 쿠키는 Secure 및 HttpOnly로 설정하는 것을 목표로 합니다.
 - 허용된 웹사이트 Origin만 CORS에 등록합니다.
 - 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
-- 사용자가 연결을 해제하거나 탈퇴하면 토큰·세션·개인 설정·발송 기록을 함께 정리할 수 있도록 외래 키를 구성했습니다.
-- 이 초기 단계에서는 로그인, 토큰 발급, 실제 카카오톡 발송을 아직 제공하지 않습니다.
+- 회원 탈퇴는 로그인 세션과 명시적 `DELETE` 확인을 요구하며, 사용자 행 삭제 시 외래 키 `ON DELETE CASCADE`로 세션·개인 설정·동의 기록·발송 기록을 함께 정리합니다.\n- 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
+- 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다.
 
 ## 다음 구현 단계
 
@@ -45,7 +45,7 @@
 ## 테스트
 
 - `npm run test:api`: API의 D1 연결 오류, 공식 도메인 필터, 잘못된 분류, 조회 개수 제한, CORS, HTTP 메서드를 검사합니다.
-- API 단위 테스트 16개 및 D1 스키마 검증을 CI에서 실행
+- API 단위 테스트 및 D1 스키마 검증을 CI에서 실행 (계정 탈퇴 확인 테스트 포함)
 - SQLite에서 초기 D1 스키마 SQL 실행 검증 통과
 - GitHub Actions의 `multi-user-api-tests`가 이 브랜치의 API 변경을 검사합니다.
 
