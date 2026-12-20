@@ -74,6 +74,13 @@ export function getConsents() {
   return request(`${API_PREFIX}/consents`);
 }
 
+export function getDeliveries(limit = 20) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+    throw new TypeError("Delivery limit must be an integer from 1 to 50");
+  }
+  return request(`${API_PREFIX}/deliveries?limit=${limit}`);
+}
+
 export function saveConsents({ acceptTerms, acceptPrivacy, acceptNotifications }) {
   if (acceptTerms !== true || acceptPrivacy !== true || typeof acceptNotifications !== "boolean") {
     throw new TypeError("Required consent is missing");
