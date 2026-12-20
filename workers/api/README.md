@@ -19,6 +19,7 @@
 - `GET /api/v1/announcements?kind=product`: 상품만 조회
 - `GET /api/v1/announcements?kind=raffle`: 추첨·응모만 조회
 - `POST /internal/v1/announcements/sync`: 모니터 전용 비밀값으로 공식 카드 소식을 D1에 upsert (서버 간 요청 전용)
+- 동기화는 정상 모니터 결과를 전체 스냅샷으로 처리합니다. 이번 결과에서 사라진 소식은 비활성화하고, 현재 결과는 다시 upsert하여 오래되거나 조건에서 제외된 소식이 공개 API에 남지 않게 합니다.
 - `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달
 - `migrations/0001_initial.sql`~`0003_drop_unused_oauth_tokens.sql`: 회원, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 테이블
 - `wrangler.example.jsonc`: 실제 계정 값이 들어가기 전 설정 예시
