@@ -44,6 +44,57 @@ function hasJsonContentType(request) {
   return mediaType === "application/json";
 }
 
+const PUSH_ENDPOINT_HOSTS = new Set([
+  "fcm.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "web.push.apple.com",
+]);
+
+function decodeBase64Url(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value) || value.length % 4 === 1) {
+    throw new Error("invalid_base64url");
+  }
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+function encodeBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function validPushSubscription(value) {
+  try {
+    if (!value || typeof value !== "object" || typeof value.endpoint !== "string" ||
+        value.endpoint.length > 2048 || !value.keys || typeof value.keys !== "object") return false;
+    const endpoint = new URL(value.endpoint);
+    const allowedHost = PUSH_ENDPOINT_HOSTS.has(endpoint.hostname) ||
+      endpoint.hostname.endsWith(".notify.windows.com");
+    if (endpoint.protocol !== "https:" || !allowedHost || endpoint.username ||
+        endpoint.password || endpoint.port) return false;
+    const p256dh = decodeBase64Url(value.keys.p256dh);
+    const auth = decodeBase64Url(value.keys.auth);
+    return p256dh.length === 65 && p256dh[0] === 4 && auth.length === 16;
+  } catch {
+    return false;
+  }
+}
+
+async function encryptPushPayload(value, env) {
+  const rawKey = decodeBase64Url(env.PUSH_ENCRYPTION_KEY || "");
+  if (rawKey.length !== 32) throw new Error("push_encryption_key_not_configured");
+  const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(JSON.stringify(value)),
+  );
+  return { ciphertext: encodeBase64Url(new Uint8Array(ciphertext)), iv: encodeBase64Url(iv) };
+}
+
 function randomToken(bytes = 32) {
   const data = crypto.getRandomValues(new Uint8Array(bytes));
   return Array.from(data, value => value.toString(16).padStart(2, "0")).join("");
