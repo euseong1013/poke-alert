@@ -34,6 +34,7 @@ const announcements = [
 const endpoint = new URL("/internal/v1/announcements/sync", base);
 const response = await fetch(endpoint, {
   method: "POST",
+  redirect: "error",
   headers: {
     "Authorization": `Bearer ${secret}`,
     "Content-Type": "application/json",
@@ -51,6 +52,7 @@ console.log(`Announcement sync complete: ${result.synced} item(s).`);
 const dispatchEndpoint = new URL("/internal/v1/push/dispatch", base);
 const dispatchResponse = await fetch(dispatchEndpoint, {
   method: "POST",
+  redirect: "error",
   headers: {
     "Authorization": `Bearer ${secret}`,
     "Content-Type": "application/json",
