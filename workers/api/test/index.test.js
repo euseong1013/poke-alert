@@ -70,9 +70,15 @@ test("announcement sync upserts only validated official card items", async () =>
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { synced: 1 });
-  assert.equal(batchSize, 2);
+  assert.equal(batchSize, 3);
   assert.ok(calls.some(call => call.sql === "UPDATE announcements SET active = 0 WHERE active = 1"));
   assert.ok(calls.some(call => call.sql.includes("ON CONFLICT(source_key) DO UPDATE")));
+  const queue = calls.find(call => call.sql.includes("INSERT OR IGNORE INTO deliveries"));
+  assert.ok(queue);
+  assert.equal(queue.values.length, 1);
+  assert.match(queue.sql, /product_enabled = 1/);
+  assert.match(queue.sql, /document_type = 'notification'/);
+  assert.match(queue.sql, /withdrawn_at IS NULL/);
 });
 
 test("announcement sync rejects non-official URLs and invalid categories", async () => {
