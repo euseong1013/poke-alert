@@ -43,6 +43,7 @@
 - 로그인 세션도 원문 대신 SHA-256 해시를 저장하며 7일 후 만료됩니다.
 - 세션 쿠키는 Secure, HttpOnly, SameSite=Lax를 사용합니다. Cloudflare Pages에서 화면과 API를 같은 사이트로 제공해 브라우저의 서드파티 쿠키 제한을 피하는 구조를 준비했습니다.
 - 브라우저에서 들어오는 POST 요청은 허용된 Origin이 있어야 합니다. 내부 서버 간 동기화·발송 요청은 브라우저 Origin 대신 `INGEST_SECRET` 인증을 사용합니다.
+- 모든 JSON POST 본문은 스트림을 읽는 동안 경로별 바이트 상한을 적용합니다. 상한을 넘으면 본문을 즉시 취소하고 JSON 파싱·DB 변경 전에 `413 payload_too_large`를 반환합니다. 내부 공지 동기화 32 KiB, 발송 실행 1 KiB, 회원 설정 2 KiB, 동의 512 B, 회원 탈퇴 256 B, Web Push 구독 4 KiB, 구독 철회 2.3 KiB로 제한하며 각 경로의 초과 요청을 자동 테스트합니다.
 - 허용된 웹사이트 Origin만 CORS에 등록하고, 세션 쿠키를 사용하는 브라우저 요청에는 자격 증명 허용 헤더를 함께 반환합니다. `ALLOWED_ORIGINS`가 비어 있거나 누락되면 브라우저 Origin을 모두 거부하는 fail-closed 방식입니다.
 - 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
 - Web Push 구독은 알림 동의와 알림 설정이 활성화된 회원만 등록할 수 있습니다. 구독 endpoint는 해시로 색인하고, 실제 endpoint 및 브라우저 키 정보는 계정·endpoint에 묶인 AES-GCM 인증 암호화로 저장하며 키 버전도 기록합니다. 암호화 키는 `PUSH_ENCRYPTION_KEY` Secret으로만 설정하고 `PUSH_ENCRYPTION_KEY_VERSION`으로 버전을 기록하며, 허용된 주요 브라우저 푸시 서비스 호스트만 등록됩니다. AES-GCM 추가 인증 데이터에 회원 ID·endpoint 해시·키 버전을 묶어 다른 계정이나 구독 레코드로 암호문을 옮겨도 검증에 실패하도록 했습니다. 계정별 활성 기기 구독은 최대 10개로 제한하며, D1의 조건부 INSERT에서 검사해 동시 등록 요청으로 제한을 넘기지 않도록 합니다. 이미 등록된 같은 기기의 갱신은 기기 수 제한에 걸리지 않습니다.
