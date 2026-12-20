@@ -123,6 +123,23 @@ test("sendWebPush classifies expired, throttled and provider failures", async ()
   }
 });
 
+test("sendWebPush retries when a timed provider request fails", async () => {
+  const subscription = await subscriptionFixture();
+  const material = await keyMaterial();
+  const env = {
+    VAPID_PUBLIC_KEY: encode(material.publicRaw),
+    VAPID_PRIVATE_KEY: encode(material.privateRaw),
+    VAPID_SUBJECT: "mailto:admin@example.test",
+  };
+  let signal;
+  const result = await sendWebPush(subscription, "hello", env, async (_url, options) => {
+    signal = options.signal;
+    throw new Error("network timeout");
+  });
+  assert.ok(signal instanceof AbortSignal);
+  assert.deepEqual(result, { status: "retry", code: "push_transport_error" });
+});
+
 test("sendWebPush fails closed when VAPID configuration is missing", async () => {
   const subscription = await subscriptionFixture();
   const result = await sendWebPush(subscription, "hello", {});
