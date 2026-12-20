@@ -110,7 +110,7 @@ async function exchangeKakaoCode(code, env) {
   });
   if (!response.ok) throw new Error("kakao_token_exchange_failed");
   const data = await response.json();
-  if (!data.access_token || !data.refresh_token || !Number.isFinite(data.expires_in)) {
+  if (!data.access_token || !Number.isFinite(data.expires_in)) {
     throw new Error("invalid_kakao_token_response");
   }
   return data;
@@ -260,16 +260,23 @@ export default {
       if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
         return json({ error: "json_required" }, 415, origin);
       }
-      const length = Number(request.headers.get("content-length") || 0);
-      if (length > 2048) return json({ error: "payload_too_large" }, 413, origin);
+      let body;
       try {
-        const body = await request.json();
-        const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled"];
-        const keys = Object.keys(body || {});
-        if (!keys.length || keys.some(key => !allowed.includes(key)) ||
-            keys.some(key => typeof body[key] !== "boolean")) {
-          return json({ error: "invalid_preferences" }, 400, origin);
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 2048) {
+          return json({ error: "payload_too_large" }, 413, origin);
         }
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "invalid_preferences" }, 400, origin);
+      }
+      const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled"];
+      const keys = Object.keys(body || {});
+      if (!keys.length || keys.some(key => !allowed.includes(key)) ||
+          keys.some(key => typeof body[key] !== "boolean")) {
+        return json({ error: "invalid_preferences" }, 400, origin);
+      }
+      try {
         const current = await env.DB.prepare(
           "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
         ).bind(user.id).first();
@@ -293,7 +300,7 @@ export default {
           raffle_enabled: Number(next.raffle_enabled),
         } }, 200, origin);
       } catch {
-        return json({ error: "invalid_preferences" }, 400, origin);
+        return json({ error: "service_unavailable" }, 503, origin);
       }
     }
     if (url.pathname === "/api/v1/logout" && request.method === "POST") {
