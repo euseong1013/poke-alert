@@ -167,10 +167,10 @@ function showAccount(preferences, deliveries, consents) {
     } catch {
       localCleanupFailed = true;
     }
+    await loadAccount();
     setStatus(localCleanupFailed
       ? "서버 알림 동의는 철회했지만 이 브라우저의 구독을 정리하지 못했습니다. 연결을 확인한 뒤 다시 해제해 주세요."
       : "알림 동의를 철회하고 이 브라우저의 구독도 해제했어요.");
-    await loadAccount();
   }, true));
   content.append(settings, push, history, account);
   setStatus("로그인되었습니다. 설정은 이 계정에만 적용됩니다.");
