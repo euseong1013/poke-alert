@@ -100,6 +100,7 @@ function showAccount(preferences, deliveries, consents) {
       raffle_enabled: raffles.input.checked
     });
     setStatus("알림 설정을 저장했어요.");
+    await loadAccount();
   }));
   const notificationConsent = consents.find(item => item.document_type === "notification");
   const push = panel("이 기기에서 브라우저 알림 받기", "브라우저 권한은 사용자가 직접 버튼을 누른 경우에만 요청됩니다.");
@@ -123,6 +124,7 @@ function showAccount(preferences, deliveries, consents) {
     enable.disabled = false;
     setStatus("확인 완료. 다음 버튼을 직접 눌러 브라우저 권한을 요청할 수 있어요.");
   });
+  prepare.disabled = !notificationConsent || Boolean(notificationConsent.withdrawn_at) || !preferences.notifications_enabled;
   const enable = button("2단계 · 브라우저 알림 켜기", async () => {
     await enablePushNotifications();
     prepared = false;
