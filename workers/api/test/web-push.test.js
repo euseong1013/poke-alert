@@ -101,6 +101,7 @@ test("sendWebPush reports success without exposing provider response content", a
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.headers["Content-Encoding"], "aes128gcm");
   assert.equal(request.options.headers.TTL, "86400");
+  assert.ok(request.options.signal instanceof AbortSignal);
   assert.ok(request.options.body instanceof Uint8Array);
 });
 
