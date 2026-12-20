@@ -266,6 +266,8 @@ test("Kakao login start creates a hashed one-time state and redirects to Kakao",
   assert.equal(target.searchParams.get("redirect_uri"), env.KAKAO_REDIRECT_URI);
   assert.match(target.searchParams.get("state"), /^[a-f0-9]{64}$/);
   assert.ok(response.headers.get("Set-Cookie").includes("__Host-poke_oauth_state=" + target.searchParams.get("state")));
+  assert.ok(calls.some(call => call.sql === "DELETE FROM oauth_states WHERE expires_at <= ?"));
+  assert.ok(calls.some(call => call.sql === "DELETE FROM sessions WHERE expires_at <= ?"));
   const insert = calls.find(call => call.sql.includes("INSERT INTO oauth_states"));
   assert.ok(insert);
   assert.notEqual(insert.values[0], target.searchParams.get("state"));
