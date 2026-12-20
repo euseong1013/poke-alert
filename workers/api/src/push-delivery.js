@@ -45,13 +45,13 @@ export async function processPushBatch(env, {
       "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
       "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
       "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
-        "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+        "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
         "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
           "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification')) " +
       "AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id AND ps.revoked_at IS NULL) " +
       "ORDER BY d.created_at LIMIT ?" +
     ") RETURNING id, user_id, announcement_id, attempts"
-  ).bind(currentTime, currentTime, batchLimit).all();
+  ).bind(currentTime, currentTime, env.NOTIFICATION_VERSION, batchLimit).all();
 
   const deliveries = claimed.results || [];
   const counts = { claimed: deliveries.length, sent: 0, retried: 0, failed: 0, skipped: 0, expired_subscriptions: 0 };
@@ -68,10 +68,10 @@ export async function processPushBatch(env, {
       "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
       "AND ps.revoked_at IS NULL " +
       "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
-        "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+        "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
         "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
           "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification'))"
-    ).bind(delivery.user_id, delivery.announcement_id).all();
+    ).bind(delivery.user_id, delivery.announcement_id, env.NOTIFICATION_VERSION).all();
 
     const subscriptions = rows.results || [];
     if (!subscriptions.length) {
