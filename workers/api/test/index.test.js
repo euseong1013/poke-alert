@@ -174,6 +174,7 @@ test("Web Push public key requires an authenticated member with current notifica
   const permission = calls.find(call => call.sql.includes("FROM preferences p WHERE p.user_id"));
   assert.ok(permission);
   assert.match(permission.sql, /document_version = \\?/);
+  assert.match(permission.sql, /c\.rowid = \(SELECT c2\.rowid/);
   assert.deepEqual(permission.values, ["user-1", env.NOTIFICATION_VERSION]);
 
   delete env.VAPID_PUBLIC_KEY;
@@ -235,6 +236,7 @@ test("Web Push subscription requires current notification consent and stores enc
   const permission = calls.find(call => call.sql.includes("FROM consent_records c WHERE c.user_id = p.user_id"));
   assert.ok(permission);
   assert.match(permission.sql, /document_version = \?/);
+  assert.match(permission.sql, /c\.rowid = \(SELECT c2\.rowid/);
   assert.deepEqual(permission.values, ["user-1", env.NOTIFICATION_VERSION]);
   const insert = calls.find(call => call.sql.startsWith("INSERT INTO push_subscriptions"));
   assert.ok(insert);
@@ -453,6 +455,7 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.match(queue.sql, /product_enabled = 1/);
   assert.match(queue.sql, /document_type = 'notification'/);
   assert.match(queue.sql, /document_version = \?/);
+  assert.match(queue.sql, /c\.rowid = \(SELECT c2\.rowid/);
   assert.match(queue.sql, /withdrawn_at IS NULL/);
 });
 
