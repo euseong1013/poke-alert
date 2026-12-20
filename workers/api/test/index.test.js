@@ -105,6 +105,32 @@ test("Web Push public key requires an authenticated member with current notifica
   assert.equal(missing.status, 503);
 });
 
+test("Web Push public key is not returned before notification consent", async () => {
+  const { env } = makeEnv();
+  env.VAPID_PUBLIC_KEY = VALID_PUSH_SUBSCRIPTION.keys.p256dh;
+  const originalPrepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = sql => {
+    if (sql.includes("FROM preferences p WHERE p.user_id")) {
+      return {
+        bind() { return this; },
+        async first() { return null; },
+      };
+    }
+    return originalPrepare(sql);
+  };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/public-key", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "6".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "notification_consent_required" });
+});
+
 test("Web Push subscription requires current notification consent and stores encrypted credentials", async () => {
   const { env, calls } = makeEnv();
   env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
