@@ -99,6 +99,27 @@ test("Web Push subscription requires current notification consent and stores enc
   assert.notEqual(insert.values[3], JSON.stringify(VALID_PUSH_SUBSCRIPTION));
 });
 
+test("Web Push subscription fails closed when encryption key configuration is invalid", async () => {
+  const { env, calls } = makeEnv();
+  env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+  env.PUSH_ENCRYPTION_KEY_VERSION = "not-a-version";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "4".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(VALID_PUSH_SUBSCRIPTION),
+    }),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "push_storage_unavailable" });
+  assert.equal(calls.some(call => call.sql.startsWith("INSERT INTO push_subscriptions")), false);
+});
+
 test("Web Push subscription rejects unapproved endpoints and malformed key material", async () => {
   const { env, calls } = makeEnv();
   env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
