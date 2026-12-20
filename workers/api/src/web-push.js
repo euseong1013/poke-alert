@@ -47,7 +47,8 @@ async function hkdfExpand(prk, info, length) {
 function validEndpoint(value) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && PUSH_ENDPOINT_HOSTS.has(url.hostname) &&
+    return url.protocol === "https:" &&
+      (PUSH_ENDPOINT_HOSTS.has(url.hostname) || url.hostname.endsWith(".notify.windows.com")) &&
       !url.username && !url.password && !url.port && value.length <= 2048;
   } catch { return false; }
 }
