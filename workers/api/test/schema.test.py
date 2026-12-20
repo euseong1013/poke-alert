@@ -10,6 +10,7 @@ for filename in (
     "0002_oauth_states.sql",
     "0003_drop_unused_oauth_tokens.sql",
     "0004_push_subscriptions.sql",
+    "0005_delivery_history_index.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -114,3 +115,9 @@ for table in ("sessions", "preferences", "deliveries", "consent_records", "push_
     assert survivor == 1, f"Deleting user-1 affected user-2 in {table}"
 print("Encrypted push subscription schema and per-account deletion cascade: PASS")
 print("Deleting one account preserves another account's data: PASS")
+
+history_index = db.execute(
+    "SELECT name FROM sqlite_master WHERE type='index' AND name='deliveries_user_history_idx'"
+).fetchone()
+assert history_index, "Missing per-account delivery-history index"
+print("Per-account delivery-history index: PASS")
