@@ -123,6 +123,39 @@ test("health endpoint fails closed when D1 is unavailable", async () => {
   assert.deepEqual(await response.json(), { status: "unavailable", database: "unavailable" });
 });
 
+test("delivery history is limited to the authenticated account", async () => {
+  const { env, calls } = makeEnv([]);
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/deliveries?limit=999", {
+      headers: { Cookie: "__Host-poke_session=" + "9".repeat(64) },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { deliveries: [] });
+  const query = calls.find(call => call.sql.includes("FROM deliveries d JOIN announcements"));
+  assert.ok(query);
+  assert.deepEqual(query.values, ["user-1", 50]);
+});
+
+test("delivery history requires an authenticated account", async () => {
+  const { env, calls } = makeEnv([]);
+  const originalPrepare = env.DB.prepare;
+  env.DB.prepare = function(sql) {
+    if (sql.includes("FROM sessions")) {
+      calls.push({ sql, values: [] });
+      return { bind() { return this; }, async first() { return null; } };
+    }
+    return originalPrepare.call(this, sql);
+  };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/deliveries"),
+    env,
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+  assert.equal(calls.some(call => call.sql.includes("FROM deliveries d JOIN announcements")), false);
+});
 test("announcement endpoint only returns official HTTPS source links", async () => {
   const rows = [
     { id: "a", title: "카드 상품", url: "https://pokemonkorea.co.kr/news/1", kind: "product" },
