@@ -867,3 +867,56 @@ test("필수 약관 동의 저장은 동의 전용 경로에서 계속 가능하
     notifications_accepted: false,
   });
 });
+
+
+test("internal Web Push dispatch requires the server-side ingest secret", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  const denied = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ limit: 10 }),
+    }),
+    env,
+  );
+  assert.equal(denied.status, 401);
+  assert.deepEqual(await denied.json(), { error: "unauthorized" });
+  assert.equal(calls.length, 0);
+});
+
+test("internal Web Push dispatch validates batch size and returns bounded processing counts", async () => {
+  const { env } = makeEnv([]);
+  env.INGEST_SECRET = "private-test-secret";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer private-test-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ limit: 50 }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    processed: {
+      claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, expired_subscriptions: 0,
+    },
+  });
+
+  const invalid = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer private-test-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ limit: 500 }),
+    }),
+    env,
+  );
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), { error: "invalid_payload" });
+});
