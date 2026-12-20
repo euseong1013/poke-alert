@@ -158,6 +158,7 @@ export async function sendWebPush(subscription, payload, env, fetchImpl = fetch)
         Urgency: "normal",
       },
       body: encrypted.body,
+      signal: AbortSignal.timeout(10000),
     });
     if (response.status >= 200 && response.status < 300) return { status: "sent" };
     if (response.status === 404 || response.status === 410) return { status: "expired", code: String(response.status) };
