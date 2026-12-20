@@ -61,7 +61,7 @@
 - `src/web-push.js`는 RFC 8291 방식의 P-256 ECDH + HKDF + AES-128-GCM payload 암호화와 RFC 8292 VAPID ES256 JWT 인증을 구현합니다. 푸시 공급자 요청은 10초 제한을 적용해 외부 서비스 지연으로 발송 작업이 무기한 대기하지 않게 합니다.
 - 구독 endpoint는 승인된 브라우저 푸시 서비스 호스트만 허용합니다.
 - 2xx는 성공, 404/410은 만료 구독, 429/5xx는 재시도, 그 밖의 4xx는 영구 실패로 분류합니다. 공급자 응답 본문이나 구독 endpoint는 로그·API 응답으로 노출하지 않습니다.
-- `src/push-delivery.js`는 D1에서 대기 항목을 원자적으로 claim하고, 발송 직전에 계정 상태·상품/추첨 설정·최신 알림 동의·활성 구독을 다시 확인합니다. 구독 endpoint 및 키는 AES-GCM으로 복호화해 발송 모듈에만 전달합니다.
+- `src/push-delivery.js`는 D1에서 대기 항목을 원자적으로 claim하고, 각 기기 발송 직전에 계정 상태·상품/추첨 설정·최신 알림 동의·해당 기기의 활성 구독을 다시 확인합니다. 발송 대기 중 동의 철회나 설정 변경이 감지되면 해당 발송을 건너뜁니다. 구독 endpoint 및 키는 AES-GCM으로 복호화해 발송 모듈에만 전달합니다.
 - `VAPID_PRIVATE_KEY`와 `PUSH_ENCRYPTION_KEY`는 Worker Secret으로만 관리해야 합니다. `VAPID_SUBJECT`에는 운영자 연락처를 `mailto:` 또는 HTTPS URL로 설정합니다. VAPID 공개 키만 브라우저 설정에 노출합니다.
 - 2xx 성공, 404/410 만료 구독 폐기, 429/5xx 재시도, 그 밖의 4xx 실패로 분류합니다. 재시도는 최대 5회이며 지수형 대기 시간을 사용합니다. 10분 넘게 `sending`에 남은 작업은 다음 실행에서 복구합니다. 전송 완료 후 상태 저장 전에 Worker가 종료되면 중복 전송 가능성이 있는 at-least-once 방식이며, 서비스 워커의 안정적인 알림 tag로 중복 배너를 줄입니다.
 - `npm run test:web-push`와 `npm run test:api`는 RFC 8291 암호화 형식, VAPID JWT, 큐 claim, 동의 재검증, 재시도·만료 구독 정리를 검사합니다. `npm run test:push-dispatch`는 15분 예약 실행 스크립트의 HTTPS 목적지 검증, 비밀값 누락 시 no-op, 요청 형식 및 오류 처리를 검사합니다.
