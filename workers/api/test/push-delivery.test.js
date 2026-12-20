@@ -48,7 +48,7 @@ test("queue claim is atomic and rechecks active account, preferences and notific
   assert.match(claim.sql, /u\.status = 'active'/);
   assert.match(claim.sql, /p\.notifications_enabled = 1/);
   assert.match(claim.sql, /document_type = 'notification'/);
-  assert.match(claim.sql, /document_version = \\?/);
+  assert.match(claim.sql, /document_version = \?/);
   assert.match(claim.sql, /ps\.revoked_at IS NULL/);
   assert.deepEqual(claim.values, [
     new Date(1_800_000_000_000).toISOString(),
@@ -74,7 +74,7 @@ test("successful delivery marks the queue item sent", async () => {
   assert.match(preflight.sql, /p.notifications_enabled = 1/);
   assert.match(preflight.sql, /p.product_enabled = 1/);
   assert.match(preflight.sql, /document_type = 'notification'/);
-  assert.match(preflight.sql, /document_version = \\?/);
+  assert.match(preflight.sql, /document_version = \?/);
   assert.deepEqual(preflight.values, ["user-1", "news-1", env.NOTIFICATION_VERSION]);
   const update = calls.at(-1);
   assert.match(update.sql, /SET status = \?, next_attempt_at = \?, sent_at = \?/);
