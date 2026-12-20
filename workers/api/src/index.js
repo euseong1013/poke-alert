@@ -492,6 +492,10 @@ export default {
           "UPDATE consent_records SET withdrawn_at = ? WHERE user_id = ? " +
           "AND document_type = 'notification' AND withdrawn_at IS NULL"
         ).bind(new Date().toISOString(), user.id).run();
+        await env.DB.prepare(
+          "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+          "WHERE user_id = ? AND status = 'pending'"
+        ).bind(user.id).run();
         return json({ withdrawn: true, records_updated: result.meta?.changes ?? 0 }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
