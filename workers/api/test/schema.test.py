@@ -32,11 +32,30 @@ assert {
     "user_id", "notifications_enabled", "product_enabled", "raffle_enabled"
 } <= columns
 
-db.execute(
+db.executemany(
     "INSERT INTO users (id, kakao_user_id) VALUES (?, ?)",
-    ("user-1", "kakao-1"),
+    [("user-1", "kakao-1"), ("user-2", "kakao-2")],
 )
 db.execute("INSERT INTO preferences (user_id) VALUES (?)", ("user-1",))
+db.execute("INSERT INTO preferences (user_id) VALUES (?)", ("user-2",))
+db.execute(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+    ("session-1", "user-1", "2027-01-01T00:00:00Z"),
+)
+db.execute(
+    "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
+    ("session-2", "user-2", "2027-01-01T00:00:00Z"),
+)
+db.execute(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
+    "VALUES (?, ?, ?, ?)",
+    ("consent-1", "user-1", "terms", "1.0"),
+)
+db.execute(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
+    "VALUES (?, ?, ?, ?)",
+    ("consent-2", "user-2", "terms", "1.0"),
+)
 db.execute(
     "INSERT INTO announcements (id, source_key, title, url, kind, published_at) "
     "VALUES (?, ?, ?, ?, ?, ?)",
@@ -75,5 +94,14 @@ db.execute(
     ("push-1", "user-1", "endpoint-hash", "encrypted-payload", "iv"),
 )
 db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
-assert db.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0
-print("Encrypted push subscription schema and account-deletion cascade: PASS")
+for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions"):
+    remaining = db.execute(
+        f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-1",)
+    ).fetchone()[0]
+    assert remaining == 0, f"Deleted account still has rows in {table}"
+    survivor = db.execute(
+        f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-2",)
+    ).fetchone()[0]
+    assert survivor == 1, f"Deleting user-1 affected user-2 in {table}"
+print("Encrypted push subscription schema and per-account deletion cascade: PASS")
+print("Deleting one account preserves another account's data: PASS")
