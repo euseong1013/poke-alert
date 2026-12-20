@@ -316,6 +316,12 @@ async function logout(request, env, origin) {
   });
 }
 
+function isValidDateOnly(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function isOfficialAnnouncement(row) {
   try {
     const parsed = new URL(row.url);
@@ -375,8 +381,8 @@ export default {
         item.title.length <= 300 && typeof item.url === "string" &&
         ["product", "raffle"].includes(item.kind) &&
         typeof item.date === "string" &&
-        (!item.releaseDate || /^\d{4}-\d{2}-\d{2}$/.test(item.releaseDate)) &&
-        (!item.endDate || /^\d{4}-\d{2}-\d{2}$/.test(item.endDate)) &&
+        (!item.releaseDate || isValidDateOnly(item.releaseDate)) &&
+        (!item.endDate || isValidDateOnly(item.endDate)) &&
         isOfficialAnnouncement(item)
       );
       if (!valid) return json({ error: "invalid_announcement" }, 400);
