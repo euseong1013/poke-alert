@@ -92,7 +92,7 @@ export async function processPushBatch(env, {
         subscription = await decrypt(record, env, delivery.user_id);
       } catch (error) {
         lastCode = safeErrorCode(error?.message);
-        if (lastCode === "push_key_version_unavailable" || lastCode === "invalid_base64url") {
+        if (lastCode === "push_key_version_unavailable") {
           retry = true;
         } else {
           await env.DB.prepare(
