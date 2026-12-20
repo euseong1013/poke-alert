@@ -35,6 +35,40 @@ function makeEnv(rows = []) {
   return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
 
+test("API bounds streamed preference request bodies before JSON parsing", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "8".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: " ".repeat(2049),
+    }),
+    env,
+  );
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "payload_too_large" });
+  assert.equal(calls.some(call => call.sql.startsWith("UPDATE preferences")), false);
+});
+
+test("internal announcement sync bounds request bodies before parsing", async () => {
+  const { env } = makeEnv();
+  env.INGEST_SECRET = "test-ingest-secret";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: { Authorization: "Bearer test-ingest-secret", "Content-Type": "application/json" },
+      body: " ".repeat(32769),
+    }),
+    env,
+  );
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "payload_too_large" });
+});
+
 test("API rejects browser origins when the allowlist is not configured", async () => {
   const { env } = makeEnv();
   delete env.ALLOWED_ORIGINS;
