@@ -56,6 +56,23 @@ const VALID_PUSH_SUBSCRIPTION = {
   },
 };
 
+test("consent history selects the most recently inserted record when timestamps tie", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/consents", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "8".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  const query = calls.find(call => call.sql.includes("FROM consent_records WHERE user_id"));
+  assert.ok(query);
+  assert.match(query.sql, /ORDER BY accepted_at DESC, rowid DESC LIMIT 1/);
+});
+
 test("Web Push public key is exposed only when a valid VAPID public key is configured", async () => {
   const { env } = makeEnv();
   env.VAPID_PUBLIC_KEY = VALID_PUSH_SUBSCRIPTION.keys.p256dh;
