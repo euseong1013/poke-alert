@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker, { decryptSecret } from "../src/index.js";
 
 function makeEnv(rows = []) {
   const calls = [];
@@ -161,4 +161,46 @@ test("logout requires a browser Origin and rejects requests without one", async 
   );
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "origin_required" });
+});
+
+test("preference endpoints require an authenticated user", async () => {
+  const { env } = makeEnv();
+  const getResponse = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences"),
+    env,
+  );
+  assert.equal(getResponse.status, 401);
+  assert.deepEqual(await getResponse.json(), { error: "unauthorized" });
+
+  const postResponse = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ product_enabled: false }),
+    }),
+    env,
+  );
+  assert.equal(postResponse.status, 401);
+  assert.deepEqual(await postResponse.json(), { error: "unauthorized" });
+});
+
+test("stored Kakao tokens can be decrypted only with the configured AES-GCM key", async () => {
+  const rawKey = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const byte of rawKey) binary += String.fromCharCode(byte);
+  const env = { TOKEN_ENCRYPTION_KEY: btoa(binary) };
+  const { encryptSecret } = await import("../src/index.js");
+  const ciphertext = await encryptSecret("sample-refresh-token", env);
+  assert.notEqual(ciphertext, "sample-refresh-token");
+  assert.equal(await decryptSecret(ciphertext, env), "sample-refresh-token");
+
+  const otherKey = crypto.getRandomValues(new Uint8Array(32));
+  let otherBinary = "";
+  for (const byte of otherKey) otherBinary += String.fromCharCode(byte);
+  await assert.rejects(
+    decryptSecret(ciphertext, { TOKEN_ENCRYPTION_KEY: btoa(otherBinary) }),
+  );
 });
