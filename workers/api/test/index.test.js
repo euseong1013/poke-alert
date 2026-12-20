@@ -46,6 +46,25 @@ test("announcement sync requires the server-side ingest secret", async () => {
   assert.equal(calls.length, 0);
 });
 
+test("announcement sync rejects non-JSON media types", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer private-test-secret",
+        "Content-Type": "application/jsonp",
+      },
+      body: JSON.stringify({ announcements: [] }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 415);
+  assert.deepEqual(await response.json(), { error: "json_required" });
+  assert.equal(calls.length, 0);
+});
+
 test("announcement sync upserts only validated official card items", async () => {
   const { env, calls } = makeEnv();
   env.INGEST_SECRET = "private-test-secret";
