@@ -95,17 +95,26 @@ function validPushSubscription(value) {
   }
 }
 
-async function encryptPushPayload(value, env) {
+async function encryptPushPayload(value, env, userId, endpointHash) {
   const rawKey = decodeBase64Url(env.PUSH_ENCRYPTION_KEY || "");
   if (rawKey.length !== 32) throw new Error("push_encryption_key_not_configured");
+  const keyVersion = Number(env.PUSH_ENCRYPTION_KEY_VERSION || 1);
+  if (!Number.isSafeInteger(keyVersion) || keyVersion < 1) {
+    throw new Error("invalid_push_encryption_key_version");
+  }
   const key = await crypto.subtle.importKey("raw", rawKey, "AES-GCM", false, ["encrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
+  const additionalData = new TextEncoder().encode(`${userId}:${endpointHash}:${keyVersion}`);
   const ciphertext = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
+    { name: "AES-GCM", iv, additionalData },
     key,
     new TextEncoder().encode(JSON.stringify(value)),
   );
-  return { ciphertext: encodeBase64Url(new Uint8Array(ciphertext)), iv: encodeBase64Url(iv) };
+  return {
+    ciphertext: encodeBase64Url(new Uint8Array(ciphertext)),
+    iv: encodeBase64Url(iv),
+    keyVersion,
+  };
 }
 
 function randomToken(bytes = 32) {
@@ -680,14 +689,17 @@ export default {
           endpoint: body.endpoint,
           keys: { p256dh: body.keys.p256dh, auth: body.keys.auth },
         };
-        const encrypted = await encryptPushPayload(subscription, env);
         const endpointHash = await sha256(body.endpoint);
+        const encrypted = await encryptPushPayload(subscription, env, user.id, endpointHash);
         await env.DB.prepare(
-          "INSERT INTO push_subscriptions (id, user_id, endpoint_hash, payload_ciphertext, payload_iv) " +
-          "VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, endpoint_hash) DO UPDATE SET " +
+          "INSERT INTO push_subscriptions " +
+          "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv, encryption_key_version) " +
+          "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id, endpoint_hash) DO UPDATE SET " +
           "payload_ciphertext = excluded.payload_ciphertext, payload_iv = excluded.payload_iv, " +
-          "revoked_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
-        ).bind(crypto.randomUUID(), user.id, endpointHash, encrypted.ciphertext, encrypted.iv).run();
+          "encryption_key_version = excluded.encryption_key_version, revoked_at = NULL, " +
+          "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+        ).bind(crypto.randomUUID(), user.id, endpointHash, encrypted.ciphertext,
+          encrypted.iv, encrypted.keyVersion).run();
         return json({ saved: true }, 201, origin);
       } catch {
         return json({ error: "push_storage_unavailable" }, 503, origin);
