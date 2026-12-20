@@ -273,6 +273,33 @@ const kindOf = (title, category = '') => {
 };
 
 // 글 안의 '수정일'을 읽습니다. 못 읽거나 없는 날짜면 null.
+function raffleEndDateFromHtml(html) {
+  const body = text(html);
+  const date = '(\\d{4})[.\\-/년 ]+\\s*(\\d{1,2})[.\\-/월 ]+\\s*(\\d{1,2})일?';
+  const patterns = [
+    new RegExp('(?:응모|접수|신청|참가)\\s*(?:기간|마감|종료일?)\\s*[:：]?\\s*' + date + '\\s*(?:~|〜|～|부터|-)\\s*(?:' + date + ')', 'i'),
+    new RegExp('(?:응모|접수|신청|참가)\\s*(?:마감|종료일?)\\s*[:：]?\\s*' + date, 'i')
+  ];
+  for (const re of patterns) {
+    const m = body.match(re);
+    if (!m) continue;
+    const offset = re === patterns[0] ? 4 : 1;
+    const y = Number(m[offset]), mo = Number(m[offset + 1]), d = Number(m[offset + 2]);
+    if (validDate(y, mo, d)) return `${y}-${pad(mo)}-${pad(d)}`;
+  }
+  return null;
+}
+
+async function raffleEndDateOf(url, rules) {
+  try {
+    if (!/pokemonkorea\\.co\\.kr\\/news\\//.test(url) || !allowedBy(rules, url)) return null;
+    return raffleEndDateFromHtml(await getPage(url));
+  } catch (e) {
+    console.warn(`[추첨 마감일] 조회 실패: ${url} — ${e.message}`);
+    return null;
+  }
+}
+
 async function modifiedOf(url) {
   try {
     const m = text(await getPage(url)).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
@@ -353,6 +380,13 @@ async function main() {
         if (releaseDate) releaseDates.set(item.url, releaseDate);
       }
     }
+    const raffleEndDates = new Map();
+    const rafflePages = items.filter(i => kindOf(i.title, i.category) === 'raffle' && /pokemonkorea\\.co\\.kr\\/news\\//.test(i.url)).slice(0, 6);
+    for (const item of rafflePages) {
+      if (!fixtureInfo()) await sleep(1500);
+      const endDate = await raffleEndDateOf(item.url, rules);
+      if (endDate) raffleEndDates.set(item.url, endDate);
+    }
     const by = k => {
       const used = new Set(), list = [];
       const today = new Date(now);
@@ -362,15 +396,18 @@ async function main() {
         if (kindOf(i.title, i.category) !== k || used.has(key)) continue;
         used.add(key);
         if (k === 'product') {
-          const posted = i.date.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/);
+          const posted = i.date.match(/^(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일$/);
           if (posted && validDate(+posted[1], +posted[2], +posted[3])) {
             const postedUtc = Date.UTC(+posted[1], +posted[2] - 1, +posted[3]);
             const ageDays = Math.floor((todayUtc - postedUtc) / 86400000);
             if (ageDays >= PRODUCT_RETENTION_DAYS) continue;
           }
         }
+        const raffleEndDate = k === 'raffle' ? raffleEndDates.get(i.url) : null;
+        if (raffleEndDate && raffleEndDate < now.slice(0, 10)) continue;
         const item = { title: i.title, url: i.url, date: i.date };
         if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
+        if (k === 'raffle' && raffleEndDate) item.endDate = raffleEndDate;
         list.push(item);
       }
       return list.slice(0, 6);
