@@ -54,5 +54,10 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: 계정 화면 모듈 문법 검사
+        run: |
+          node --check docs/account-page.js
+          node --check docs/account-client.js
+          node --check docs/push-client.js
       - name: PC·모바일 브라우저 테스트
         run: node --test test/ui.test.mjs test/account-page.test.mjs
