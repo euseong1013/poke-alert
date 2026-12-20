@@ -208,6 +208,7 @@ async function exchangeKakaoCode(code, env) {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded;charset=utf-8" },
     body,
+    signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error("kakao_token_exchange_failed");
   const data = await response.json();
@@ -220,6 +221,7 @@ async function exchangeKakaoCode(code, env) {
 async function fetchKakaoUser(accessToken) {
   const response = await fetch("https://kapi.kakao.com/v2/user/me", {
     headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(10000),
   });
   if (!response.ok) throw new Error("kakao_user_lookup_failed");
   const data = await response.json();
