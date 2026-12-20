@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import worker from "../src/index.js";
 
 function makeEnv(rows = []) {
@@ -919,4 +920,88 @@ test("internal Web Push dispatch validates batch size and returns bounded proces
   );
   assert.equal(invalid.status, 400);
   assert.deepEqual(await invalid.json(), { error: "invalid_payload" });
+});
+
+
+test("Kakao callback consumes one-time state, creates a hashed session, and never returns Kakao tokens", async () => {
+  const previousFetch = globalThis.fetch;
+  const state = "a".repeat(64);
+  const statements = [];
+  const batches = [];
+  const DB = {
+    prepare(sql) {
+      const statement = {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("DELETE FROM oauth_states")) {
+            assert.equal(this.values[0], createHash("sha256").update(state).digest("hex"));
+            return { state_hash: this.values[0] };
+          }
+          if (sql.startsWith("INSERT INTO users")) return { id: "new-user" };
+          return null;
+        },
+        async run() { return { success: true, meta: { changes: 1 } }; },
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch(items) {
+      batches.push(items);
+      return items.map(() => ({ success: true, meta: { changes: 1 } }));
+    },
+  };
+  globalThis.fetch = async (url, options = {}) => {
+    const target = new URL(url);
+    if (target.hostname === "kauth.kakao.com") {
+      assert.equal(options.method, "POST");
+      return { ok: true, json: async () => ({ access_token: "temporary-kakao-token", expires_in: 3600 }) };
+    }
+    if (target.hostname === "kapi.kakao.com") {
+      assert.equal(options.headers.Authorization, "Bearer temporary-kakao-token");
+      return { ok: true, json: async () => ({ id: 123456789 }) };
+    }
+    throw new Error("Unexpected external request");
+  };
+
+  try {
+    const env = {
+      DB,
+      ALLOWED_ORIGINS: "https://euseong1013.github.io",
+      KAKAO_REST_API_KEY: "test-rest-key",
+      KAKAO_CLIENT_SECRET: "test-client-secret",
+      KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
+      FRONTEND_URL: "https://app.example.test/",
+    };
+    const response = await worker.fetch(
+      new Request("https://app.example.test/auth/kakao/callback?code=fake-code&state=" + state, {
+        headers: { Cookie: "__Host-poke_oauth_state=" + state },
+      }),
+      env,
+    );
+
+    assert.equal(response.status, 302);
+    assert.match(response.headers.get("Location"), /login=success/);
+    const cookies = response.headers.get("Set-Cookie") || "";
+    assert.match(cookies, /__Host-poke_session=[a-f0-9]{64}/);
+    assert.match(cookies, /HttpOnly/);
+    assert.match(cookies, /Secure/);
+    assert.match(cookies, /SameSite=Lax/);
+    assert.equal(cookies.includes("temporary-kakao-token"), false);
+    assert.equal(batches.length, 1);
+    assert.equal(batches[0].length, 2);
+    assert.match(batches[0][0].sql, /INSERT INTO preferences/);
+    assert.match(batches[0][1].sql, /INSERT INTO sessions/);
+    const sessionToken = cookies.match(/__Host-poke_session=([a-f0-9]{64})/)?.[1];
+    assert.ok(sessionToken);
+    assert.equal(
+      batches[0][1].values[0],
+      createHash("sha256").update(sessionToken).digest("hex"),
+    );
+    assert.notEqual(batches[0][1].values[0], sessionToken);
+    assert.ok(statements.some(item => item.sql.startsWith("DELETE FROM oauth_states")));
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
 });
