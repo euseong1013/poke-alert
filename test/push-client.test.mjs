@@ -330,3 +330,26 @@ test("disabling notifications invalidates a prepared permission step", async () 
   await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
   assert.equal(permissionCalls, 0);
 });
+
+test("failed server revocation preserves the local subscription so disable can be retried", async () => {
+  let unsubscribed = false;
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/retry",
+    async unsubscribe() { unsubscribed = true; return true; },
+  };
+  setGlobal("navigator", {
+    serviceWorker: {
+      async getRegistration() {
+        return { pushManager: { async getSubscription() { return subscription; } } };
+      },
+    },
+  });
+  setGlobal("fetch", async () => ({
+    ok: false,
+    status: 503,
+    async json() { return { error: "temporarily_unavailable" }; },
+  }));
+
+  await assert.rejects(disablePushNotifications(), /서버에서 브라우저 알림 구독을 해제하지 못했습니다/);
+  assert.equal(unsubscribed, false);
+});
