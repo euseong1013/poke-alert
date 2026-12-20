@@ -243,12 +243,19 @@
     modal.setAttribute("aria-modal","true");
     modal.setAttribute("aria-labelledby","saeromi-welcome-title");
     modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2><img src="'+assetBase+(firstVisit?"saeromi-website.gif":"sprout.png")+'?v=20261220" alt="새로미"><p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
-    // 첫 방문 GIF는 한 번 재생한 뒤 완성된 새로미 정지 이미지로 바꿉니다.
+    // 첫 방문 GIF가 끝난 뒤 정지 이미지로 갑자기 바뀌지 않도록 짧게 페이드 전환합니다.
     const welcomeImage=modal.querySelector("img");
     if(firstVisit){
+      welcomeImage.style.transition="opacity 220ms ease";
       welcomeImage.addEventListener("load",()=>{
         window.setTimeout(()=>{
-          if(modal.isConnected) welcomeImage.src=assetBase+"sprout.png?v=20261220";
+          if(!modal.isConnected) return;
+          welcomeImage.style.opacity="0";
+          window.setTimeout(()=>{
+            if(!modal.isConnected) return;
+            welcomeImage.onload=()=>{welcomeImage.style.opacity="1";};
+            welcomeImage.src=assetBase+"sprout.png?v=20261220";
+          },220);
         },2880);
       },{once:true});
     }
