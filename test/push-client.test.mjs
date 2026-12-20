@@ -30,6 +30,9 @@ test.afterEach(() => {
 
 test("loading the push client never requests browser notification permission", () => {
   assert.equal(permissionCalls, 0);
+  assert.equal(requestOptions.credentials, "same-origin");
+  assert.equal(requestOptions.redirect, "error");
+  assert.ok(requestOptions.signal instanceof AbortSignal);
 });
 
 test("server-side consent is checked before the browser permission prompt", async () => {
@@ -41,11 +44,15 @@ test("server-side consent is checked before the browser permission prompt", asyn
       return "granted";
     },
   });
-  setGlobal("fetch", async () => ({
-    ok: false,
-    status: 403,
-    async json() { return { error: "notification_consent_required" }; },
-  }));
+  let requestOptions;
+  setGlobal("fetch", async (_url, options) => {
+    requestOptions = options;
+    return {
+      ok: false,
+      status: 403,
+      async json() { return { error: "notification_consent_required" }; },
+    };
+  });
 
   await assert.rejects(
     enablePushNotifications(),
