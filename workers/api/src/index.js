@@ -53,7 +53,7 @@ async function encryptionKey(env) {
   if (!env.TOKEN_ENCRYPTION_KEY) throw new Error("missing_encryption_key");
   const raw = fromBase64(env.TOKEN_ENCRYPTION_KEY);
   if (raw.length !== 32) throw new Error("invalid_encryption_key");
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"]);
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
 async function encryptSecret(value, env) {
@@ -70,6 +70,20 @@ async function encryptSecret(value, env) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
+}
+
+export async function decryptSecret(encoded, env) {
+  const key = await encryptionKey(env);
+  const bytes = fromBase64(encoded);
+  if (bytes.length <= 12) throw new Error("invalid_ciphertext");
+  const iv = bytes.slice(0, 12);
+  const ciphertext = bytes.slice(12);
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    ciphertext,
+  );
+  return new TextDecoder().decode(plaintext);
 }
 
 function cookieValue(request, name) {
@@ -278,6 +292,61 @@ export default {
       const user = await currentUser(request, env);
       return json(user ? { authenticated: true, user: { id: user.id, created_at: user.created_at } }
         : { authenticated: false }, 200, origin);
+    }
+    if (url.pathname === "/api/v1/preferences" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        const preferences = await env.DB.prepare(
+          "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
+        ).bind(user.id).first();
+        if (!preferences) return json({ error: "preferences_not_found" }, 404, origin);
+        return json({ preferences }, 200, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
+    if (url.pathname === "/api/v1/preferences" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+        return json({ error: "json_required" }, 415, origin);
+      }
+      const length = Number(request.headers.get("content-length") || 0);
+      if (length > 2048) return json({ error: "payload_too_large" }, 413, origin);
+      try {
+        const body = await request.json();
+        const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled"];
+        const keys = Object.keys(body || {});
+        if (!keys.length || keys.some(key => !allowed.includes(key)) ||
+            keys.some(key => typeof body[key] !== "boolean")) {
+          return json({ error: "invalid_preferences" }, 400, origin);
+        }
+        const current = await env.DB.prepare(
+          "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
+        ).bind(user.id).first();
+        if (!current) return json({ error: "preferences_not_found" }, 404, origin);
+        const next = {
+          notifications_enabled: body.notifications_enabled ?? Boolean(current.notifications_enabled),
+          product_enabled: body.product_enabled ?? Boolean(current.product_enabled),
+          raffle_enabled: body.raffle_enabled ?? Boolean(current.raffle_enabled),
+        };
+        await env.DB.prepare(
+          "UPDATE preferences SET notifications_enabled = ?, product_enabled = ?, raffle_enabled = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?"
+        ).bind(
+          Number(next.notifications_enabled),
+          Number(next.product_enabled),
+          Number(next.raffle_enabled),
+          user.id,
+        ).run();
+        return json({ preferences: {
+          notifications_enabled: Number(next.notifications_enabled),
+          product_enabled: Number(next.product_enabled),
+          raffle_enabled: Number(next.raffle_enabled),
+        } }, 200, origin);
+      } catch {
+        return json({ error: "invalid_preferences" }, 400, origin);
+      }
     }
     if (url.pathname === "/api/v1/logout" && request.method === "POST") {
       return logout(request, env);
