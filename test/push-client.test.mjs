@@ -151,21 +151,44 @@ test("server-side consent preflight fails before the browser permission prompt",
 
 
 test("a newer preflight supersedes an older request that resolves later", async () => {
-  setGlobal("navigator", { serviceWorker: {} });
-  setGlobal("window", { PushManager: {}, Notification: true });
-  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "denied"; } });
-  const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const olderKey = "B" + "A".repeat(86);
+  const newerKey = "C" + "A".repeat(86);
   let resolveOlder;
-  let calls = 0;
-  setGlobal("fetch", () => {
-    calls++;
-    if (calls === 1) {
+  let preflightCalls = 0;
+  let usedApplicationKey;
+  setGlobal("navigator", {
+    serviceWorker: {
+      async register() {
+        return {
+          pushManager: {
+            async getSubscription() { return null; },
+            async subscribe(options) {
+              usedApplicationKey = options.applicationServerKey;
+              return {
+                toJSON() { return { endpoint: "https://fcm.googleapis.com/fcm/send/race", keys: { p256dh: "key", auth: "auth" } }; },
+                async unsubscribe() { return true; },
+              };
+            },
+          },
+        };
+      },
+      ready: Promise.resolve(),
+    },
+  });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
+  setGlobal("fetch", url => {
+    if (url === "/api/v1/push/subscriptions") {
+      return Promise.resolve({ ok: true, status: 200, async json() { return { saved: true }; } });
+    }
+    preflightCalls++;
+    if (preflightCalls === 1) {
       return new Promise(resolve => { resolveOlder = resolve; });
     }
     return Promise.resolve({
       ok: true,
       status: 200,
-      async json() { return { public_key: publicKey }; },
+      async json() { return { public_key: newerKey }; },
     });
   });
 
@@ -174,11 +197,15 @@ test("a newer preflight supersedes an older request that resolves later", async 
   resolveOlder({
     ok: true,
     status: 200,
-    async json() { return { public_key: publicKey }; },
+    async json() { return { public_key: olderKey }; },
   });
   await assert.rejects(older, /새 요청으로 대체/);
-  await assert.rejects(enablePushNotifications(), /브라우저 알림 권한이 허용되지 않았습니다/);
+  await enablePushNotifications();
   assert.equal(permissionCalls, 1);
+  assert.deepEqual(
+    Array.from(usedApplicationKey),
+    Array.from(Uint8Array.from(atob(newerKey + "=".repeat((4 - newerKey.length % 4) % 4)), c => c.charCodeAt(0))),
+  );
 });
 
 test("explicit invalidation clears a prepared permission step", async () => {
