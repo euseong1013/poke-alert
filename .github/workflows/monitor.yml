@@ -40,6 +40,7 @@ jobs:
           permission-secrets: write
 
       - name: 공식 홈페이지 확인
+        id: monitor-check
         run: node monitor.mjs
 
       - name: 다인용 소식 DB 동기화
@@ -50,6 +51,7 @@ jobs:
           POKE_ALERT_INGEST_SECRET: ${{ secrets.POKE_ALERT_INGEST_SECRET }}
 
       - name: 카카오톡 알림 발송
+        if: ${{ always() && steps.monitor-check.outcome == 'success' }}
         run: node kakao-send.mjs
         env:
           KAKAO_REST_API_KEY: ${{ secrets.KAKAO_REST_API_KEY }}
