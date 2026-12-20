@@ -48,7 +48,7 @@ export async function processPushBatch(env, {
         "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
         "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
         "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' " +
-        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)") " +
+        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)) " +
       "AND EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id AND ps.revoked_at IS NULL) " +
       "ORDER BY d.created_at LIMIT ?" +
     ") RETURNING id, user_id, announcement_id, attempts"
@@ -72,7 +72,7 @@ export async function processPushBatch(env, {
         "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
         "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
         "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' " +
-        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)")"
+        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1))"
     ).bind(delivery.user_id, delivery.announcement_id, env.NOTIFICATION_VERSION).all();
 
     const subscriptions = rows.results || [];
@@ -111,7 +111,7 @@ export async function processPushBatch(env, {
             "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
             "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
         "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' " +
-        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)") " +
+        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)) " +
         "THEN 1 ELSE 0 END AS user_eligible, " +
         "EXISTS (SELECT 1 FROM push_subscriptions ps WHERE ps.user_id = u.id " +
           "AND ps.endpoint_hash = ? AND ps.revoked_at IS NULL) AS subscription_active " +
