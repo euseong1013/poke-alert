@@ -46,6 +46,34 @@ function hasJsonContentType(request) {
   return mediaType === "application/json";
 }
 
+async function readTextLimited(request, maxBytes) {
+  const reader = request.body?.getReader();
+  if (!reader) return { text: "" };
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel("request_body_too_large");
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 const PUSH_ENDPOINT_HOSTS = new Set([
   "fcm.googleapis.com",
   "updates.push.services.mozilla.com",
@@ -367,9 +395,9 @@ export default {
       }
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 32768) return json({ error: "payload_too_large" }, 413);
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 32768);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "invalid_payload" }, 400);
       }
@@ -456,11 +484,9 @@ export default {
       if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415);
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 1024) {
-          return json({ error: "payload_too_large" }, 413);
-        }
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 1024);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "invalid_payload" }, 400);
       }
@@ -560,11 +586,9 @@ export default {
       }
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 2048) {
-          return json({ error: "payload_too_large" }, 413, origin);
-        }
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 2048);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "invalid_preferences" }, 400, origin);
       }
@@ -641,9 +665,9 @@ export default {
       }
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 512) return json({ error: "payload_too_large" }, 413, origin);
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 512);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "invalid_consent" }, 400, origin);
       }
@@ -728,11 +752,9 @@ export default {
       }
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 256) {
-          return json({ error: "payload_too_large" }, 413, origin);
-        }
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 256);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "confirmation_required" }, 400, origin);
       }
@@ -763,11 +785,9 @@ export default {
       if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 4096) {
-          return json({ error: "payload_too_large" }, 413, origin);
-        }
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 4096);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "invalid_push_subscription" }, 400, origin);
       }
@@ -815,11 +835,9 @@ export default {
       if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
       let body;
       try {
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 2300) {
-          return json({ error: "payload_too_large" }, 413, origin);
-        }
-        body = JSON.parse(raw);
+        const parsed = await readTextLimited(request, 2300);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
       } catch {
         return json({ error: "invalid_push_endpoint" }, 400, origin);
       }
