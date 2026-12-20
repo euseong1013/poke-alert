@@ -542,6 +542,37 @@ test("consent recording stores required agreements and only stores optional noti
   ));
 });
 
+test("explicit notification consent records the configured notification version", async () => {
+  const { env, calls } = makeEnv();
+  let batchSize = 0;
+  env.DB.batch = async statements => { batchSize = statements.length; return { success: true }; };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/consents", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "2".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        accept_terms: true,
+        accept_privacy: true,
+        accept_notifications: true,
+      }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { saved: true, notifications_accepted: true });
+  assert.equal(batchSize, 3);
+  const notification = calls.find(call =>
+    call.sql.includes("INSERT INTO consent_records") &&
+    call.sql.includes("'notification'")
+  );
+  assert.ok(notification);
+  assert.equal(notification.values[2], "1.0");
+});
+
 test("notification consent can be withdrawn without deleting the account", async () => {
   const { env, calls } = makeEnv();
   const response = await worker.fetch(
