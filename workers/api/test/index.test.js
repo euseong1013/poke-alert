@@ -164,7 +164,39 @@ test("Web Push subscription requires current notification consent and stores enc
   assert.match(insert.values[3], /^[A-Za-z0-9_-]+$/);
   assert.match(insert.values[4], /^[A-Za-z0-9_-]+$/);
   assert.equal(insert.values[5], 1);
+  assert.deepEqual(insert.values.slice(6), ["user-1", insert.values[2]]);
+  assert.match(insert.sql, /COUNT\(\*\).*revoked_at IS NULL/s);
+  assert.match(insert.sql, /endpoint_hash <> \?/);
+  assert.match(insert.sql, /\) < 10 ON CONFLICT/);
   assert.notEqual(insert.values[3], JSON.stringify(VALID_PUSH_SUBSCRIPTION));
+});
+
+test("Web Push subscription enforces the per-account active device limit atomically", async () => {
+  const { env } = makeEnv();
+  env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+  const originalPrepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = sql => {
+    const statement = originalPrepare(sql);
+    if (!sql.startsWith("INSERT INTO push_subscriptions")) return statement;
+    return {
+      bind(...values) { statement.bind(...values); return this; },
+      async run() { return { success: true, meta: { changes: 0 } }; },
+    };
+  };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "9".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(VALID_PUSH_SUBSCRIPTION),
+    }),
+    env,
+  );
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { error: "push_subscription_limit_reached" });
 });
 
 test("Web Push subscription fails closed when encryption key configuration is invalid", async () => {
