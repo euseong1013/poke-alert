@@ -331,6 +331,10 @@ test("logout returns credentialed CORS headers and expires the session cookie", 
   assert.equal(response.headers.get("access-control-allow-origin"), "https://euseong1013.github.io");
   assert.equal(response.headers.get("access-control-allow-credentials"), "true");
   assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.match(response.headers.get("Set-Cookie"), /Path=\\//);
+  assert.match(response.headers.get("Set-Cookie"), /Secure/);
+  assert.match(response.headers.get("Set-Cookie"), /HttpOnly/);
+  assert.match(response.headers.get("Set-Cookie"), /SameSite=Lax/);
   assert.deepEqual(await response.json(), { logged_out: true });
   assert.ok(calls.some(call => call.sql.startsWith("DELETE FROM sessions")));
 });
