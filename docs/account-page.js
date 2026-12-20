@@ -77,8 +77,8 @@ function showConsent(notificationRenewal = false) {
       acceptPrivacy: true,
       acceptNotifications: notifications.input.checked
     });
-    setStatus("동의 내용을 저장했어요.");
     await loadAccount();
+    setStatus("동의 내용을 저장했어요.");
   }));
   content.append(box);
   setStatus(notificationRenewal ? "최신 약관과 개인정보 처리방침을 확인한 뒤 선택 항목을 결정해 주세요." : "필수 동의가 아직 완료되지 않았습니다.");
@@ -99,8 +99,8 @@ function showAccount(preferences, deliveries, consents) {
       product_enabled: products.input.checked,
       raffle_enabled: raffles.input.checked
     });
-    setStatus("알림 설정을 저장했어요.");
     await loadAccount();
+    setStatus("알림 설정을 저장했어요.");
   }));
   const notificationConsent = consents.find(item => item.document_type === "notification");
   const push = panel("이 기기에서 브라우저 알림 받기", "브라우저 권한은 사용자가 직접 버튼을 누른 경우에만 요청됩니다.");
@@ -156,8 +156,8 @@ function showAccount(preferences, deliveries, consents) {
     if (!confirmed) return;
     await disablePushNotifications();
     await deleteAccount();
-    setStatus("회원 탈퇴가 완료되었습니다.");
     showLogin();
+    setStatus("회원 탈퇴가 완료되었습니다.");
   }, true));
   account.append(button("알림 동의 철회", async () => {
     await withdrawNotificationConsent();
