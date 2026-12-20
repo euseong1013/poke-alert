@@ -274,7 +274,8 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.ok(queueIndex > staleCleanupIndex, "new deliveries must be queued after stale deliveries are cancelled");
   const queue = calls[queueIndex];
   assert.ok(queue);
-  assert.deepEqual(queue.values, [queue.values[0], env.NOTIFICATION_VERSION]);
+  assert.match(queue.values[0], /^[a-f0-9]{64}$/);
+  assert.equal(queue.values[1], env.NOTIFICATION_VERSION);
   assert.match(queue.sql, /product_enabled = 1/);
   assert.match(queue.sql, /document_type = 'notification'/);
   assert.match(queue.sql, /document_version = \?/);
