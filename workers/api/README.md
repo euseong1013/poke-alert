@@ -76,8 +76,13 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 7. 중복 방지 큐 처리·재시도·실패 복구 테스트
 8. 자동화·부하·보안 테스트
 
+
+- `docs/account-client.js`는 브라우저에서 같은 출처의 계정 API를 호출하는 얇은 클라이언트입니다. 세션·설정·동의 조회, 알림 설정 변경, 동의 철회, 로그아웃, 회원 탈퇴 요청을 제공하며 세션 쿠키만 `credentials: same-origin`으로 사용합니다. 카카오 토큰이나 세션 값을 localStorage/sessionStorage에 저장하지 않습니다.
+- 이 모듈은 API 호출과 입력 검증까지만 담당하며 현재 GitHub Pages 화면에서는 아직 불러오지 않습니다. 로그인 UI를 현재 운영 사이트에 연결하면 별도 사이트 쿠키 문제가 생기므로 Cloudflare Pages 같은 사이트 배포 검증이 끝난 뒤에 연결합니다.
+
 ## 테스트
 
+- `npm run test:account`: 브라우저 계정 API 클라이언트의 same-origin 쿠키, 요청 검증, 동의, 로그아웃 및 탈퇴 호출을 검사합니다.
 - `npm run test:api`: API의 D1 연결 오류, 공식 도메인 필터, 잘못된 분류, 조회 개수 제한, CORS, HTTP 메서드를 검사합니다.
 - API 단위 테스트 및 D1 스키마 검증을 CI에서 실행 (계정 탈퇴 및 Web Push 구독 암호화·철회 테스트 포함)
 - SQLite에서 초기 D1 스키마 SQL 실행 검증 통과
