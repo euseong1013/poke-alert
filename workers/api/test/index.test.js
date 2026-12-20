@@ -1083,7 +1083,7 @@ test("필수 약관·개인정보 동의가 없는 계정은 개인 기능을 �
   const { env, calls } = makeEnv();
   const originalPrepare = env.DB.prepare;
   env.DB.prepare = function(sql) {
-    if (sql.includes("FROM consent_records") && sql.includes("COUNT(DISTINCT document_type)")) {
+    if (sql.includes("FROM consent_records") && sql.includes("COUNT(DISTINCT cr.document_type)")) {
       calls.push({ sql, values: [] });
       return {
         bind(...values) { calls[calls.length - 1].values = values; return this; },
