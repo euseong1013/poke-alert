@@ -12,7 +12,10 @@ function makeEnv(rows = []) {
           calls[calls.length - 1].values = values;
           return this;
         },
-        async first() { return { ok: 1 }; },
+        async first() {
+          if (calls[calls.length - 1].sql.includes("DELETE FROM oauth_states")) return null;
+          return { ok: 1 };
+        },
         async all() { return { results: rows }; },
         async run() { return { success: true, meta: { changes: 1 } }; },
       };
