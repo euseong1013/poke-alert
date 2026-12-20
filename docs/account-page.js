@@ -117,17 +117,14 @@ function showAccount(preferences, deliveries, consents) {
   push.append(button("알림 수신 동의 다시 확인", async () => {
     showConsent(true);
   }, true));
-  let prepared = false;
   const prepare = button("1단계 · 서버 동의 확인", async () => {
     await preparePushNotifications();
-    prepared = true;
     enable.disabled = false;
     setStatus("확인 완료. 다음 버튼을 직접 눌러 브라우저 권한을 요청할 수 있어요.");
   });
   prepare.disabled = !notificationConsent || Boolean(notificationConsent.withdrawn_at) || !preferences.notifications_enabled;
   const enable = button("2단계 · 브라우저 알림 켜기", async () => {
     await enablePushNotifications();
-    prepared = false;
     enable.disabled = true;
     setStatus("이 기기의 브라우저 알림을 켰어요.");
   });
@@ -157,7 +154,15 @@ function showAccount(preferences, deliveries, consents) {
   }, true));
   account.append(button("알림 동의 철회", async () => {
     await withdrawNotificationConsent();
-    setStatus("알림 동의를 철회했어요. 다시 받으려면 새 동의가 필요합니다.");
+    let localCleanupFailed = false;
+    try {
+      await disablePushNotifications();
+    } catch {
+      localCleanupFailed = true;
+    }
+    setStatus(localCleanupFailed
+      ? "서버 알림 동의는 철회했지만 이 브라우저의 구독을 정리하지 못했습니다. 연결을 확인한 뒤 다시 해제해 주세요."
+      : "알림 동의를 철회하고 이 브라우저의 구독도 해제했어요.");
     await loadAccount();
   }, true));
   content.append(settings, push, history, account);
