@@ -5,6 +5,13 @@ const PUSH_API = Object.freeze({
 });
 
 let preparedPublicKey = null;
+let preflightGeneration = 0;
+
+/** Invalidate any prepared permission step after logout or consent changes. */
+export function clearPreparedPushNotifications() {
+  preflightGeneration++;
+  preparedPublicKey = null;
+}
 
 function decodeApplicationServerKey(value) {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
@@ -31,6 +38,7 @@ async function readJson(response) {
  */
 export async function preparePushNotifications() {
   // A failed re-check must never leave an earlier successful preflight usable.
+  const generation = ++preflightGeneration;
   preparedPublicKey = null;
   const keyResponse = await fetch(PUSH_API.publicKey, {
     credentials: "same-origin",
@@ -39,6 +47,9 @@ export async function preparePushNotifications() {
     signal: AbortSignal.timeout(15000),
   });
   const { public_key: publicKey } = await readJson(keyResponse);
+  if (generation !== preflightGeneration) {
+    throw new Error("푸시 동의 확인이 새 요청으로 대체되었습니다.");
+  }
   if (!publicKey) throw new Error("푸시 공개 키가 설정되지 않았습니다.");
   preparedPublicKey = publicKey;
   return { ready: true };
@@ -57,7 +68,7 @@ export async function enablePushNotifications() {
     throw new Error("브라우저 알림 권한을 요청하기 전에 서버 동의 확인이 필요합니다.");
   }
   const publicKey = preparedPublicKey;
-  preparedPublicKey = null;
+  clearPreparedPushNotifications();
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
     throw new Error("브라우저 알림 권한이 허용되지 않았습니다.");
