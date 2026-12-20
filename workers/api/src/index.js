@@ -594,7 +594,7 @@ export default {
           "SELECT document_type, document_version, accepted_at, withdrawn_at " +
           "FROM consent_records WHERE user_id = ? " +
           "AND id IN (SELECT id FROM consent_records c2 WHERE c2.user_id = consent_records.user_id " +
-          "AND c2.document_type = consent_records.document_type ORDER BY accepted_at DESC, id DESC LIMIT 1) " +
+          "AND c2.document_type = consent_records.document_type ORDER BY accepted_at DESC, rowid DESC LIMIT 1) " +
           "ORDER BY document_type"
         ).bind(user.id).all();
         return json({ consents: result.results || [] }, 200, origin);
