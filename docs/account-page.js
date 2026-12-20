@@ -1,5 +1,5 @@
 import {
-  getSession, getPreferences, updatePreferences, getDeliveries,
+  getSession, getPreferences, updatePreferences, getDeliveries, getConsents,
   saveConsents, withdrawNotificationConsent, logout
 } from "./account-client.js";
 import { preparePushNotifications, enablePushNotifications, disablePushNotifications } from "./push-client.js";
@@ -80,7 +80,7 @@ function showConsent() {
   content.append(box);
   setStatus("필수 동의가 아직 완료되지 않았습니다.");
 }
-function showAccount(preferences, deliveries) {
+function showAccount(preferences, deliveries, consents) {
   content.replaceChildren();
   const settings = panel("알림 설정", "받고 싶은 소식 종류를 선택하세요.");
   const all = check("전체 알림 받기", Boolean(preferences.notifications_enabled));
@@ -98,7 +98,16 @@ function showAccount(preferences, deliveries) {
     });
     setStatus("알림 설정을 저장했어요.");
   }));
-  const push = panel("이 기기에서 브라우저 알림 받기", "알림 동의와 설정을 저장한 뒤, 아래 버튼을 직접 눌러 권한을 요청하세요.");
+  const notificationConsent = consents.find(item => item.document_type === "notification");
+  const push = panel("이 기기에서 브라우저 알림 받기", "브라우저 권한은 사용자가 직접 버튼을 누른 경우에만 요청됩니다.");
+  if (!notificationConsent || notificationConsent.withdrawn_at) {
+    push.append(element("p", "muted", "브라우저 알림을 받으려면 별도의 선택 동의가 필요합니다."));
+    push.append(button("브라우저 알림 수신에 동의", async () => {
+      await saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: true });
+      setStatus("알림 수신 동의를 저장했어요. 아래 1단계부터 진행해 주세요.");
+      await loadAccount();
+    }));
+  }
   let prepared = false;
   const prepare = button("1단계 · 서버 동의 확인", async () => {
     await preparePushNotifications();
@@ -150,9 +159,9 @@ async function loadAccount() {
   const session = await getSession();
   if (!session.authenticated) return showLogin();
   if (!session.required_consents_accepted) return showConsent();
-  const [preferenceResult, deliveryResult] = await Promise.all([
-    getPreferences(), getDeliveries(20)
+  const [preferenceResult, deliveryResult, consentResult] = await Promise.all([
+    getPreferences(), getDeliveries(20), getConsents()
   ]);
-  showAccount(preferenceResult.preferences, deliveryResult.deliveries || []);
+  showAccount(preferenceResult.preferences, deliveryResult.deliveries || [], consentResult.consents || []);
 }
 loadAccount().catch(error => setStatus(error?.message || "계정 정보를 불러오지 못했습니다.", true));
