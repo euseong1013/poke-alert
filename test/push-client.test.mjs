@@ -45,6 +45,58 @@ test("browser permission requires a successful server preflight and a fresh user
   assert.equal(permissionCalls, 0);
 });
 
+test("successful preflight is followed by a user-triggered permission request and subscription", async () => {
+  const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  const calls = [];
+  let registered = false;
+  let subscribed = false;
+  const subscription = {
+    toJSON() { return { endpoint: "https://fcm.googleapis.com/fcm/send/test", keys: { p256dh: "key", auth: "auth" } }; },
+    async unsubscribe() { return true; },
+  };
+  setGlobal("navigator", {
+    serviceWorker: {
+      async register() {
+        registered = true;
+        return { pushManager: {
+          async getSubscription() { return null; },
+          async subscribe() { subscribed = true; return subscription; },
+        } };
+      },
+      ready: Promise.resolve(),
+    },
+  });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", {
+    async requestPermission() { permissionCalls++; return "granted"; },
+  });
+  setGlobal("fetch", async (url, options) => {
+    calls.push({ url, options });
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return url === "/api/v1/push/public-key" ? { public_key: publicKey } : { saved: true };
+      },
+    };
+  });
+
+  await preparePushNotifications();
+  assert.equal(permissionCalls, 0);
+  assert.equal(registered, false);
+  const result = await enablePushNotifications();
+  assert.deepEqual(result, { enabled: true });
+  assert.equal(permissionCalls, 1);
+  assert.equal(registered, true);
+  assert.equal(subscribed, true);
+  assert.deepEqual(calls.map(call => call.url), [
+    "/api/v1/push/public-key",
+    "/api/v1/push/subscriptions",
+  ]);
+  assert.ok(calls.every(call => call.options.signal instanceof AbortSignal));
+  assert.ok(calls.every(call => call.options.redirect === "error"));
+});
+
 test("server-side consent preflight fails before the browser permission prompt", async () => {
   setGlobal("navigator", { serviceWorker: {} });
   setGlobal("window", { PushManager: {}, Notification: true });
