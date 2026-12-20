@@ -1060,6 +1060,28 @@ test("internal Web Push dispatch validates batch size and returns bounded proces
 });
 
 
+test("Kakao callback rejects malformed state and oversized authorization codes before database access", async () => {
+  const { env, calls } = makeEnv();
+  const state = "a".repeat(64);
+  for (const [callbackState, code] of [
+    ["not-a-valid-state", "valid-code"],
+    [state, "x".repeat(2049)],
+  ]) {
+    const url = new URL("https://app.example.test/auth/kakao/callback");
+    url.searchParams.set("state", callbackState);
+    url.searchParams.set("code", code);
+    const response = await worker.fetch(
+      new Request(url, {
+        headers: { Cookie: "__Host-poke_oauth_state=" + state },
+      }),
+      env,
+    );
+    assert.equal(response.status, 302);
+    assert.match(response.headers.get("Location"), /login=cancelled/);
+  }
+  assert.equal(calls.length, 0);
+});
+
 test("Kakao callback consumes one-time state, creates a hashed session, and never returns Kakao tokens", async () => {
   const previousFetch = globalThis.fetch;
   const state = "a".repeat(64);
