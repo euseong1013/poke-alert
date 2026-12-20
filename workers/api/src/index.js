@@ -59,7 +59,7 @@ function cookieValue(request, name) {
 }
 
 function sessionCookie(value, maxAge = SESSION_SECONDS) {
-  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`;
+  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
 }
 
 function redirect(location, extraHeaders = {}) {
