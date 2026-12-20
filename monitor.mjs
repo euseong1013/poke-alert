@@ -383,7 +383,13 @@ async function main() {
       }
     }
     const raffleEndDates = new Map();
-    const rafflePages = items.filter(i => {\n      if (kindOf(i.title, i.category) !== 'raffle') return false;\n      try {\n        const url = new URL(i.url);\n        return ['pokemonkorea.co.kr', 'www.pokemonkorea.co.kr'].includes(url.hostname) && url.pathname.startsWith('/news/');\n      } catch { return false; }\n    }).slice(0, 6);
+    const rafflePages = items.filter(i => {
+      if (kindOf(i.title, i.category) !== 'raffle') return false;
+      try {
+        const url = new URL(i.url);
+        return ['pokemonkorea.co.kr', 'www.pokemonkorea.co.kr'].includes(url.hostname) && url.pathname.startsWith('/news/');
+      } catch { return false; }
+    }).slice(0, 6);
     for (const item of rafflePages) {
       if (!fixtureInfo()) await sleep(1500);
       const endDate = await raffleEndDateOf(item.url, rules);
