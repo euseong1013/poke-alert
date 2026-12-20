@@ -112,7 +112,7 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 - `npm run test:push-sw`: Web Push 서비스 워커가 공식 포켓몬 HTTPS 주소만 열고, 비공식 링크와 잘못된 알림 데이터를 안전하게 처리하는지 검사합니다.
 - `npm run test:api`: API의 D1 연결 오류, 공식 도메인 필터, 잘못된 분류, 조회 개수 제한, CORS, HTTP 메서드를 검사합니다.
 - API 단위 테스트 및 D1 스키마 검증을 CI에서 실행 (계정 탈퇴 및 Web Push 구독 암호화·철회 테스트 포함)
-- SQLite에서 초기 D1 스키마 SQL 실행 검증 통과
+- SQLite에서 전체 D1 마이그레이션, 계정 삭제 cascade, 회원별 발송 기록 인덱스 및 쿼리 실행 계획 검증
 - GitHub Actions의 `multi-user-api-tests`가 이 브랜치의 API 변경을 검사합니다.
 
 ## 약관·개인정보 처리방침 초안
