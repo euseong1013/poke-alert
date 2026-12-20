@@ -33,6 +33,14 @@ before(async () => {
         res.end('{"saved":true}');
         return;
       }
+      if (path === "/api/v1/preferences" && method === "POST") {
+        let raw = "";
+        for await (const chunk of req) raw += chunk;
+        state.preferences = JSON.parse(raw);
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ preferences: state.preferences }));
+        return;
+      }
       if (path === "/api/v1/preferences" && method === "GET") {
         if (state.failPreferences) {
           res.writeHead(503, { "content-type": "application/json" });
@@ -40,7 +48,7 @@ before(async () => {
           return;
         }
         res.writeHead(200, { "content-type": "application/json" });
-        res.end('{"preferences":{"notifications_enabled":1,"product_enabled":1,"raffle_enabled":0}}');
+        res.end(JSON.stringify({ preferences: state.preferences || { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0 } }));
         return;
       }
       if (path === "/api/v1/consents" && method === "GET") {
@@ -272,5 +280,35 @@ test("알림 설정 저장 완료 메시지는 계정 정보 새로고침 후에
   await page.getByRole("button", { name: "알림 설정 저장" }).click();
   await page.getByRole("status").filter({ hasText: "알림 설정을 저장했어요." }).waitFor();
   assert.ok(state.requests.some(item => item.path === "/api/v1/preferences" && item.method === "POST"));
+  await context.close();
+});
+
+test("전체 알림을 끄면 하위 종류도 꺼지고 개별 설정은 저장 후 유지된다", async () => {
+  state = {
+    authenticated: true,
+    consented: true,
+    notificationConsent: false,
+    preferences: { notifications_enabled: true, product_enabled: true, raffle_enabled: true },
+    requests: []
+  };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  const all = page.getByLabel("전체 알림 받기");
+  const products = page.getByLabel("카드 신상품 소식");
+  const raffles = page.getByLabel("추첨·응모 소식");
+  await all.uncheck();
+  assert.equal(await products.isChecked(), false);
+  assert.equal(await raffles.isChecked(), false);
+  await products.check();
+  await page.getByRole("button", { name: "알림 설정 저장" }).click();
+  await page.getByRole("status").filter({ hasText: "알림 설정을 저장했어요." }).waitFor();
+  assert.deepEqual(state.preferences, {
+    notifications_enabled: false,
+    product_enabled: true,
+    raffle_enabled: false
+  });
+  assert.equal(await page.getByLabel("전체 알림 받기").isChecked(), false);
+  assert.equal(await page.getByLabel("카드 신상품 소식").isChecked(), true);
+  assert.equal(await page.getByLabel("추첨·응모 소식").isChecked(), false);
   await context.close();
 });
