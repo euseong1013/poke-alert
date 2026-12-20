@@ -1,0 +1,26 @@
+name: multi-user-api-tests
+
+on:
+  push:
+    branches:
+      - feature/multi-user-foundation
+    paths:
+      - 'workers/api/**'
+      - 'package.json'
+      - '.github/workflows/api-unit-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: API 단위 테스트
+        run: npm run test:api
