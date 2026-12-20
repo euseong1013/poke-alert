@@ -43,6 +43,12 @@ before(async () => {
         res.end(JSON.stringify({ consents: state.notificationConsent ? [{ document_type: "notification", withdrawn_at: null }] : [] }));
         return;
       }
+      if (path === "/api/v1/account/delete" && method === "POST") {
+        state.authenticated = false;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"account_deleted":true}');
+        return;
+      }
       if (path === "/api/v1/consents/notification/withdraw" && method === "POST") {
         state.notificationConsent = false;
         res.writeHead(200, { "content-type": "application/json" });
@@ -158,5 +164,19 @@ test("알림 동의 철회는 서버 철회 후 계정 화면을 다시 불러�
   await page.getByText("브라우저 알림을 받으려면 별도의 선택 동의가 필요합니다.").waitFor();
   assert.ok(state.requests.some(item => item.path === "/api/v1/consents/notification/withdraw" && item.method === "POST"));
   assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
+  await context.close();
+});
+
+test("회원 탈퇴는 명시적으로 확인한 뒤에만 계정 삭제 API를 호출한다", async () => {
+  state = { authenticated: true, consented: true, notificationConsent: false, requests: [] };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByRole("button", { name: "회원 탈퇴" }).click();
+  assert.equal(state.requests.some(item => item.path === "/api/v1/account/delete"), false);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "회원 탈퇴" }).click();
+  await page.getByRole("link", { name: "카카오 로그인 시작" }).waitFor();
+  assert.equal(state.requests.some(item => item.path === "/api/v1/account/delete" && item.method === "POST"), true);
   await context.close();
 });
