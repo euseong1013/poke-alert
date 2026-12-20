@@ -26,6 +26,7 @@ test("scheduled dispatch calls only the HTTPS internal endpoint and reports coun
   assert.deepEqual(result, { skipped: false, processed: counts });
   assert.equal(request.url, "https://poke-alert.example.test/internal/v1/push/dispatch");
   assert.equal(request.options.method, "POST");
+  assert.equal(request.options.redirect, "error");
   assert.equal(request.options.headers.Authorization, "Bearer test-secret");
   assert.deepEqual(JSON.parse(request.options.body), { limit: 50 });
 });
