@@ -374,7 +374,7 @@ test("maximum announcement snapshot queues all eligible deliveries in one D1 sta
   assert.equal(queueStatements.length, 1);
   assert.equal(queueStatements[0].values.length, 51);
   assert.equal(queueStatements[0].values.at(-1), env.NOTIFICATION_VERSION);
-  assert.equal((queueStatements[0].sql.match(/\?/g) || []).length, 50);
+  assert.equal((queueStatements[0].sql.match(/\?/g) || []).length, 51);
   assert.match(queueStatements[0].sql, /a.kind = 'product'/);
   assert.match(queueStatements[0].sql, /a.kind = 'raffle'/);
 });
