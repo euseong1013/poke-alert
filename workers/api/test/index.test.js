@@ -87,6 +87,11 @@ test("Web Push public key requires an authenticated member with current notifica
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { public_key: VALID_PUSH_SUBSCRIPTION.keys.p256dh });
+  const unauthenticated = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/public-key"),
+    env,
+  );
+  assert.equal(unauthenticated.status, 401);
   const permission = calls.find(call => call.sql.includes("FROM preferences p WHERE p.user_id"));
   assert.ok(permission);
   assert.match(permission.sql, /document_version = \\?/);
