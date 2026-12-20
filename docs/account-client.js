@@ -20,7 +20,8 @@ async function request(path, { method = "GET", body } = {}) {
     headers,
     credentials: "same-origin",
     cache: "no-store",
-    redirect: "error"
+    redirect: "error",
+    signal: AbortSignal.timeout(15000)
   };
 
   if (body !== undefined) {
