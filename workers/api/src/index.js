@@ -1,5 +1,15 @@
 const ALLOWED_KINDS = new Set(["product", "raffle"]);
 const MAX_ANNOUNCEMENTS = 50;
+const OFFICIAL_HOSTS = new Set(["pokemonkorea.co.kr", "www.pokemonkorea.co.kr", "pokemoncard.co.kr", "www.pokemoncard.co.kr"]);
+
+function isOfficialAnnouncement(row) {
+  try {
+    const parsed = new URL(row.url);
+    return parsed.protocol === "https:" && OFFICIAL_HOSTS.has(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
 
 function json(data, status = 200, origin = null) {
   const headers = {
@@ -76,7 +86,8 @@ export default {
               "SELECT id, title, url, kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 ORDER BY published_at DESC LIMIT ?"
             ).bind(limit);
         const result = await query.all();
-        return json({ announcements: result.results || [] }, 200, origin);
+        const announcements = (result.results || []).filter(isOfficialAnnouncement);
+        return json({ announcements }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
       }
