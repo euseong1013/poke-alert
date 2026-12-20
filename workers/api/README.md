@@ -85,7 +85,7 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 - `docs/_routes.json`은 해당 경로만 Pages Functions로 전달하고 나머지 정적 파일은 그대로 제공합니다.
 - `wrangler.pages.example.jsonc`는 Pages 빌드 출력 폴더(`docs`)와 D1 바인딩 예시입니다.
 - Pages 배포 시 실제 Pages 주소로 `ALLOWED_ORIGINS`와 `FRONTEND_URL`을 설정하고, 카카오 개발자 콘솔의 Redirect URI를 `https://실제-Pages-주소/auth/kakao/callback`으로 등록해야 합니다.
-- `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`, `PUSH_ENCRYPTION_KEY`는 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다. `VAPID_PUBLIC_KEY`는 공개 설정값이며, 실제 발송 작업자를 구현할 때 VAPID 개인 키는 별도 Secret으로 관리합니다.
+- `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`, `PUSH_ENCRYPTION_KEY`는 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다. `VAPID_PUBLIC_KEY`는 공개 설정값이며, 이미 구현된 Web Push 발송 시 사용하는 `VAPID_PRIVATE_KEY`는 별도 Secret으로만 관리합니다.
 - D1 데이터베이스 ID와 실제 약관·개인정보 문서 검토가 끝나기 전에는 배포하지 않습니다.
 - 운영 준비가 승인되면 예시 파일을 저장소 루트의 `wrangler.jsonc`로 복사하고 실제 D1 ID를 설정합니다. 그 뒤 보호자와 함께 `npx wrangler d1 migrations apply poke-alert-db --remote`로 마이그레이션을 적용하고, Pages 프로젝트의 빌드 출력 폴더를 `docs`로 지정합니다. 이 단계는 실제 Cloudflare 계정에 변경을 가하므로 현재 자동으로 실행하지 않습니다.
 
