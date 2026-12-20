@@ -7,6 +7,7 @@
   },
   "scripts": {
     "test:kakao": "node --test test/kakao-send.test.mjs",
-    "test:api": "node --test workers/api/test/*.test.js"
+    "test:api": "node --test workers/api/test/*.test.js",
+    "test:account": "node --test test/account-client.test.mjs"
   }
 }
