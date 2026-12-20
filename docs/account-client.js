@@ -70,7 +70,8 @@ export function updatePreferences(preferences) {
       keys.some(key => typeof preferences[key] !== "boolean")) {
     throw new TypeError("Invalid notification preferences");
   }
-  if (preferences.notifications_enabled === false) clearPreparedPushNotifications();
+  // Any preference change may affect eligibility; require a fresh server preflight.
+  clearPreparedPushNotifications();
   return request(`${API_PREFIX}/preferences`, { method: "POST", body: preferences });
 }
 
@@ -89,7 +90,8 @@ export function saveConsents({ acceptTerms, acceptPrivacy, acceptNotifications }
   if (acceptTerms !== true || acceptPrivacy !== true || typeof acceptNotifications !== "boolean") {
     throw new TypeError("Required consent is missing");
   }
-  if (acceptNotifications === false) clearPreparedPushNotifications();
+  // A consent update invalidates any preflight made under the previous consent state.
+  clearPreparedPushNotifications();
   return request(`${API_PREFIX}/consents`, {
     method: "POST",
     body: {
