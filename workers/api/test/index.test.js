@@ -152,6 +152,25 @@ test("consent history selects the most recently inserted record when timestamps 
   assert.match(query.sql, /ORDER BY accepted_at DESC, rowid DESC LIMIT 1/);
 });
 
+test("required consent gate checks the latest terms and privacy records", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "8".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  const query = calls.find(call => call.sql.includes("COUNT(DISTINCT cr.document_type)"));
+  assert.ok(query);
+  assert.match(query.sql, /cr\.rowid = \(SELECT c2\.rowid/);
+  assert.match(query.sql, /ORDER BY c2\.accepted_at DESC, c2\.rowid DESC LIMIT 1/);
+  assert.deepEqual(query.values, ["user-1", env.TERMS_VERSION, env.PRIVACY_VERSION]);
+});
+
 test("Web Push public key requires an authenticated member with current notification consent", async () => {
   const { env, calls } = makeEnv();
   env.VAPID_PUBLIC_KEY = VALID_PUSH_SUBSCRIPTION.keys.p256dh;
