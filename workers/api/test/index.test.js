@@ -16,6 +16,7 @@ function makeEnv(rows = []) {
           const sql = calls[calls.length - 1].sql;
           if (sql.includes("DELETE FROM oauth_states")) return null;
           if (sql.includes("FROM sessions")) return { id: "user-1", created_at: "2026-12-20T00:00:00Z" };
+          if (sql.includes("FROM consent_records")) return { accepted: 2 };
           if (sql.includes("FROM preferences")) {
             return { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1 };
           }
@@ -804,4 +805,65 @@ test("notification consent can be withdrawn without deleting the account", async
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE consent_records")));
   assert.ok(calls.some(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'")));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+});
+
+test("필수 약관·개인정보 동의가 없는 계정은 개인 기능을 사용할 수 없다", async () => {
+  const { env, calls } = makeEnv();
+  const originalPrepare = env.DB.prepare;
+  env.DB.prepare = function(sql) {
+    if (sql.includes("FROM consent_records") && sql.includes("COUNT(DISTINCT document_type)")) {
+      calls.push({ sql, values: [] });
+      return {
+        bind(...values) { calls[calls.length - 1].values = values; return this; },
+        async first() { return { accepted: 1 }; },
+      };
+    }
+    return originalPrepare.call(this, sql);
+  };
+  const headers = {
+    Origin: "https://euseong1013.github.io",
+    Cookie: "__Host-poke_session=" + "5".repeat(64),
+  };
+  const session = await worker.fetch(
+    new Request("https://api.example.test/api/v1/session", { headers }), env
+  );
+  assert.equal(session.status, 200);
+  assert.equal((await session.json()).required_consents_accepted, false);
+
+  const preferences = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", { headers }), env
+  );
+  assert.equal(preferences.status, 428);
+  assert.deepEqual(await preferences.json(), { error: "required_consents_required" });
+
+  const deliveries = await worker.fetch(
+    new Request("https://api.example.test/api/v1/deliveries", { headers }), env
+  );
+  assert.equal(deliveries.status, 428);
+  assert.deepEqual(await deliveries.json(), { error: "required_consents_required" });
+});
+
+test("필수 약관 동의 저장은 동의 전용 경로에서 계속 가능하다", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/consents", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "2".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        accept_terms: true,
+        accept_privacy: true,
+        accept_notifications: false,
+      }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), {
+    saved: true,
+    notifications_accepted: false,
+  });
 });
