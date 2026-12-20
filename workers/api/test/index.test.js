@@ -256,3 +256,69 @@ test("Kakao callback rejects a state cookie mismatch", async () => {
   assert.match(response.headers.get("Location"), /login=cancelled/);
   assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
 });
+
+test("account deletion requires an authenticated session and explicit confirmation", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/account/delete", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "c".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ confirm: "NO" }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "confirmation_required" });
+  assert.equal(calls.some(call => call.sql.startsWith("DELETE FROM users")), false);
+});
+
+test("account deletion removes only the authenticated user's account and expires its session cookie", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/account/delete", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "d".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ confirm: "DELETE" }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { account_deleted: true });
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+  const deletion = calls.find(call => call.sql.startsWith("DELETE FROM users"));
+  assert.deepEqual(deletion.values, ["user-1"]);
+});
+
+test("account deletion rejects requests without an authenticated session", async () => {
+  const { env, calls } = makeEnv();
+  const originalPrepare = env.DB.prepare;
+  env.DB.prepare = function(sql) {
+    if (sql.includes("FROM sessions")) {
+      calls.push({ sql, values: [] });
+      return { bind() { return this; }, async first() { return null; } };
+    }
+    return originalPrepare.call(this, sql);
+  };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/account/delete", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ confirm: "DELETE" }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+  assert.equal(calls.some(call => call.sql.startsWith("DELETE FROM users")), false);
+});
