@@ -15,6 +15,7 @@ on:
       - 'docs/account-client.js'
       - 'test/account-client.test.mjs'
       - 'test/push-sw.test.mjs'
+      - 'test/push-client.test.mjs'
       - 'wrangler.pages.example.jsonc'
       - 'package.json'
       - '.github/workflows/api-unit-test.yml'
@@ -39,6 +40,8 @@ jobs:
         run: npm run test:account
       - name: Web Push 서비스 워커 보안 테스트
         run: npm run test:push-sw
+      - name: Web Push 클라이언트 동의 흐름 테스트
+        run: npm run test:push-client
       - name: Web Push 암호화·VAPID 발송 테스트
         run: npm run test:web-push
       - name: Web Push 예약 실행 스크립트 테스트
