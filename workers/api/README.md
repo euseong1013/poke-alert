@@ -54,6 +54,7 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 - Pages 배포 시 실제 Pages 주소로 `ALLOWED_ORIGINS`와 `FRONTEND_URL`을 설정하고, 카카오 개발자 콘솔의 Redirect URI를 `https://실제-Pages-주소/auth/kakao/callback`으로 등록해야 합니다.
 - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`은 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다.
 - D1 데이터베이스 ID와 실제 약관·개인정보 문서 검토가 끝나기 전에는 배포하지 않습니다.
+- 운영 준비가 승인되면 예시 파일을 저장소 루트의 `wrangler.jsonc`로 복사하고 실제 D1 ID를 설정합니다. 그 뒤 보호자와 함께 `npx wrangler d1 migrations apply poke-alert-db --remote`로 마이그레이션을 적용하고, Pages 프로젝트의 빌드 출력 폴더를 `docs`로 지정합니다. 이 단계는 실제 Cloudflare 계정에 변경을 가하므로 현재 자동으로 실행하지 않습니다.
 
 현재 GitHub Pages 운영 화면은 그대로 유지됩니다. Cloudflare Pages 프로젝트 생성, 계정 연결, 실제 도메인 설정 및 배포는 보호자와 함께 계정 조건을 확인한 뒤 진행해야 합니다.
 
