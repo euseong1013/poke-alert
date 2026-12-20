@@ -278,6 +278,25 @@ test("logout requires a browser Origin and rejects requests without one", async 
   assert.deepEqual(await response.json(), { error: "origin_required" });
 });
 
+test("logout returns credentialed CORS headers and expires the session cookie", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/logout", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "9".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://euseong1013.github.io");
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
+  assert.deepEqual(await response.json(), { logged_out: true });
+  assert.ok(calls.some(call => call.sql.startsWith("DELETE FROM sessions")));
+});
+
 test("preference endpoints require an authenticated user", async () => {
   const { env } = makeEnv();
   const getResponse = await worker.fetch(
