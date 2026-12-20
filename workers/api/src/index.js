@@ -89,7 +89,9 @@ async function startKakaoLogin(env) {
   if (!env.KAKAO_REST_API_KEY || !env.KAKAO_REDIRECT_URI) {
     return json({ error: "oauth_not_configured" }, 503);
   }
-  await env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= ?").bind(new Date().toISOString()).run();
+  const now = new Date().toISOString();
+  await env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= ?").bind(now).run();
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
   const state = randomToken();
   const stateHash = await sha256(state);
   const expiresAt = new Date(Date.now() + OAUTH_STATE_SECONDS * 1000).toISOString();
