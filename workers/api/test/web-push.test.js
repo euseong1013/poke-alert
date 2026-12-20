@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  encryptWebPushPayload, sendWebPush, __test,
+  encryptWebPushPayload, decryptSubscription, sendWebPush, __test,
 } from "../src/web-push.js";
 
 const encode = bytes => Buffer.from(bytes).toString("base64url");
@@ -118,4 +118,78 @@ test("sendWebPush fails closed when VAPID configuration is missing", async () =>
   const subscription = await subscriptionFixture();
   const result = await sendWebPush(subscription, "hello", {});
   assert.deepEqual(result, { status: "retry", code: "vapid_not_configured" });
+});
+
+async function hmac(keyBytes, data) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, data));
+}
+
+async function expand(prk, info, length) {
+  let previous = new Uint8Array(0);
+  const blocks = [];
+  for (let i = 1; blocks.length * 32 < length; i++) {
+    previous = await hmac(prk, Buffer.concat([previous, info, new Uint8Array([i])]));
+    blocks.push(previous);
+  }
+  return new Uint8Array(Buffer.concat(blocks).slice(0, length));
+}
+
+test("Web Push encrypted record can be decrypted by the subscriber using RFC 8291 derivation", async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"],
+  );
+  const publicRaw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/test-token",
+    keys: { p256dh: encode(publicRaw), auth: encode(auth) },
+  };
+  const payload = { title: "POKÉ ALERT", body: "새 소식" };
+  const encrypted = await encryptWebPushPayload(subscription, payload, {});
+  const serverPublic = await crypto.subtle.importKey(
+    "raw", encrypted.serverPublic, { name: "ECDH", namedCurve: "P-256" }, false, [],
+  );
+  const shared = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "ECDH", public: serverPublic }, pair.privateKey, 256,
+  ));
+  const keyInfo = Buffer.concat([
+    Buffer.from("WebPush: info\0"), Buffer.from(publicRaw), Buffer.from(encrypted.serverPublic),
+  ]);
+  const authPrk = await hmac(auth, shared);
+  const ikm = await expand(authPrk, keyInfo, 32);
+  const prk = await hmac(encrypted.salt, ikm);
+  const cek = await expand(prk, Buffer.from("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await expand(prk, Buffer.from("Content-Encoding: nonce\0"), 12);
+  const aesKey = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["decrypt"]);
+  const plaintext = new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: nonce, tagLength: 128 }, aesKey, encrypted.ciphertext,
+  ));
+  assert.equal(plaintext.at(-1), 2);
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(plaintext.slice(0, -1))), payload);
+});
+
+test("encrypted stored subscription is bound to its user and key version", async () => {
+  const keyBytes = crypto.getRandomValues(new Uint8Array(32));
+  const env = { PUSH_ENCRYPTION_KEY: encode(keyBytes), PUSH_ENCRYPTION_KEY_VERSION: "3" };
+  const userId = "user-abc";
+  const endpointHash = "b".repeat(64);
+  const subscription = await subscriptionFixture();
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt"]);
+  const aad = new TextEncoder().encode(`${userId}:${endpointHash}:3`);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: aad }, key,
+    new TextEncoder().encode(JSON.stringify(subscription)),
+  );
+  const record = {
+    endpoint_hash: endpointHash,
+    payload_iv: encode(iv),
+    payload_ciphertext: encode(new Uint8Array(ciphertext)),
+    encryption_key_version: 3,
+  };
+  assert.deepEqual(await decryptSubscription(record, env, userId), subscription);
+  await assert.rejects(decryptSubscription(record, env, "different-user"));
+  await assert.rejects(decryptSubscription({ ...record, encryption_key_version: 2 }, env, userId),
+    /push_key_version_unavailable/);
 });
