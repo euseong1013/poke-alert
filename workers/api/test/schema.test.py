@@ -65,7 +65,8 @@ push_columns = {
     row[1] for row in db.execute("PRAGMA table_info(push_subscriptions)")
 }
 assert {
-    "user_id", "endpoint_hash", "payload_ciphertext", "payload_iv", "revoked_at"
+    "user_id", "endpoint_hash", "payload_ciphertext", "payload_iv",
+    "encryption_key_version", "revoked_at"
 } <= push_columns
 
 db.execute(
