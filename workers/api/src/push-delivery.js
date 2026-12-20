@@ -93,6 +93,7 @@ export async function processPushBatch(env, {
     let retry = false;
     let permanentFailure = false;
     let expired = 0;
+    let inactiveSubscriptions = 0;
     let lastCode = null;
     let eligibilityLost = false;
 
@@ -118,7 +119,10 @@ export async function processPushBatch(env, {
         eligibilityLost = true;
         break;
       }
-      if (!eligibility.subscription_active) continue;
+      if (!eligibility.subscription_active) {
+        inactiveSubscriptions++;
+        continue;
+      }
 
       let subscription;
       try {
@@ -168,9 +172,10 @@ export async function processPushBatch(env, {
       status = "pending";
       nextAttempt = new Date(now + RETRY_DELAYS_MS[Math.min(Number(delivery.attempts) - 1, RETRY_DELAYS_MS.length - 1)]).toISOString();
       counts.retried++;
-    } else if (!retry && !permanentFailure && expired > 0) {
+    } else if (!retry && !permanentFailure && (expired > 0 || inactiveSubscriptions > 0)) {
       status = "skipped";
       counts.skipped++;
+      if (!lastCode) lastCode = "no_active_subscription";
     } else {
       status = "failed";
       counts.failed++;
