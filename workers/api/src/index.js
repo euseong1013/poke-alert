@@ -36,6 +36,14 @@ function corsOrigin(request, env) {
   return allowed.includes(origin) ? origin : false;
 }
 
+function hasJsonContentType(request) {
+  const mediaType = (request.headers.get("content-type") || "")
+    .split(";", 1)[0]
+    .trim()
+    .toLowerCase();
+  return mediaType === "application/json";
+}
+
 function randomToken(bytes = 32) {
   const data = crypto.getRandomValues(new Uint8Array(bytes));
   return Array.from(data, value => value.toString(16).padStart(2, "0")).join("");
@@ -261,7 +269,7 @@ export default {
       if (!secret || authorization !== `Bearer ${secret}`) {
         return json({ error: "unauthorized" }, 401);
       }
-      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+      if (!hasJsonContentType(request)) {
         return json({ error: "json_required" }, 415);
       }
       let body;
@@ -372,7 +380,7 @@ export default {
     if (url.pathname === "/api/v1/preferences" && request.method === "POST") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
-      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+      if (!hasJsonContentType(request)) {
         return json({ error: "json_required" }, 415, origin);
       }
       let body;
@@ -450,7 +458,7 @@ export default {
     if (url.pathname === "/api/v1/consents" && request.method === "POST") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
-      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+      if (!hasJsonContentType(request)) {
         return json({ error: "json_required" }, 415, origin);
       }
       let body;
@@ -526,7 +534,7 @@ export default {
     if (url.pathname === "/api/v1/account/delete" && request.method === "POST") {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
-      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+      if (!hasJsonContentType(request)) {
         return json({ error: "json_required" }, 415, origin);
       }
       let body;
