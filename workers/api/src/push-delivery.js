@@ -161,13 +161,13 @@ export async function processPushBatch(env, {
     if (expired) counts.expired_subscriptions += expired;
     let status;
     let nextAttempt = null;
-    if (eligibilityLost) {
+    if (sent) {
+      status = "sent";
+      counts.sent++;
+    } else if (eligibilityLost) {
       status = "skipped";
       counts.skipped++;
       lastCode = "eligibility_changed";
-    } else if (sent) {
-      status = "sent";
-      counts.sent++;
     } else if (retry && Number(delivery.attempts) < MAX_ATTEMPTS) {
       status = "pending";
       nextAttempt = new Date(now + RETRY_DELAYS_MS[Math.min(Number(delivery.attempts) - 1, RETRY_DELAYS_MS.length - 1)]).toISOString();
