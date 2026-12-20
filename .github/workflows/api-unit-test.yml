@@ -11,6 +11,7 @@ on:
       - 'docs/push-*.js'
       - 'docs/account-client.js'
       - 'test/account-client.test.mjs'
+      - 'test/push-sw.test.mjs'
       - 'wrangler.pages.example.jsonc'
       - 'package.json'
       - '.github/workflows/api-unit-test.yml'
@@ -33,6 +34,8 @@ jobs:
         run: npm run test:api
       - name: 계정 API 클라이언트 테스트
         run: npm run test:account
+      - name: Web Push 서비스 워커 보안 테스트
+        run: npm run test:push-sw
       - name: D1 스키마 마이그레이션 검증
         run: python3 workers/api/test/schema.test.py
       - name: Web Push 브라우저 코드 구문 검사
