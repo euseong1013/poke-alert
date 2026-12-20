@@ -95,6 +95,7 @@ test("Web Push subscription requires current notification consent and stores enc
   assert.match(insert.values[2], /^[a-f0-9]{64}$/);
   assert.match(insert.values[3], /^[A-Za-z0-9_-]+$/);
   assert.match(insert.values[4], /^[A-Za-z0-9_-]+$/);
+  assert.equal(insert.values[5], 1);
   assert.notEqual(insert.values[3], JSON.stringify(VALID_PUSH_SUBSCRIPTION));
 });
 
