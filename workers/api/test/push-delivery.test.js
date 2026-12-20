@@ -1,0 +1,101 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { processPushBatch } from "../src/push-delivery.js";
+
+function fakeEnv({ claimed = [], subscriptions = [] } = {}) {
+  const calls = [];
+  const DB = {
+    prepare(sql) {
+      const call = { sql, values: [] };
+      calls.push(call);
+      return {
+        bind(...values) { call.values = values; return this; },
+        async all() {
+          if (sql.startsWith("UPDATE deliveries SET status = 'sending'")) return { results: claimed };
+          if (sql.startsWith("SELECT a.id AS announcement_id")) return { results: subscriptions };
+          return { results: [] };
+        },
+        async run() { return { success: true, meta: { changes: 1 } }; },
+      };
+    },
+  };
+  return { env: { DB }, calls };
+}
+
+const delivery = { id: "delivery-1", user_id: "user-1", announcement_id: "news-1", attempts: 1 };
+const subscriptionRecord = {
+  announcement_id: "news-1",
+  title: "새 카드 상품",
+  url: "https://pokemonkorea.co.kr/news/123",
+  kind: "product",
+  endpoint_hash: "a".repeat(64),
+  payload_ciphertext: "ciphertext",
+  payload_iv: "iv",
+  encryption_key_version: 1,
+};
+
+test("queue claim is atomic and rechecks active account, preferences and notification consent", async () => {
+  const { env, calls } = fakeEnv();
+  const result = await processPushBatch(env, { now: 1_800_000_000_000, limit: 999 });
+  assert.deepEqual(result, {
+    claimed: 0, sent: 0, retried: 0, failed: 0, skipped: 0, expired_subscriptions: 0,
+  });
+  const claim = calls[0];
+  assert.match(claim.sql, /^UPDATE deliveries SET status = 'sending'/);
+  assert.match(claim.sql, /u\.status = 'active'/);
+  assert.match(claim.sql, /p\.notifications_enabled = 1/);
+  assert.match(claim.sql, /document_type = 'notification'/);
+  assert.match(claim.sql, /ps\.revoked_at IS NULL/);
+  assert.equal(claim.values[2], 50);
+});
+
+test("successful delivery marks the queue item sent", async () => {
+  const { env, calls } = fakeEnv({ claimed: [delivery], subscriptions: [subscriptionRecord] });
+  let payload;
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async (_subscription, data) => { payload = data; return { status: "sent" }; },
+  });
+  assert.equal(result.sent, 1);
+  assert.equal(payload.title, "POKÉ ALERT");
+  assert.match(payload.body, /새 카드 상품/);
+  assert.equal(payload.url, subscriptionRecord.url);
+  const update = calls.at(-1);
+  assert.match(update.sql, /SET status = \?, next_attempt_at = \?, sent_at = \?/);
+  assert.equal(update.values[0], "sent");
+});
+
+test("temporary provider errors schedule bounded retry instead of losing delivery", async () => {
+  const { env, calls } = fakeEnv({ claimed: [delivery], subscriptions: [subscriptionRecord] });
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async () => ({ status: "retry", code: "503" }),
+  });
+  assert.equal(result.retried, 1);
+  const update = calls.at(-1);
+  assert.equal(update.values[0], "pending");
+  assert.equal(update.values[1], new Date(1_800_000_060_000).toISOString());
+  assert.equal(update.values[3], "503");
+});
+
+test("expired subscriptions are revoked and delivery is skipped when no device remains", async () => {
+  const { env, calls } = fakeEnv({ claimed: [delivery], subscriptions: [subscriptionRecord] });
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async () => ({ status: "expired", code: "410" }),
+  });
+  assert.equal(result.expired_subscriptions, 1);
+  assert.equal(result.skipped, 1);
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions SET revoked_at")));
+  assert.equal(calls.at(-1).values[0], "skipped");
+});
+
+test("deliveries with no active subscription are safely skipped", async () => {
+  const { env, calls } = fakeEnv({ claimed: [delivery], subscriptions: [] });
+  const result = await processPushBatch(env);
+  assert.equal(result.skipped, 1);
+  assert.match(calls.at(-1).sql, /no_active_subscription/);
+});
