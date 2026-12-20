@@ -13,6 +13,7 @@
     "test:push-client": "node --test test/push-client.test.mjs",
     "test:pages-config": "node --test test/pages-config.test.mjs",
     "test:web-push": "node --test workers/api/test/web-push.test.js",
-    "test:push-dispatch": "node --test test/dispatch-push.test.mjs"
+    "test:push-dispatch": "node --test test/dispatch-push.test.mjs",
+    "test:announcement-sync": "node --test test/sync-announcements.test.mjs"
   }
 }
