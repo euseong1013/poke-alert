@@ -34,7 +34,7 @@ test("loading the push client never requests browser notification permission", (
 
 test("server-side consent is checked before the browser permission prompt", async () => {
   setGlobal("navigator", { serviceWorker: {} });
-  setGlobal("window", { PushManager: {} });
+  setGlobal("window", { PushManager: {}, Notification: true });
   setGlobal("Notification", {
     async requestPermission() {
       permissionCalls++;
