@@ -129,3 +129,42 @@ assert any("deliveries_user_history_idx" in row[3] for row in history_plan), (
     f"Delivery-history query did not use its account index: {history_plan}"
 )
 print("Per-account delivery-history index and query plan: PASS")
+
+# A changed notification-consent document version must invalidate the old opt-in.
+db.execute(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
+    "VALUES (?, ?, 'notification', ?)",
+    ("notification-consent-v1", "user-2", "1.0"),
+)
+
+def has_current_notification_consent(user_id, version):
+    row = db.execute(
+        "SELECT 1 FROM consent_records c WHERE c.user_id = ? "
+        "AND c.document_type = 'notification' AND c.document_version = ? "
+        "AND c.withdrawn_at IS NULL "
+        "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 "
+        "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification') "
+        "LIMIT 1",
+        (user_id, version),
+    ).fetchone()
+    return row is not None
+
+assert not has_current_notification_consent("user-2", "2.0"), (
+    "An older notification-consent version must not authorize current delivery"
+)
+db.execute(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
+    "VALUES (?, ?, 'notification', ?)",
+    ("notification-consent-v2", "user-2", "2.0"),
+)
+assert has_current_notification_consent("user-2", "2.0"), (
+    "The current notification-consent version should authorize delivery"
+)
+db.execute(
+    "UPDATE consent_records SET withdrawn_at = '2026-12-20T00:00:00Z' "
+    "WHERE id = 'notification-consent-v2'"
+)
+assert not has_current_notification_consent("user-2", "2.0"), (
+    "Withdrawn notification consent must not authorize delivery"
+)
+print("Notification consent version changes and withdrawal: PASS")
