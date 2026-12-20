@@ -8,6 +8,7 @@ on:
       - 'workers/api/**'
       - 'functions/**'
       - 'docs/_routes.json'
+      - 'docs/push-*.js'
       - 'wrangler.pages.example.jsonc'
       - 'package.json'
       - '.github/workflows/api-unit-test.yml'
@@ -30,3 +31,7 @@ jobs:
         run: npm run test:api
       - name: D1 스키마 마이그레이션 검증
         run: python3 workers/api/test/schema.test.py
+      - name: Web Push 브라우저 코드 구문 검사
+        run: |
+          node --check docs/push-client.js
+          node --check docs/push-sw.js
