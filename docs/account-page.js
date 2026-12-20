@@ -140,7 +140,7 @@ function showAccount(preferences, deliveries, consents) {
     const list = element("ul", "list");
     for (const item of deliveries.slice(0, 20)) {
       const row = element("li", "", item.title || "제목 없는 소식");
-      const detail = [item.kind === "raffle" ? "추첨·응모" : "신상품", item.status, item.updated_at].filter(Boolean).join(" · ");
+      const detail = [item.kind === "raffle" ? "추첨·응모" : "신상품", item.status, item.sent_at || item.created_at].filter(Boolean).join(" · ");
       row.append(element("div", "muted", detail));
       list.append(row);
     }
