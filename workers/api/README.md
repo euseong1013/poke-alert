@@ -7,6 +7,9 @@
 - `GET /auth/kakao/start`: 카카오 OAuth 로그인 시작 (일회용 state 저장)
 - `GET /auth/kakao/callback`: state 검증, 인가 코드 교환, 최소 사용자 식별자 조회, 세션 발급
 - `GET /api/v1/session`: 현재 로그인 세션 확인
+- `GET /api/v1/push/public-key`: 설정된 Web Push 공개 키 조회
+- `POST /api/v1/push/subscriptions`: 알림 동의가 유효한 회원의 브라우저 구독 저장
+- `POST /api/v1/push/subscriptions/revoke`: 현재 회원의 브라우저 구독 철회
 - `GET /api/v1/preferences`: 내 알림 설정 조회
 - `POST /api/v1/preferences`: 내 알림 설정 일부 변경
 - `POST /api/v1/logout`: 현재 서비스 세션 종료
@@ -23,7 +26,7 @@
 - 동기화는 정상 모니터 결과를 전체 스냅샷으로 처리합니다. 이번 결과에서 사라진 소식은 비활성화하고, 현재 결과는 다시 upsert하여 오래되거나 조건에서 제외된 소식이 공개 API에 남지 않게 합니다.
 - `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달
 - 모니터가 정상 완료된 경우 개인 카카오 알림은 다인용 DB 동기화 실패와 분리해 계속 실행합니다. 다인용 API 장애가 기존 개인 알림을 막지 않도록 했습니다.
-- `migrations/0001_initial.sql`~`0003_drop_unused_oauth_tokens.sql`: 회원, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 테이블
+- `migrations/0001_initial.sql`~`0004_push_subscriptions.sql`: 회원, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 및 암호화된 Web Push 구독 테이블
 - `wrangler.example.jsonc`: 실제 계정 값이 들어가기 전 설정 예시
 
 ## 보안 설계 원칙
@@ -36,6 +39,9 @@
 - POST 요청은 허용된 Origin이 있어야 합니다.
 - 허용된 웹사이트 Origin만 CORS에 등록하고, 세션 쿠키를 사용하는 브라우저 요청에는 자격 증명 허용 헤더를 함께 반환합니다. `ALLOWED_ORIGINS`가 비어 있거나 누락되면 브라우저 Origin을 모두 거부하는 fail-closed 방식입니다.
 - 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
+- Web Push 구독은 알림 동의와 알림 설정이 활성화된 회원만 등록할 수 있습니다. 구독 endpoint는 해시로 색인하고, 실제 endpoint 및 브라우저 키 정보는 AES-GCM으로 암호화해 저장합니다. 암호화 키는 `PUSH_ENCRYPTION_KEY` Secret으로만 설정하며, 허용된 주요 브라우저 푸시 서비스 호스트만 등록됩니다.
+- 알림 동의를 거절·철회하거나 전체 알림을 끄면 해당 계정의 기존 Web Push 구독도 즉시 폐기 처리됩니다. 계정 삭제 시 외래 키 cascade로 구독 기록도 삭제됩니다.
+- 현재는 구독 저장·철회 API까지만 구현되어 있습니다. 실제 푸시 발송 작업자와 브라우저 화면 연결은 별도 테스트 및 운영 승인 전까지 활성화하지 않습니다.
 - 정상 모니터 스냅샷을 동기화할 때 활성 회원 중 알림 수신을 켜고 최신 알림 동의가 유효한 계정에만 발송 대기 항목을 생성합니다. 상품·추첨 설정도 각각 적용하며, 중복 항목은 DB 고유 제약으로 차단합니다. 모니터 결과에서 사라진 소식의 미발송 항목은 `skipped` 처리합니다. 회원이 알림을 끄거나 동의를 철회해도 해당 회원의 미발송 대기 항목은 즉시 `skipped` 처리합니다.
 - 회원 탈퇴는 로그인 세션과 명시적 `DELETE` 확인을 요구하며, 사용자 행 삭제 시 외래 키 `ON DELETE CASCADE`로 세션·개인 설정·동의 기록·발송 기록을 함께 정리합니다.
 - 약관과 개인정보 필수 동의는 각각 `TERMS_VERSION`, `PRIVACY_VERSION`에 설정된 버전으로 기록합니다. 알림 동의는 선택 사항이며, 동의하지 않으면 기존 알림 동의도 철회하고 대기 중인 발송을 취소합니다. 별도 알림 동의 철회 API도 제공합니다.
@@ -51,7 +57,7 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 - `docs/_routes.json`은 해당 경로만 Pages Functions로 전달하고 나머지 정적 파일은 그대로 제공합니다.
 - `wrangler.pages.example.jsonc`는 Pages 빌드 출력 폴더(`docs`)와 D1 바인딩 예시입니다.
 - Pages 배포 시 실제 Pages 주소로 `ALLOWED_ORIGINS`와 `FRONTEND_URL`을 설정하고, 카카오 개발자 콘솔의 Redirect URI를 `https://실제-Pages-주소/auth/kakao/callback`으로 등록해야 합니다.
-- `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`은 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다.
+- `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`, `PUSH_ENCRYPTION_KEY`는 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다. `VAPID_PUBLIC_KEY`는 공개 설정값이며, 실제 발송 작업자를 구현할 때 VAPID 개인 키는 별도 Secret으로 관리합니다.
 - D1 데이터베이스 ID와 실제 약관·개인정보 문서 검토가 끝나기 전에는 배포하지 않습니다.
 - 운영 준비가 승인되면 예시 파일을 저장소 루트의 `wrangler.jsonc`로 복사하고 실제 D1 ID를 설정합니다. 그 뒤 보호자와 함께 `npx wrangler d1 migrations apply poke-alert-db --remote`로 마이그레이션을 적용하고, Pages 프로젝트의 빌드 출력 폴더를 `docs`로 지정합니다. 이 단계는 실제 Cloudflare 계정에 변경을 가하므로 현재 자동으로 실행하지 않습니다.
 
@@ -63,15 +69,15 @@ GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우�
 2. 실제 약관·개인정보 처리방침 문서 작성 및 보호자·전문가 검토
 3. Cloudflare Pages same-site 쿠키 동작을 실제 브라우저에서 검증
 4. `POKE_ALERT_API_URL` 및 `POKE_ALERT_INGEST_SECRET` GitHub Actions Secret 설정 후 모니터 결과를 D1에 동기화
-5. Web Push 구독·발송 구조 설계 (알림 채널 결정 후)
-6. Web Push 구독 저장 및 발송 작업자 구현
+5. Web Push 브라우저 구독 화면 연결 및 권한 안내 설계
+6. Web Push 발송 작업자와 만료·실패 구독 정리 구현
 7. 중복 방지 큐 처리·재시도·실패 복구 테스트
 8. 자동화·부하·보안 테스트
 
 ## 테스트
 
 - `npm run test:api`: API의 D1 연결 오류, 공식 도메인 필터, 잘못된 분류, 조회 개수 제한, CORS, HTTP 메서드를 검사합니다.
-- API 단위 테스트 및 D1 스키마 검증을 CI에서 실행 (계정 탈퇴 확인 테스트 포함)
+- API 단위 테스트 및 D1 스키마 검증을 CI에서 실행 (계정 탈퇴 및 Web Push 구독 암호화·철회 테스트 포함)
 - SQLite에서 초기 D1 스키마 SQL 실행 검증 통과
 - GitHub Actions의 `multi-user-api-tests`가 이 브랜치의 API 변경을 검사합니다.
 
