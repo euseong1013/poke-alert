@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clearPreparedPushNotifications, enablePushNotifications, preparePushNotifications } from "../docs/push-client.js";
+import { clearPreparedPushNotifications, disablePushNotifications, enablePushNotifications, preparePushNotifications } from "../docs/push-client.js";
 
 const names = ["navigator", "window", "Notification", "fetch"];
 const original = new Map(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
@@ -194,4 +194,21 @@ test("explicit invalidation clears a prepared permission step", async () => {
   await preparePushNotifications();
   clearPreparedPushNotifications();
   await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+});
+
+
+test("disabling notifications invalidates a prepared permission step", async () => {
+  setGlobal("navigator", { serviceWorker: { async getRegistration() { return null; } } });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
+  const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  setGlobal("fetch", async () => ({
+    ok: true,
+    status: 200,
+    async json() { return { public_key: publicKey }; },
+  }));
+  await preparePushNotifications();
+  await disablePushNotifications();
+  await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+  assert.equal(permissionCalls, 0);
 });
