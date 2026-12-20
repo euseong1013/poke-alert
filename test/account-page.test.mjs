@@ -49,6 +49,11 @@ before(async () => {
         return;
       }
       if (path === "/api/v1/push/subscriptions/revoke" && method === "POST") {
+        if (state.failRevoke) {
+          res.writeHead(503, { "content-type": "application/json" });
+          res.end('{"error":"service_unavailable"}');
+          return;
+        }
         res.writeHead(200, { "content-type": "application/json" });
         res.end('{"revoked":true}');
         return;
@@ -243,5 +248,17 @@ test("회원 탈퇴 전에 서버 구독과 브라우저 구독을 먼저 해제
   assert.ok(revokeIndex >= 0);
   assert.ok(deleteIndex > revokeIndex);
   assert.equal(await page.evaluate(() => window.__localPushUnsubscribed), true);
+  await context.close();
+});
+
+test("알림 동의 철회 후 로컬 구독 정리 실패 메시지를 화면에 유지한다", async () => {
+  state = { authenticated: true, consented: true, notificationConsent: true, failRevoke: true, requests: [] };
+  const { page, context } = await openAccount({ withPush: true });
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  await page.getByRole("button", { name: "알림 동의 철회" }).click();
+  await page.getByRole("status").filter({ hasText: "서버 알림 동의는 철회했지만 이 브라우저의 구독을 정리하지 못했습니다." }).waitFor();
+  assert.equal(await page.evaluate(() => window.__localPushUnsubscribed || false), false);
+  assert.equal(state.requests.some(item => item.path === "/api/v1/consents/notification/withdraw"), true);
+  assert.equal(state.requests.some(item => item.path === "/api/v1/push/subscriptions/revoke"), true);
   await context.close();
 });
