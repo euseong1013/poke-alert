@@ -123,6 +123,7 @@ test("Kakao login start creates a hashed one-time state and redirects to Kakao",
   assert.equal(target.searchParams.get("client_id"), "test-rest-key");
   assert.equal(target.searchParams.get("redirect_uri"), env.KAKAO_REDIRECT_URI);
   assert.match(target.searchParams.get("state"), /^[a-f0-9]{64}$/);
+  assert.ok(response.headers.get("Set-Cookie").includes("__Host-poke_oauth_state=" + target.searchParams.get("state"));
   const insert = calls.find(call => call.sql.includes("INSERT INTO oauth_states"));
   assert.ok(insert);
   assert.notEqual(insert.values[0], target.searchParams.get("state"));
@@ -141,7 +142,9 @@ test("Kakao login start fails safely when configuration is missing", async () =>
 test("Kakao callback rejects missing or invalid state before token exchange", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
-    new Request("https://api.example.test/auth/kakao/callback?code=not-a-real-code&state=invalid"),
+    new Request("https://api.example.test/auth/kakao/callback?code=not-a-real-code&state=invalid", {
+      headers: { Cookie: "__Host-poke_oauth_state=invalid" },
+    }),
     env,
   );
   assert.equal(response.status, 400);
@@ -239,4 +242,17 @@ test("preference endpoint rejects unknown settings and non-boolean values", asyn
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { error: "invalid_preferences" });
   }
+});
+
+test("Kakao callback rejects a state cookie mismatch", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/auth/kakao/callback?code=not-a-real-code&state=expected", {
+      headers: { Cookie: "__Host-poke_oauth_state=attacker-controlled" },
+    }),
+    env,
+  );
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("Location"), /login=cancelled/);
+  assert.match(response.headers.get("Set-Cookie"), /Max-Age=0/);
 });
