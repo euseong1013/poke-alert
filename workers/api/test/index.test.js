@@ -26,7 +26,8 @@ function makeEnv(rows = []) {
       };
     },
   };
-  return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io" }, calls };
+  DB.batch = async statements => ({ success: true, statements: statements.length });
+  return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
 
 test("health endpoint checks D1 and returns a minimal status", async () => {
@@ -321,4 +322,70 @@ test("account deletion rejects requests without an authenticated session", async
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "unauthorized" });
   assert.equal(calls.some(call => call.sql.startsWith("DELETE FROM users")), false);
+});
+
+test("consent recording requires explicit terms and privacy acceptance", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/consents", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "e".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        accept_terms: false,
+        accept_privacy: true,
+        accept_notifications: false,
+      }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "invalid_consent" });
+  assert.equal(calls.length, 1); // only the authenticated-session lookup
+});
+
+test("consent recording stores required agreements and only stores optional notification consent when accepted", async () => {
+  const { env, calls } = makeEnv();
+  let batchCount = 0;
+  env.DB.batch = async statements => { batchCount = statements.length; return { success: true }; };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/consents", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "f".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        accept_terms: true,
+        accept_privacy: true,
+        accept_notifications: false,
+      }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { saved: true, notifications_accepted: false });
+  assert.equal(batchCount, 2);
+  assert.ok(calls.some(call => call.sql.includes("FROM sessions")));
+});
+
+test("notification consent can be withdrawn without deleting the account", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/consents/notification/withdraw", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "1".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { withdrawn: true, records_updated: 0 });
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE consent_records")));
 });
