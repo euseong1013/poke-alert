@@ -530,8 +530,16 @@ test("consent recording stores required agreements and only stores optional noti
   );
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), { saved: true, notifications_accepted: false });
-  assert.equal(batchCount, 2);
+  assert.equal(batchCount, 4);
   assert.ok(calls.some(call => call.sql.includes("FROM sessions")));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE consent_records") &&
+    call.sql.includes("document_type = 'notification'")
+  ));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE deliveries SET status = 'skipped'") &&
+    call.sql.includes("WHERE user_id = ? AND status = 'pending'")
+  ));
 });
 
 test("notification consent can be withdrawn without deleting the account", async () => {
