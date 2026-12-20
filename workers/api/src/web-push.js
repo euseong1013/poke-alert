@@ -136,6 +136,9 @@ export async function encryptWebPushPayload(subscription, payload, env) {
 
 export async function sendWebPush(subscription, payload, env, fetchImpl = fetch) {
   if (!validEndpoint(subscription?.endpoint)) return { status: "invalid", code: "invalid_endpoint" };
+  if (!env?.VAPID_PUBLIC_KEY || !env?.VAPID_PRIVATE_KEY || !env?.VAPID_SUBJECT) {
+    return { status: "retry", code: "vapid_not_configured" };
+  }
   try {
     const encrypted = await encryptWebPushPayload(subscription, payload, env);
     const token = await makeVapidToken(subscription.endpoint, env);
