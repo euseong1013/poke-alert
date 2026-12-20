@@ -44,6 +44,19 @@
 - 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
 - 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다. 모니터 동기화는 `INGEST_SECRET` Worker Secret과 GitHub Actions의 `POKE_ALERT_INGEST_SECRET`가 일치하고, `POKE_ALERT_API_URL`이 설정된 경우에만 실행됩니다. 비밀값은 저장소에 커밋하지 않습니다.
 
+## 같은 사이트 배포 구조 (Cloudflare Pages 준비)
+
+GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우저의 서드파티 쿠키 제한으로 로그인 세션이 차단될 수 있습니다. 이를 피하기 위해 Cloudflare Pages에서 정적 화면과 API를 같은 사이트로 제공하는 배포 어댑터를 준비했습니다.
+
+- `functions/[[path]].js`는 `/api/*` 및 `/auth/*` 요청을 기존 Worker API 코드로 전달합니다.
+- `docs/_routes.json`은 해당 경로만 Pages Functions로 전달하고 나머지 정적 파일은 그대로 제공합니다.
+- `wrangler.pages.example.jsonc`는 Pages 빌드 출력 폴더(`docs`)와 D1 바인딩 예시입니다.
+- Pages 배포 시 실제 Pages 주소로 `ALLOWED_ORIGINS`와 `FRONTEND_URL`을 설정하고, 카카오 개발자 콘솔의 Redirect URI를 `https://실제-Pages-주소/auth/kakao/callback`으로 등록해야 합니다.
+- `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`은 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다.
+- D1 데이터베이스 ID와 실제 약관·개인정보 문서 검토가 끝나기 전에는 배포하지 않습니다.
+
+현재 GitHub Pages 운영 화면은 그대로 유지됩니다. Cloudflare Pages 프로젝트 생성, 계정 연결, 실제 도메인 설정 및 배포는 보호자와 함께 계정 조건을 확인한 뒤 진행해야 합니다.
+
 ## 다음 구현 단계
 
 1. 카카오 연결 해제의 별도 재인증·공식 unlink 절차 검토
