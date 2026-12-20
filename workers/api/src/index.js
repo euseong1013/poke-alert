@@ -281,7 +281,12 @@ export default {
       );
       if (!valid) return json({ error: "invalid_announcement" }, 400);
       try {
-        const statements = [];
+        // Treat each healthy monitor result as a complete snapshot. Mark old rows
+        // inactive in the same D1 batch, then reactivate/upsert the current items.
+        // This keeps items removed by the monitor's age/eligibility rules out of the public API.
+        const statements = [
+          env.DB.prepare("UPDATE announcements SET active = 0 WHERE active = 1"),
+        ];
         for (const item of rows) {
           const parsedDate = item.date.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/);
           if (!parsedDate) return json({ error: "invalid_announcement_date" }, 400);
