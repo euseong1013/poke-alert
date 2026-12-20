@@ -13,7 +13,12 @@ function makeEnv(rows = []) {
           return this;
         },
         async first() {
-          if (calls[calls.length - 1].sql.includes("DELETE FROM oauth_states")) return null;
+          const sql = calls[calls.length - 1].sql;
+          if (sql.includes("DELETE FROM oauth_states")) return null;
+          if (sql.includes("FROM sessions")) return { id: "user-1", created_at: "2026-12-20T00:00:00Z" };
+          if (sql.includes("FROM preferences")) {
+            return { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1 };
+          }
           return { ok: 1 };
         },
         async all() { return { results: rows }; },
@@ -187,3 +192,51 @@ test("preference endpoints require an authenticated user", async () => {
   assert.deepEqual(await postResponse.json(), { error: "unauthorized" });
 });
 
+
+test("authenticated user can update only their own notification preferences", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "a".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ product_enabled: false }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).preferences, {
+    notifications_enabled: 1,
+    product_enabled: 0,
+    raffle_enabled: 1,
+  });
+  const update = calls.find(call => call.sql.startsWith("UPDATE preferences"));
+  assert.deepEqual(update.values, [1, 0, 1, "user-1"]);
+});
+
+test("preference endpoint rejects unknown settings and non-boolean values", async () => {
+  const { env } = makeEnv();
+  for (const body of [
+    { email: "person@example.test" },
+    { product_enabled: "false" },
+    {},
+  ]) {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v1/preferences", {
+        method: "POST",
+        headers: {
+          Origin: "https://euseong1013.github.io",
+          Cookie: "__Host-poke_session=" + "b".repeat(64),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid_preferences" });
+  }
+});
