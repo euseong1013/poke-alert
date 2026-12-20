@@ -1,3 +1,5 @@
+import { clearPreparedPushNotifications } from "./push-client.js";
+
 const API_PREFIX = "/api/v1";
 
 export class AccountApiError extends Error {
@@ -68,6 +70,7 @@ export function updatePreferences(preferences) {
       keys.some(key => typeof preferences[key] !== "boolean")) {
     throw new TypeError("Invalid notification preferences");
   }
+  if (preferences.notifications_enabled === false) clearPreparedPushNotifications();
   return request(`${API_PREFIX}/preferences`, { method: "POST", body: preferences });
 }
 
@@ -86,6 +89,7 @@ export function saveConsents({ acceptTerms, acceptPrivacy, acceptNotifications }
   if (acceptTerms !== true || acceptPrivacy !== true || typeof acceptNotifications !== "boolean") {
     throw new TypeError("Required consent is missing");
   }
+  if (acceptNotifications === false) clearPreparedPushNotifications();
   return request(`${API_PREFIX}/consents`, {
     method: "POST",
     body: {
@@ -97,14 +101,17 @@ export function saveConsents({ acceptTerms, acceptPrivacy, acceptNotifications }
 }
 
 export function withdrawNotificationConsent() {
+  clearPreparedPushNotifications();
   return request(`${API_PREFIX}/consents/notification/withdraw`, { method: "POST", body: {} });
 }
 
 export function logout() {
+  clearPreparedPushNotifications();
   return request(`${API_PREFIX}/logout`, { method: "POST", body: {} });
 }
 
 export function deleteAccount() {
+  clearPreparedPushNotifications();
   return request(`${API_PREFIX}/account/delete`, {
     method: "POST",
     body: { confirm: "DELETE" }
