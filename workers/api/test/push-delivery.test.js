@@ -2,7 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { processPushBatch } from "../src/push-delivery.js";
 
-function fakeEnv({ claimed = [], subscriptions = [] } = {}) {
+function fakeEnv({
+  claimed = [],
+  subscriptions = [],
+  eligibility = { user_eligible: 1, subscription_active: 1 },
+} = {}) {
   const calls = [];
   const DB = {
     prepare(sql) {
@@ -14,6 +18,10 @@ function fakeEnv({ claimed = [], subscriptions = [] } = {}) {
           if (sql.startsWith("UPDATE deliveries SET status = 'sending'")) return { results: claimed };
           if (sql.startsWith("SELECT a.id AS announcement_id")) return { results: subscriptions };
           return { results: [] };
+        },
+        async first() {
+          if (sql.startsWith("SELECT CASE WHEN u.status")) return eligibility;
+          return null;
         },
         async run() { return { success: true, meta: { changes: 1 } }; },
       };
@@ -76,9 +84,51 @@ test("successful delivery marks the queue item sent", async () => {
   assert.match(preflight.sql, /document_type = 'notification'/);
   assert.match(preflight.sql, /document_version = \?/);
   assert.deepEqual(preflight.values, ["user-1", "news-1", env.NOTIFICATION_VERSION]);
+  const lastCheck = calls.find(call => call.sql.startsWith("SELECT CASE WHEN u.status"));
+  assert.ok(lastCheck);
+  assert.match(lastCheck.sql, /document_version = \\?/);
+  assert.match(lastCheck.sql, /ps.endpoint_hash = \\?/);
+  assert.deepEqual(lastCheck.values, [
+    env.NOTIFICATION_VERSION, subscriptionRecord.endpoint_hash, "news-1", "user-1",
+  ]);
   const update = calls.at(-1);
   assert.match(update.sql, /SET status = \?, next_attempt_at = \?, sent_at = \?/);
   assert.equal(update.values[0], "sent");
+});
+
+test("withdrawn consent or changed preferences prevent a device send", async () => {
+  const { env, calls } = fakeEnv({
+    claimed: [delivery],
+    subscriptions: [subscriptionRecord],
+    eligibility: { user_eligible: 0, subscription_active: 1 },
+  });
+  let sends = 0;
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async () => { sends++; return { status: "sent" }; },
+  });
+  assert.equal(sends, 0);
+  assert.equal(result.skipped, 1);
+  assert.equal(calls.at(-1).values[0], "skipped");
+  assert.equal(calls.at(-1).values[3], "eligibility_changed");
+});
+
+test("a device revoked after queue claim is not contacted", async () => {
+  const { env, calls } = fakeEnv({
+    claimed: [delivery],
+    subscriptions: [subscriptionRecord],
+    eligibility: { user_eligible: 1, subscription_active: 0 },
+  });
+  let sends = 0;
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async () => { sends++; return { status: "sent" }; },
+  });
+  assert.equal(sends, 0);
+  assert.equal(result.skipped, 1);
+  assert.equal(calls.at(-1).values[0], "skipped");
 });
 
 test("temporary provider errors schedule bounded retry instead of losing delivery", async () => {
