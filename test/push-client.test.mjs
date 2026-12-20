@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enablePushNotifications, preparePushNotifications } from "../docs/push-client.js";
+import { clearPreparedPushNotifications, enablePushNotifications, preparePushNotifications } from "../docs/push-client.js";
 
 const names = ["navigator", "window", "Notification", "fetch"];
 const original = new Map(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
@@ -24,6 +24,7 @@ function restoreGlobals() {
 }
 
 test.afterEach(() => {
+  clearPreparedPushNotifications();
   restoreGlobals();
   permissionCalls = 0;
 });
@@ -146,4 +147,44 @@ test("server-side consent preflight fails before the browser permission prompt",
   assert.equal(requestOptions.credentials, "same-origin");
   assert.equal(requestOptions.redirect, "error");
   assert.ok(requestOptions.signal instanceof AbortSignal);
+});
+
+
+test("a newer preflight supersedes an older request that resolves later", async () => {
+  const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  let resolveOlder;
+  let calls = 0;
+  setGlobal("fetch", () => {
+    calls++;
+    if (calls === 1) {
+      return new Promise(resolve => { resolveOlder = resolve; });
+    }
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      async json() { return { public_key: publicKey }; },
+    });
+  });
+
+  const older = preparePushNotifications();
+  await preparePushNotifications();
+  resolveOlder({
+    ok: true,
+    status: 200,
+    async json() { return { public_key: publicKey }; },
+  });
+  await assert.rejects(older, /새 요청으로 대체/);
+  await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+});
+
+test("explicit invalidation clears a prepared permission step", async () => {
+  const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  setGlobal("fetch", async () => ({
+    ok: true,
+    status: 200,
+    async json() { return { public_key: publicKey }; },
+  }));
+  await preparePushNotifications();
+  clearPreparedPushNotifications();
+  await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
 });
