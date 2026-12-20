@@ -104,6 +104,7 @@ export async function enablePushNotifications() {
 
 /** Revoke the server record and browser subscription after an explicit user action. */
 export async function disablePushNotifications() {
+  clearPreparedPushNotifications();
   if (!("serviceWorker" in navigator)) return { disabled: true, found: false };
 
   const registration = await navigator.serviceWorker.getRegistration("/");
