@@ -132,9 +132,9 @@ print("Per-account delivery-history index and query plan: PASS")
 
 # A changed notification-consent document version must invalidate the old opt-in.
 db.execute(
-    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
-    "VALUES (?, ?, 'notification', ?)",
-    ("notification-consent-v1", "user-2", "1.0"),
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, ?, 'notification', ?, ?)",
+    ("notification-consent-v1", "user-2", "1.0", "2026-12-19T00:00:00Z"),
 )
 
 def has_current_notification_consent(user_id, version):
@@ -153,9 +153,9 @@ assert not has_current_notification_consent("user-2", "2.0"), (
     "An older notification-consent version must not authorize current delivery"
 )
 db.execute(
-    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
-    "VALUES (?, ?, 'notification', ?)",
-    ("notification-consent-v2", "user-2", "2.0"),
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, ?, 'notification', ?, ?)",
+    ("notification-consent-v2", "user-2", "2.0", "2026-12-20T00:00:00Z"),
 )
 assert has_current_notification_consent("user-2", "2.0"), (
     "The current notification-consent version should authorize delivery"
