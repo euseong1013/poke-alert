@@ -30,6 +30,8 @@ async function readJson(response) {
  * Call this after the user has chosen to configure notifications; it never prompts.
  */
 export async function preparePushNotifications() {
+  // A failed re-check must never leave an earlier successful preflight usable.
+  preparedPublicKey = null;
   const keyResponse = await fetch(PUSH_API.publicKey, {
     credentials: "same-origin",
     cache: "no-store",
