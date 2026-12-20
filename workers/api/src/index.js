@@ -418,6 +418,17 @@ export default {
     if (url.pathname === "/auth/kakao/callback" && request.method === "GET") {
       return completeKakaoLogin(request, env);
     }
+    if (url.pathname === "/api/v1/push/public-key" && request.method === "GET") {
+      try {
+        const publicKey = decodeBase64Url(env.VAPID_PUBLIC_KEY || "");
+        if (publicKey.length !== 65 || publicKey[0] !== 4) {
+          return json({ error: "push_not_configured" }, 503, origin);
+        }
+        return json({ public_key: env.VAPID_PUBLIC_KEY }, 200, origin);
+      } catch {
+        return json({ error: "push_not_configured" }, 503, origin);
+      }
+    }
     if (url.pathname === "/api/v1/session" && request.method === "GET") {
       const user = await currentUser(request, env);
       return json(user ? { authenticated: true, user: { id: user.id, created_at: user.created_at } }
@@ -617,6 +628,73 @@ export default {
         });
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
+
+    if (url.pathname === "/api/v1/push/subscriptions" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
+      let body;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 4096) {
+          return json({ error: "payload_too_large" }, 413, origin);
+        }
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "invalid_push_subscription" }, 400, origin);
+      }
+      if (!validPushSubscription(body)) {
+        return json({ error: "invalid_push_subscription" }, 400, origin);
+      }
+      try {
+        const permission = await env.DB.prepare(
+          "SELECT 1 AS ok FROM preferences p WHERE p.user_id = ? AND p.notifications_enabled = 1 " +
+          "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = p.user_id " +
+          "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+          "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
+          "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification')) LIMIT 1"
+        ).bind(user.id).first();
+        if (!permission) return json({ error: "notification_consent_required" }, 403, origin);
+        const encrypted = await encryptPushPayload(body, env);
+        const endpointHash = await sha256(body.endpoint);
+        await env.DB.prepare(
+          "INSERT INTO push_subscriptions (id, user_id, endpoint_hash, payload_ciphertext, payload_iv) " +
+          "VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, endpoint_hash) DO UPDATE SET " +
+          "payload_ciphertext = excluded.payload_ciphertext, payload_iv = excluded.payload_iv, " +
+          "revoked_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+        ).bind(crypto.randomUUID(), user.id, endpointHash, encrypted.ciphertext, encrypted.iv).run();
+        return json({ saved: true }, 201, origin);
+      } catch {
+        return json({ error: "push_storage_unavailable" }, 503, origin);
+      }
+    }
+    if (url.pathname === "/api/v1/push/subscriptions/revoke" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
+      let body;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 2300) {
+          return json({ error: "payload_too_large" }, 413, origin);
+        }
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "invalid_push_endpoint" }, 400, origin);
+      }
+      if (!body || Object.keys(body).length !== 1 || !validPushEndpoint(body.endpoint)) {
+        return json({ error: "invalid_push_endpoint" }, 400, origin);
+      }
+      try {
+        const result = await env.DB.prepare(
+          "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+          "WHERE user_id = ? AND endpoint_hash = ? AND revoked_at IS NULL"
+        ).bind(new Date().toISOString(), user.id, await sha256(body.endpoint)).run();
+        return json({ revoked: (result.meta?.changes ?? 0) > 0 }, 200, origin);
+      } catch {
+        return json({ error: "push_storage_unavailable" }, 503, origin);
       }
     }
 
