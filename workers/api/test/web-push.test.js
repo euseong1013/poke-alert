@@ -99,6 +99,7 @@ test("sendWebPush reports success without exposing provider response content", a
     });
   assert.deepEqual(result, { status: "sent" });
   assert.equal(request.options.method, "POST");
+  assert.equal(request.options.redirect, "error");
   assert.equal(request.options.headers["Content-Encoding"], "aes128gcm");
   assert.equal(request.options.headers.TTL, "86400");
   assert.ok(request.options.signal instanceof AbortSignal);
@@ -121,6 +122,24 @@ test("sendWebPush classifies expired, throttled and provider failures", async ()
     assert.equal(result.status, expected);
     assert.equal(result.code, String(httpStatus));
   }
+});
+
+test("sendWebPush does not follow provider redirects", async () => {
+  const subscription = await subscriptionFixture();
+  const material = await keyMaterial();
+  const env = {
+    VAPID_PUBLIC_KEY: encode(material.publicRaw),
+    VAPID_PRIVATE_KEY: encode(material.privateRaw),
+    VAPID_SUBJECT: "mailto:admin@example.test",
+  };
+  let redirectMode;
+  const result = await sendWebPush(subscription, "hello", env, async (_url, options) => {
+    redirectMode = options.redirect;
+    if (options.redirect === "error") throw new TypeError("redirect blocked");
+    return new Response(null, { status: 302, headers: { Location: "https://attacker.example/collect" } });
+  });
+  assert.equal(redirectMode, "error");
+  assert.deepEqual(result, { status: "retry", code: "push_transport_error" });
 });
 
 test("sendWebPush retries when a timed provider request fails", async () => {
