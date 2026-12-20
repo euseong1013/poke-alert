@@ -46,13 +46,13 @@ async function hkdfExpand(prk, info, length) {
 
 async function deriveEncryptionKeys(shared, authSecret, userPublic, serverPublic, salt) {
   const keyInfo = concat(
-    new TextEncoder().encode("WebPush: info\\0"), userPublic, serverPublic,
+    new TextEncoder().encode("WebPush: info\0"), userPublic, serverPublic,
   );
   const authPrk = await hmac(authSecret, shared);
   const ikm = await hkdfExpand(authPrk, keyInfo, 32);
   const prk = await hmac(salt, ikm);
-  const cek = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: aes128gcm\\0"), 16);
-  const nonce = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: nonce\\0"), 12);
+  const cek = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdfExpand(prk, new TextEncoder().encode("Content-Encoding: nonce\0"), 12);
   return { cek, nonce };
 }
 
