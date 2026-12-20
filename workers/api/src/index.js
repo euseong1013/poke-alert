@@ -359,7 +359,7 @@ export default {
         return json({ error: "invalid_consent" }, 400, origin);
       }
       const keys = Object.keys(body || {}).sort();
-      if (keys.join(",") !== "accept_privacy,accept_terms,accept_notifications" ||
+      if (keys.join(",") !== "accept_notifications,accept_privacy,accept_terms" ||
           body.accept_terms !== true || body.accept_privacy !== true ||
           typeof body.accept_notifications !== "boolean") {
         return json({ error: "invalid_consent" }, 400, origin);
