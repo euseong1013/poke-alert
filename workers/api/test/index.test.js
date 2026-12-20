@@ -87,6 +87,33 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.match(queue.sql, /withdrawn_at IS NULL/);
 });
 
+test("empty healthy snapshot cancels stale pending deliveries", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  let batchSize = 0;
+  env.DB.batch = async statements => { batchSize = statements.length; return { success: true }; };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer private-test-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ announcements: [] }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { synced: 0 });
+  assert.equal(batchSize, 2);
+  assert.ok(calls.some(call => call.sql === "UPDATE announcements SET active = 0 WHERE active = 1"));
+  assert.ok(calls.some(call =>
+    call.sql.includes("UPDATE deliveries SET status = 'skipped'") &&
+    call.sql.includes("announcement_id IN (SELECT id FROM announcements WHERE active = 0)")
+  ));
+  assert.equal(calls.some(call => call.sql.includes("INSERT OR IGNORE INTO deliveries")), false);
+});
+
 test("announcement sync rejects non-official URLs and invalid categories", async () => {
   const { env } = makeEnv();
   env.INGEST_SECRET = "private-test-secret";
