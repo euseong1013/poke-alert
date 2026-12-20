@@ -1,6 +1,6 @@
 # POKÉ ALERT 다인용 API 기반
 
-이 폴더는 기존 GitHub Pages 화면과 별도로 운영할 Cloudflare Worker API 및 D1 데이터베이스의 초기 기반입니다.
+이 폴더는 POKÉ ALERT 다인용 Cloudflare Worker API와 D1 데이터베이스의 기반입니다. 기존 GitHub Pages는 유지하면서, 실제 로그인 운영 시에는 Cloudflare Pages 어댑터를 통해 화면과 API를 같은 사이트에서 제공하도록 준비하고 있습니다.
 
 ## 현재 포함된 것
 
