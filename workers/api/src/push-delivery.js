@@ -22,6 +22,16 @@ export async function processPushBatch(env, {
   if (!env?.DB) throw new Error("database_unavailable");
   const currentTime = new Date(now).toISOString();
   const batchLimit = boundedLimit(limit);
+  const staleBefore = new Date(now - 10 * 60_000).toISOString();
+
+  // Recover claims left behind by a crashed isolate. Delivery is at-least-once;
+  // the service worker uses a stable notification tag to avoid duplicate banners.
+  await env.DB.prepare(
+    "UPDATE deliveries SET status = CASE WHEN attempts >= ? THEN 'failed' ELSE 'pending' END, " +
+    "next_attempt_at = CASE WHEN attempts >= ? THEN NULL ELSE ? END, " +
+    "last_error_code = 'stale_sending_recovered', updated_at = ? " +
+    "WHERE status = 'sending' AND updated_at <= ?"
+  ).bind(MAX_ATTEMPTS, MAX_ATTEMPTS, currentTime, currentTime, staleBefore).run();
 
   const claimed = await env.DB.prepare(
     "UPDATE deliveries SET status = 'sending', attempts = attempts + 1, " +
