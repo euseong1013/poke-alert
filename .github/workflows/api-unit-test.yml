@@ -46,6 +46,8 @@ jobs:
         run: npm run test:web-push
       - name: Web Push 예약 실행 스크립트 테스트
         run: npm run test:push-dispatch
+      - name: 공지 동기화 안전성 테스트
+        run: npm run test:announcement-sync
       - name: Cloudflare Pages 보안 헤더 설정 테스트
         run: npm run test:pages-config
       - name: D1 스키마 마이그레이션 검증
