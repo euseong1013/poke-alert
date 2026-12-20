@@ -70,7 +70,8 @@ test("announcement sync upserts only validated official card items", async () =>
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { synced: 1 });
-  assert.equal(batchSize, 1);
+  assert.equal(batchSize, 2);
+  assert.ok(calls.some(call => call.sql === "UPDATE announcements SET active = 0 WHERE active = 1"));
   assert.ok(calls.some(call => call.sql.includes("ON CONFLICT(source_key) DO UPDATE")));
 });
 
