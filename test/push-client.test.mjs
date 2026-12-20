@@ -153,7 +153,7 @@ test("server-side consent preflight fails before the browser permission prompt",
 test("a newer preflight supersedes an older request that resolves later", async () => {
   setGlobal("navigator", { serviceWorker: {} });
   setGlobal("window", { PushManager: {}, Notification: true });
-  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "denied"; } });
   const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
   let resolveOlder;
   let calls = 0;
@@ -177,7 +177,8 @@ test("a newer preflight supersedes an older request that resolves later", async 
     async json() { return { public_key: publicKey }; },
   });
   await assert.rejects(older, /새 요청으로 대체/);
-  await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+  await assert.rejects(enablePushNotifications(), /브라우저 알림 권한이 허용되지 않았습니다/);
+  assert.equal(permissionCalls, 1);
 });
 
 test("explicit invalidation clears a prepared permission step", async () => {
