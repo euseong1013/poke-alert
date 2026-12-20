@@ -236,7 +236,8 @@ async function completeKakaoLogin(request, env) {
   const state = url.searchParams.get("state");
   const code = url.searchParams.get("code");
   const browserState = cookieValue(request, OAUTH_STATE_COOKIE);
-  if (!state || !code || !browserState || browserState !== state || url.searchParams.has("error")) {
+  if (!state || !/^[a-f0-9]{64}$/.test(state) || !code || code.length > 2048 ||
+      !browserState || browserState !== state || url.searchParams.has("error")) {
     return redirect(frontendUrl(env, "?login=cancelled"), {
       "Set-Cookie": oauthStateCookie("", 0),
     });
