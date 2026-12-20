@@ -320,7 +320,7 @@ export default {
           ).bind(id));
         }
         if (statements.length) await env.DB.batch(statements);
-        return json({ synced: statements.length }, 200);
+        return json({ synced: rows.length, queue_updates: rows.length }, 200);
       } catch {
         return json({ error: "service_unavailable" }, 503);
       }
