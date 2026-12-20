@@ -26,7 +26,10 @@ function makeEnv(rows = []) {
       };
     },
   };
-  DB.batch = async statements => ({ success: true, statements: statements.length });
+  DB.batch = async statements => statements.map(() => ({
+    success: true,
+    meta: { changes: 1 },
+  }));
   return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
 
