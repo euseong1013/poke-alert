@@ -96,6 +96,9 @@ test("필수 동의 전에는 설정을 조회하지 않고 필수 동의 후 �
   assert.equal(await page.getByText("테스트 신상품").count(), 1);
   assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
   assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
+  await page.getByRole("button", { name: "알림 수신 동의 다시 확인" }).click();
+  await page.getByRole("heading", { name: "최신 동의 확인" }).waitFor();
+  assert.equal(await page.getByLabel("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)").isChecked(), true);
   await context.close();
 });
 
