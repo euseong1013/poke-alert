@@ -25,3 +25,5 @@ jobs:
           node-version: '24'
       - name: API 단위 테스트
         run: npm run test:api
+      - name: D1 스키마 마이그레이션 검증
+        run: python3 workers/api/test/schema.test.py
