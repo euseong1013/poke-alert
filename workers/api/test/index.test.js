@@ -120,6 +120,8 @@ test("announcement sync rejects non-official URLs and invalid categories", async
   for (const item of [
     { title: "fake", url: "https://example.com/news/1", date: "2026년 12월 20일", kind: "product" },
     { title: "notice", url: "https://pokemonkorea.co.kr/news/1", date: "2026년 12월 20일", kind: "notice" },
+    { title: "nonstandard port", url: "https://pokemonkorea.co.kr:444/news/1", date: "2026년 12월 20일", kind: "product" },
+    { title: "userinfo URL", url: "https://attacker@pokemonkorea.co.kr/news/1", date: "2026년 12월 20일", kind: "product" },
   ]) {
     const response = await worker.fetch(
       new Request("https://api.example.test/internal/v1/announcements/sync", {
