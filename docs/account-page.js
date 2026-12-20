@@ -131,7 +131,6 @@ function showAccount(preferences, deliveries, consents) {
   enable.disabled = true;
   push.append(prepare, enable, button("이 기기 알림 해제", async () => {
     await disablePushNotifications();
-    prepared = false;
     enable.disabled = true;
     setStatus("이 기기의 브라우저 알림을 해제했어요.");
   }, true));
