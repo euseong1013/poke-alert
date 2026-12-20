@@ -71,9 +71,15 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { synced: 1 });
   assert.equal(batchSize, 4);
-  assert.ok(calls.some(call => call.sql === "UPDATE announcements SET active = 0 WHERE active = 1"));
-  assert.ok(calls.some(call => call.sql.includes("ON CONFLICT(source_key) DO UPDATE")));
-  const queue = calls.find(call => call.sql.includes("INSERT OR IGNORE INTO deliveries"));
+  const deactivateIndex = calls.findIndex(call => call.sql === "UPDATE announcements SET active = 0 WHERE active = 1");
+  const upsertIndex = calls.findIndex(call => call.sql.includes("ON CONFLICT(source_key) DO UPDATE"));
+  const staleCleanupIndex = calls.findIndex(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'") && call.sql.includes("announcement_id IN (SELECT id FROM announcements WHERE active = 0)"));
+  const queueIndex = calls.findIndex(call => call.sql.includes("INSERT OR IGNORE INTO deliveries"));
+  assert.ok(deactivateIndex >= 0);
+  assert.ok(upsertIndex > deactivateIndex);
+  assert.ok(staleCleanupIndex > upsertIndex, "stale deliveries must be cancelled after current announcements are reactivated");
+  assert.ok(queueIndex > staleCleanupIndex, "new deliveries must be queued after stale deliveries are cancelled");
+  const queue = calls[queueIndex];
   assert.ok(queue);
   assert.equal(queue.values.length, 1);
   assert.match(queue.sql, /product_enabled = 1/);
