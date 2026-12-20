@@ -1,3 +1,4 @@
+import { parseSecureApiBase } from "./api-url.mjs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -8,11 +9,7 @@ export async function dispatchPushQueue({
   limit = 50,
 }) {
   if (!apiUrl || !secret) return { skipped: true, reason: "not_configured" };
-  const base = new URL(apiUrl);
-  if (base.protocol !== "https:" || base.username || base.password || base.port ||
-      base.search || base.hash) {
-    throw new Error("POKE_ALERT_API_URL must be a clean HTTPS URL.");
-  }
+  const base = parseSecureApiBase(apiUrl);
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
     throw new TypeError("Dispatch limit must be between 1 and 50.");
   }
