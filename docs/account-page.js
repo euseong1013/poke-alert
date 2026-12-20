@@ -1,6 +1,6 @@
 import {
   getSession, getPreferences, updatePreferences, getDeliveries, getConsents,
-  saveConsents, withdrawNotificationConsent, logout
+  saveConsents, withdrawNotificationConsent, logout, deleteAccount
 } from "./account-client.js";
 import { preparePushNotifications, enablePushNotifications, disablePushNotifications } from "./push-client.js";
 
@@ -150,6 +150,13 @@ function showAccount(preferences, deliveries, consents) {
   const account = panel("계정", "로그아웃하면 이 브라우저의 준비된 알림 권한 확인도 초기화됩니다.");
   account.append(button("로그아웃", async () => {
     await logout();
+    showLogin();
+  }, true));
+  account.append(button("회원 탈퇴", async () => {
+    const confirmed = window.confirm("회원 탈퇴 시 이 계정의 설정과 알림 기록이 삭제됩니다. 계속할까요?");
+    if (!confirmed) return;
+    await deleteAccount();
+    setStatus("회원 탈퇴가 완료되었습니다.");
     showLogin();
   }, true));
   account.append(button("알림 동의 철회", async () => {
