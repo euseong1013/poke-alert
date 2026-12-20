@@ -33,14 +33,8 @@ export async function enablePushNotifications() {
     throw new Error("이 브라우저는 웹 알림을 지원하지 않습니다.");
   }
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") {
-    throw new Error("브라우저 알림 권한이 허용되지 않았습니다.");
-  }
-
-  const registration = await navigator.serviceWorker.register("/push-sw.js", { scope: "/" });
-  await navigator.serviceWorker.ready;
-
+  // Confirm login, required consent, and optional notification consent on the server
+  // before showing the browser permission prompt.
   const keyResponse = await fetch(PUSH_API.publicKey, {
     credentials: "same-origin",
     cache: "no-store",
@@ -49,6 +43,14 @@ export async function enablePushNotifications() {
   });
   const { public_key: publicKey } = await readJson(keyResponse);
   if (!publicKey) throw new Error("푸시 공개 키가 설정되지 않았습니다.");
+
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    throw new Error("브라우저 알림 권한이 허용되지 않았습니다.");
+  }
+
+  const registration = await navigator.serviceWorker.register("/push-sw.js", { scope: "/" });
+  await navigator.serviceWorker.ready;
 
   let subscription = await registration.pushManager.getSubscription();
   if (!subscription) {
