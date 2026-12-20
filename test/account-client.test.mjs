@@ -12,6 +12,7 @@ import {
   logout,
   deleteAccount
 } from "../docs/account-client.js";
+import { preparePushNotifications, enablePushNotifications } from "../docs/push-client.js";
 
 const originalFetch = globalThis.fetch;
 const calls = [];
@@ -113,4 +114,53 @@ test("API 오류 코드를 안전하게 전달하고 잘못된 JSON은 실패 �
   await assert.rejects(() => getSession(), error =>
     error instanceof AccountApiError && error.code === "invalid_response"
   );
+});
+
+
+test("로그아웃·알림 동의 변경·탈퇴는 준비된 푸시 권한 단계를 무효화한다", async () => {
+  const names = ["navigator", "window", "Notification"];
+  const descriptors = new Map(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  let permissionCalls = 0;
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true, value: { serviceWorker: {} },
+  });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true, value: { PushManager: {}, Notification: true },
+  });
+  Object.defineProperty(globalThis, "Notification", {
+    configurable: true, value: {
+      async requestPermission() { permissionCalls++; return "granted"; },
+    },
+  });
+
+  try {
+    const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+    globalThis.fetch = async url => ({
+      ok: true,
+      status: 200,
+      async json() {
+        return url === "/api/v1/push/public-key" ? { public_key: publicKey } : { saved: true };
+      },
+    });
+
+    const invalidators = [
+      () => logout(),
+      () => withdrawNotificationConsent(),
+      () => updatePreferences({ notifications_enabled: false }),
+      () => saveConsents({ acceptTerms: true, acceptPrivacy: true, acceptNotifications: false }),
+      () => deleteAccount(),
+    ];
+    for (const invalidate of invalidators) {
+      await preparePushNotifications();
+      await invalidate();
+      await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+    }
+    assert.equal(permissionCalls, 0);
+  } finally {
+    for (const name of names) {
+      const descriptor = descriptors.get(name);
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else delete globalThis[name];
+    }
+  }
 });
