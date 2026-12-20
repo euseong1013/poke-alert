@@ -151,6 +151,9 @@ test("server-side consent preflight fails before the browser permission prompt",
 
 
 test("a newer preflight supersedes an older request that resolves later", async () => {
+  setGlobal("navigator", { serviceWorker: {} });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
   const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
   let resolveOlder;
   let calls = 0;
@@ -178,6 +181,9 @@ test("a newer preflight supersedes an older request that resolves later", async 
 });
 
 test("explicit invalidation clears a prepared permission step", async () => {
+  setGlobal("navigator", { serviceWorker: {} });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
   const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
   setGlobal("fetch", async () => ({
     ok: true,
