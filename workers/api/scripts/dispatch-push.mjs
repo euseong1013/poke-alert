@@ -17,6 +17,7 @@ export async function dispatchPushQueue({
   const endpoint = new URL("/internal/v1/push/dispatch", base);
   const response = await fetchImpl(endpoint, {
     method: "POST",
+    redirect: "error",
     headers: {
       Authorization: `Bearer ${secret}`,
       "Content-Type": "application/json",
