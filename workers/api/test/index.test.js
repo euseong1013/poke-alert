@@ -30,6 +30,72 @@ function makeEnv(rows = []) {
   return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
 
+test("announcement sync requires the server-side ingest secret", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ announcements: [] }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+  assert.equal(calls.length, 0);
+});
+
+test("announcement sync upserts only validated official card items", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  let batchSize = 0;
+  env.DB.batch = async statements => { batchSize = statements.length; return { success: true }; };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer private-test-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ announcements: [{
+        title: "포켓몬 카드 신상품",
+        url: "https://pokemonkorea.co.kr/news/21588",
+        date: "2026년 11월 27일",
+        kind: "product",
+        releaseDate: "2026-12-01",
+      }] }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { synced: 1 });
+  assert.equal(batchSize, 1);
+  assert.ok(calls.some(call => call.sql.includes("ON CONFLICT(source_key) DO UPDATE")));
+});
+
+test("announcement sync rejects non-official URLs and invalid categories", async () => {
+  const { env } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  for (const item of [
+    { title: "fake", url: "https://example.com/news/1", date: "2026년 12월 20일", kind: "product" },
+    { title: "notice", url: "https://pokemonkorea.co.kr/news/1", date: "2026년 12월 20일", kind: "notice" },
+  ]) {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/internal/v1/announcements/sync", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer private-test-secret",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ announcements: [item] }),
+      }),
+      env,
+    );
+    assert.equal(response.status, 400);
+  }
+});
+
 test("health endpoint checks D1 and returns a minimal status", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
