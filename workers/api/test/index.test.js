@@ -547,6 +547,7 @@ test("authenticated user can update only their own notification preferences", as
   const update = calls.find(call => call.sql.startsWith("UPDATE preferences"));
   assert.deepEqual(update.values, [1, 0, 1, "user-1"]);
   assert.ok(calls.some(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'")));
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
 });
 
 test("preference endpoint rejects unknown settings and non-boolean values", async () => {
@@ -697,7 +698,7 @@ test("consent recording stores required agreements and only stores optional noti
   );
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), { saved: true, notifications_accepted: false });
-  assert.equal(batchCount, 4);
+  assert.equal(batchCount, 5);
   assert.ok(calls.some(call => call.sql.includes("FROM sessions")));
   assert.ok(calls.some(call =>
     call.sql.startsWith("UPDATE consent_records") &&
@@ -756,4 +757,5 @@ test("notification consent can be withdrawn without deleting the account", async
   assert.deepEqual(await response.json(), { withdrawn: true, records_updated: 1 });
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE consent_records")));
   assert.ok(calls.some(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'")));
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
 });
