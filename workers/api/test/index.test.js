@@ -102,6 +102,8 @@ test("Web Push subscription rejects unapproved endpoints and malformed key mater
     { ...VALID_PUSH_SUBSCRIPTION, endpoint: "https://attacker.example/collect" },
     { ...VALID_PUSH_SUBSCRIPTION, endpoint: "http://fcm.googleapis.com/fcm/send/test" },
     { ...VALID_PUSH_SUBSCRIPTION, keys: { p256dh: "invalid", auth: "invalid" } },
+    { ...VALID_PUSH_SUBSCRIPTION, unexpected: "extra-data" },
+    { ...VALID_PUSH_SUBSCRIPTION, keys: { ...VALID_PUSH_SUBSCRIPTION.keys, extra: "field" } },
   ];
   for (const subscription of invalid) {
     const response = await worker.fetch(
