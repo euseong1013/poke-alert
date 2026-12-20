@@ -5,25 +5,29 @@ body{margin:0;min-width:320px;min-height:100vh;padding:28px 16px;background:radi
 .brand{display:inline-block;margin:4px 0 22px;color:#493e55;font-size:25px;font-weight:950;letter-spacing:-1px;text-decoration:none}
 .brand span{color:#d95c78}
 .card{padding:clamp(22px,5vw,38px);border:1px solid #eee4ef;border-radius:24px;background:#fffdfb;box-shadow:0 14px 42px #493e5510}
-.eyebrow{margin:0;color:#d95c78;font-size:11px;font-weight:900;letter-spacing:2px}
+.eyebrow{margin:0;color:#a83e5e;font-size:11px;font-weight:900;letter-spacing:2px}
 h1{margin:7px 0 4px;font-size:30px;letter-spacing:-1px}
-.intro{margin:0;color:#887d91}
+.intro{margin:0;color:#6f6477}
 .status{margin:22px 0 16px;padding:12px 14px;border-radius:12px;background:#f8f1f6;color:#6d6074;font-size:14px}
 .status.error{background:#fff0f0;color:#a52b35}
 .content{display:grid;gap:16px}
 h2{margin:0 0 6px;font-size:19px}
 p{line-height:1.6}
 .panel{padding:18px;border:1px solid #eee4ef;border-radius:16px;background:#fff}
-.muted{margin:4px 0;color:#887d91;font-size:13px}
-button,.button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 16px;border:0;border-radius:12px;background:#d95c78;color:white;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
+.muted{margin:4px 0;color:#6f6477;font-size:13px}
+button,.button{display:inline-flex;justify-content:center;align-items:center;min-height:44px;padding:10px 16px;border:0;border-radius:12px;background:#ad3f60;color:white;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
 button.secondary,.button.secondary{border:1px solid #eadce9;background:#fff;color:#6b536b}
 button:disabled{opacity:.55;cursor:not-allowed}
 .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
 label.check{display:flex;align-items:flex-start;gap:10px;margin:13px 0;line-height:1.55}
 input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:#d95c78;flex:0 0 auto}
-a{color:#a34b69}
+a{color:#963654}
 .list{margin:8px 0 0;padding-left:20px}
 .list li{margin:7px 0;overflow-wrap:anywhere}
 .empty{padding:14px 0;color:#887d91;font-size:14px}
-footer{margin:16px 4px;color:#887d91;font-size:12px;line-height:1.6}
+footer{margin:16px 4px;color:#6f6477;font-size:12px;line-height:1.6}
 @media(max-width:420px){body{padding:18px 12px}.brand{margin-bottom:14px}h1{font-size:26px}.panel{padding:15px}}
+
+button:focus-visible,.button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #4c3566;outline-offset:3px}
+button:active,.button:active{transform:translateY(1px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
