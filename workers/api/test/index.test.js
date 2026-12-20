@@ -337,11 +337,46 @@ test("announcement sync upserts only validated official card items", async () =>
   const queue = calls[queueIndex];
   assert.ok(queue);
   assert.match(queue.values[0], /^[a-f0-9]{64}$/);
-  assert.equal(queue.values[1], env.NOTIFICATION_VERSION);
+  assert.equal(queue.values.at(-1), env.NOTIFICATION_VERSION);
+  assert.equal(queue.values.length, 2);
   assert.match(queue.sql, /product_enabled = 1/);
   assert.match(queue.sql, /document_type = 'notification'/);
   assert.match(queue.sql, /document_version = \?/);
   assert.match(queue.sql, /withdrawn_at IS NULL/);
+});
+
+test("maximum announcement snapshot queues all eligible deliveries in one D1 statement", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "private-test-secret";
+  let batchSize = 0;
+  env.DB.batch = async statements => { batchSize = statements.length; return { success: true }; };
+  const announcements = Array.from({ length: 50 }, (_, index) => ({
+    title: "포켓몬 카드 소식 " + index,
+    url: "https://pokemonkorea.co.kr/news/" + (30000 + index),
+    date: "2026년 12월 20일",
+    kind: index % 2 ? "raffle" : "product",
+  }));
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer private-test-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ announcements }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { synced: 50 });
+  assert.equal(batchSize, 53);
+  const queueStatements = calls.filter(call => call.sql.includes("INSERT OR IGNORE INTO deliveries"));
+  assert.equal(queueStatements.length, 1);
+  assert.equal(queueStatements[0].values.length, 51);
+  assert.equal(queueStatements[0].values.at(-1), env.NOTIFICATION_VERSION);
+  assert.equal((queueStatements[0].sql.match(/\\?/g) || []).length, 51);
+  assert.match(queueStatements[0].sql, /a.kind = 'product'/);
+  assert.match(queueStatements[0].sql, /a.kind = 'raffle'/);
 });
 
 test("empty healthy snapshot cancels stale pending deliveries", async () => {
