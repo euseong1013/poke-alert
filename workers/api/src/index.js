@@ -486,6 +486,16 @@ export default {
           statements.push(env.DB.prepare(
             "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) VALUES (?, ?, 'notification', ?, ?)"
           ).bind(crypto.randomUUID(), user.id, versions.notification, now));
+        } else {
+          // An explicit decline also withdraws any earlier active notification consent.
+          statements.push(env.DB.prepare(
+            "UPDATE consent_records SET withdrawn_at = ? WHERE user_id = ? " +
+            "AND document_type = 'notification' AND withdrawn_at IS NULL"
+          ).bind(now, user.id));
+          statements.push(env.DB.prepare(
+            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ? AND status = 'pending'"
+          ).bind(user.id));
         }
         await env.DB.batch(statements);
         return json({ saved: true, notifications_accepted: body.accept_notifications }, 201, origin);
