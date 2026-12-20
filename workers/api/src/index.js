@@ -600,19 +600,22 @@ export default {
       const user = await currentUser(request, env);
       if (!user) return json({ error: "unauthorized" }, 401, origin);
       try {
-        const result = await env.DB.prepare(
-          "UPDATE consent_records SET withdrawn_at = ? WHERE user_id = ? " +
-          "AND document_type = 'notification' AND withdrawn_at IS NULL"
-        ).bind(new Date().toISOString(), user.id).run();
-        await env.DB.prepare(
-          "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
-          "WHERE user_id = ? AND status = 'pending'"
-        ).bind(user.id).run();
-        await env.DB.prepare(
-          "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
-          "WHERE user_id = ? AND revoked_at IS NULL"
-        ).bind(new Date().toISOString(), user.id).run();
-        return json({ withdrawn: true, records_updated: result.meta?.changes ?? 0 }, 200, origin);
+        const now = new Date().toISOString();
+        const results = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE consent_records SET withdrawn_at = ? WHERE user_id = ? " +
+            "AND document_type = 'notification' AND withdrawn_at IS NULL"
+          ).bind(now, user.id),
+          env.DB.prepare(
+            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ? AND status = 'pending'"
+          ).bind(user.id),
+          env.DB.prepare(
+            "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ? AND revoked_at IS NULL"
+          ).bind(now, user.id),
+        ]);
+        return json({ withdrawn: true, records_updated: results[0]?.meta?.changes ?? 0 }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
       }
