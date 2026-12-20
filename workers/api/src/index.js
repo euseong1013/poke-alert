@@ -466,7 +466,7 @@ export default {
               "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
               "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
         "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' " +
-        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)")"
+              "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1))"
           ).bind(...deliveryItems.map(item => item.id), env.NOTIFICATION_VERSION));
         }
         if (statements.length) await env.DB.batch(statements);
@@ -527,7 +527,7 @@ export default {
             "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
             "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
         "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' " +
-        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)") LIMIT 1"
+            "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)) LIMIT 1"
         ).bind(user.id, env.NOTIFICATION_VERSION).first();
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
@@ -803,7 +803,7 @@ export default {
           "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
           "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
         "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' " +
-        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)") LIMIT 1"
+            "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1)) LIMIT 1"
         ).bind(user.id, env.NOTIFICATION_VERSION).first();
         if (!permission) return json({ error: "notification_consent_required" }, 403, origin);
         const subscription = {
