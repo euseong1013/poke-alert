@@ -1,0 +1,38 @@
+# POKÉ ALERT 다인용 API 기반
+
+이 폴더는 기존 GitHub Pages 화면과 별도로 운영할 Cloudflare Worker API 및 D1 데이터베이스의 초기 기반입니다.
+
+## 현재 포함된 것
+
+- `GET /api/v1/health`: Worker와 D1 연결 확인
+- `GET /api/v1/announcements`: 공개 가능한 카드 상품·추첨 소식 조회
+- `GET /api/v1/announcements?kind=product`: 상품만 조회
+- `GET /api/v1/announcements?kind=raffle`: 추첨·응모만 조회
+- `migrations/0001_initial.sql`: 회원, 암호화 토큰 보관함, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 테이블
+- `wrangler.example.jsonc`: 실제 계정 값이 들어가기 전 설정 예시
+
+## 보안 설계 원칙
+
+- 카카오 액세스 토큰과 리프레시 토큰은 평문으로 저장하지 않습니다. Worker의 Web Crypto API로 암호화하는 인증 모듈을 추가한 뒤에만 OAuth 연결을 활성화합니다.
+- 브라우저에는 카카오 토큰을 전달하지 않습니다.
+- 로그인 세션은 원문 대신 해시를 저장하고, 쿠키는 Secure 및 HttpOnly로 설정하는 것을 목표로 합니다.
+- 허용된 웹사이트 Origin만 CORS에 등록합니다.
+- 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
+- 사용자가 연결을 해제하거나 탈퇴하면 토큰·세션·개인 설정·발송 기록을 함께 정리할 수 있도록 외래 키를 구성했습니다.
+- 이 초기 단계에서는 로그인, 토큰 발급, 실제 카카오톡 발송을 아직 제공하지 않습니다.
+
+## 다음 구현 단계
+
+1. Kakao OAuth state 검증 및 콜백 처리
+2. 토큰 암호화·복호화와 만료/갱신 처리
+3. 세션 쿠키, 로그아웃, 연결 해제, 탈퇴
+4. 사용자별 알림 설정 API
+5. 기존 모니터 결과를 D1에 동기화
+6. 중복 방지 큐와 사용자별 발송 처리
+7. 자동화·부하·보안 테스트
+
+## 계정 설정 전 로컬 확인
+
+Cloudflare 계정이나 실제 앱 비밀값 없이도 SQL 마이그레이션과 Worker 코드를 검토할 수 있습니다. 배포와 실제 카카오 OAuth 연결은 보호자가 계정 및 서비스 약관을 확인한 뒤 진행합니다.
+
+설정 파일은 `wrangler.example.jsonc`를 복사해 `wrangler.jsonc`로 만들고, 실제 D1 데이터베이스 ID를 넣어야 합니다. 비밀값은 저장소나 채팅에 넣지 말고 Cloudflare Secret으로 등록해야 합니다.
