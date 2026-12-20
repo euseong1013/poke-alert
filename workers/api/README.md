@@ -45,7 +45,7 @@
 - 브라우저에서 들어오는 POST 요청은 허용된 Origin이 있어야 합니다. 내부 서버 간 동기화·발송 요청은 브라우저 Origin 대신 `INGEST_SECRET` 인증을 사용합니다.
 - 허용된 웹사이트 Origin만 CORS에 등록하고, 세션 쿠키를 사용하는 브라우저 요청에는 자격 증명 허용 헤더를 함께 반환합니다. `ALLOWED_ORIGINS`가 비어 있거나 누락되면 브라우저 Origin을 모두 거부하는 fail-closed 방식입니다.
 - 회원별 발송 기록은 `UNIQUE(user_id, announcement_id)`로 중복 발송을 막습니다.
-- Web Push 구독은 알림 동의와 알림 설정이 활성화된 회원만 등록할 수 있습니다. 구독 endpoint는 해시로 색인하고, 실제 endpoint 및 브라우저 키 정보는 계정·endpoint에 묶인 AES-GCM 인증 암호화로 저장하며 키 버전도 기록합니다. 암호화 키는 `PUSH_ENCRYPTION_KEY` Secret으로만 설정하고 `PUSH_ENCRYPTION_KEY_VERSION`으로 버전을 기록하며, 허용된 주요 브라우저 푸시 서비스 호스트만 등록됩니다. AES-GCM 추가 인증 데이터에 회원 ID·endpoint 해시·키 버전을 묶어 다른 계정이나 구독 레코드로 암호문을 옮겨도 검증에 실패하도록 했습니다.
+- Web Push 구독은 알림 동의와 알림 설정이 활성화된 회원만 등록할 수 있습니다. 구독 endpoint는 해시로 색인하고, 실제 endpoint 및 브라우저 키 정보는 계정·endpoint에 묶인 AES-GCM 인증 암호화로 저장하며 키 버전도 기록합니다. 암호화 키는 `PUSH_ENCRYPTION_KEY` Secret으로만 설정하고 `PUSH_ENCRYPTION_KEY_VERSION`으로 버전을 기록하며, 허용된 주요 브라우저 푸시 서비스 호스트만 등록됩니다. AES-GCM 추가 인증 데이터에 회원 ID·endpoint 해시·키 버전을 묶어 다른 계정이나 구독 레코드로 암호문을 옮겨도 검증에 실패하도록 했습니다. 계정별 활성 기기 구독은 최대 10개로 제한하며, D1의 조건부 INSERT에서 검사해 동시 등록 요청으로 제한을 넘기지 않도록 합니다. 이미 등록된 같은 기기의 갱신은 기기 수 제한에 걸리지 않습니다.
 - 알림 동의를 거절·철회하거나 전체 알림을 끄면 해당 계정의 기존 Web Push 구독도 즉시 폐기 처리됩니다. 계정 삭제 시 외래 키 cascade로 구독 기록도 삭제됩니다.
 - `docs/push-client.js`는 서버 동의 사전 확인 함수 `preparePushNotifications()`와 브라우저 권한 요청 함수 `enablePushNotifications()`를 분리합니다. 사전 확인이 끝난 뒤 별도의 사용자 클릭으로만 브라우저 권한을 요청하며, 페이지 로드 시 자동 요청하지 않습니다. 새 사전 확인이 이전 요청을 대체하도록 세대 번호를 검증하고, 로그아웃·동의 변경 시 `clearPreparedPushNotifications()`로 준비된 권한 단계를 무효화할 수 있습니다. 로그아웃, 계정 탈퇴, 알림 동의 철회·거절, 전체 알림 끄기 및 브라우저 구독 해제 동작은 이 무효화를 자동 호출합니다. 구독 저장·철회 API 요청에는 15초 제한과 리디렉션 차단을 적용합니다.
 - `docs/push-sw.js`는 알림 표시와 공식 포켓몬 사이트 링크 검증을 담당합니다. 아직 기존 화면에서 로드하거나 등록하지 않았습니다.
