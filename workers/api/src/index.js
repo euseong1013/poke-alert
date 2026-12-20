@@ -85,7 +85,7 @@ function cookieValue(request, name) {
 }
 
 function sessionCookie(value, maxAge = SESSION_SECONDS) {
-  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
+  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`;
 }
 
 function redirect(location, headers = {}) {
@@ -104,6 +104,7 @@ async function startKakaoLogin(env) {
   if (!env.KAKAO_REST_API_KEY || !env.KAKAO_REDIRECT_URI) {
     return json({ error: "oauth_not_configured" }, 503);
   }
+  await env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= ?").bind(new Date().toISOString()).run();
   const state = randomToken();
   const stateHash = await sha256(state);
   const expiresAt = new Date(Date.now() + OAUTH_STATE_SECONDS * 1000).toISOString();
@@ -264,6 +265,9 @@ export default {
       });
     }
 
+    if (request.method === "POST" && !origin) {
+      return json({ error: "origin_required" }, 403);
+    }
     if (url.pathname === "/auth/kakao/start" && request.method === "GET") {
       return startKakaoLogin(env);
     }
