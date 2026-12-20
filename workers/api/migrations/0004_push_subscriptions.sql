@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   endpoint_hash TEXT NOT NULL,
   payload_ciphertext TEXT NOT NULL,
   payload_iv TEXT NOT NULL,
+  encryption_key_version INTEGER NOT NULL DEFAULT 1 CHECK (encryption_key_version > 0),
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   revoked_at TEXT,
