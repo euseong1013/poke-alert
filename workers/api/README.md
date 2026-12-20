@@ -53,6 +53,15 @@
 - 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
 - 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다. 모니터 동기화는 `INGEST_SECRET` Worker Secret과 GitHub Actions의 `POKE_ALERT_INGEST_SECRET`가 일치하고, `POKE_ALERT_API_URL`이 설정된 경우에만 실행됩니다. 비밀값은 저장소에 커밋하지 않습니다.
 
+## Web Push 발송 암호화 모듈
+
+- `src/web-push.js`는 RFC 8291 방식의 P-256 ECDH + HKDF + AES-128-GCM payload 암호화와 RFC 8292 VAPID ES256 JWT 인증을 구현합니다.
+- 구독 endpoint는 승인된 브라우저 푸시 서비스 호스트만 허용합니다.
+- 2xx는 성공, 404/410은 만료 구독, 429/5xx는 재시도, 그 밖의 4xx는 영구 실패로 분류합니다. 공급자 응답 본문이나 구독 endpoint는 로그·API 응답으로 노출하지 않습니다.
+- 발송 모듈은 아직 운영 라우트/스케줄러에서 호출하지 않습니다. 실제 큐 claim, 암호화 구독 복호화, 재시도·중복 방지 트랜잭션, 비밀값 검증을 연결하고 통합 테스트하기 전까지는 어떤 사용자에게도 알림을 보내지 않습니다.
+- `VAPID_PRIVATE_KEY`와 `PUSH_ENCRYPTION_KEY`는 Worker Secret으로만 관리해야 합니다. VAPID 공개 키는 브라우저 설정에만 노출합니다.
+- `npm run test:web-push`는 암호화 레코드 형식, VAPID JWT claim, endpoint 검증 및 공급자 응답 분류를 검사합니다.
+
 ## Cloudflare Pages 보안 헤더
 
 `docs/_headers`는 Cloudflare Pages 배포 시 적용할 기본 브라우저 보안 헤더를 설정합니다.
