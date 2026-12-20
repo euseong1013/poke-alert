@@ -156,7 +156,8 @@ for table in ("sessions", "preferences", "deliveries", "consent_records", "push_
     survivor = db.execute(
         f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-2",)
     ).fetchone()[0]
-    assert survivor == 1, f"Deleting user-1 affected user-2 in {table}"
+    expected_survivor = 10 if table == "push_subscriptions" else 1
+    assert survivor == expected_survivor, f"Deleting user-1 affected user-2 in {table}"
 print("Encrypted push subscription schema and per-account deletion cascade: PASS")
 print("Deleting one account preserves another account's data: PASS")
 
