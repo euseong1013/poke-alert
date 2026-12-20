@@ -1,3 +1,5 @@
+import { processPushBatch } from "./push-delivery.js";
+
 const ALLOWED_KINDS = new Set(["product", "raffle"]);
 const MAX_ANNOUNCEMENTS = 50;
 const OFFICIAL_HOSTS = new Set([
@@ -431,6 +433,36 @@ export default {
         return json({ synced: rows.length }, 200);
       } catch {
         return json({ error: "service_unavailable" }, 503);
+      }
+    }
+
+    if (url.pathname === "/internal/v1/push/dispatch" && request.method === "POST") {
+      const secret = env.INGEST_SECRET;
+      const authorization = request.headers.get("Authorization") || "";
+      if (!secret || authorization !== `Bearer ${secret}`) {
+        return json({ error: "unauthorized" }, 401);
+      }
+      if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415);
+      let body;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 1024) {
+          return json({ error: "payload_too_large" }, 413);
+        }
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "invalid_payload" }, 400);
+      }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          Object.keys(body).some(key => key !== "limit") ||
+          (body.limit !== undefined && (!Number.isInteger(body.limit) || body.limit < 1 || body.limit > 50))) {
+        return json({ error: "invalid_payload" }, 400);
+      }
+      try {
+        const result = await processPushBatch(env, { limit: body.limit ?? 20 });
+        return json({ processed: result }, 200);
+      } catch {
+        return json({ error: "push_dispatch_unavailable" }, 503);
       }
     }
 
