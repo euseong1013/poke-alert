@@ -103,6 +103,50 @@ db.execute(
     "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv) VALUES (?, ?, ?, ?, ?)",
     ("push-2", "user-2", "endpoint-hash-2", "encrypted-payload-2", "iv-2"),
 )
+
+# The exact conditional upsert used by the Worker must cap active devices at 10.
+subscription_upsert = (
+    "INSERT INTO push_subscriptions "
+    "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv, encryption_key_version) "
+    "SELECT ?, ?, ?, ?, ?, ? WHERE ("
+    "SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ? "
+    "AND revoked_at IS NULL AND endpoint_hash <> ?"
+    ") < 10 ON CONFLICT(user_id, endpoint_hash) DO UPDATE SET "
+    "payload_ciphertext = excluded.payload_ciphertext, payload_iv = excluded.payload_iv, "
+    "encryption_key_version = excluded.encryption_key_version, revoked_at = NULL, "
+    "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+)
+
+def save_subscription(subscription_id, endpoint_hash, payload):
+    return db.execute(
+        subscription_upsert,
+        (subscription_id, "user-2", endpoint_hash, payload, "iv", 1,
+         "user-2", endpoint_hash),
+    ).rowcount
+
+for device_number in range(1, 10):
+    assert save_subscription(
+        f"push-extra-{device_number}",
+        f"endpoint-extra-{device_number}",
+        f"encrypted-extra-{device_number}",
+    ) == 1
+
+active_count = db.execute(
+    "SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ? AND revoked_at IS NULL",
+    ("user-2",),
+).fetchone()[0]
+assert active_count == 10, f"Expected 10 active devices, got {active_count}"
+assert save_subscription("push-over-limit", "endpoint-over-limit", "encrypted-over-limit") == 0, (
+    "An 11th active device must be rejected"
+)
+assert save_subscription("push-2-refresh", "endpoint-hash-2", "refreshed-payload") == 1, (
+    "Refreshing an existing device must remain allowed at the limit"
+)
+assert db.execute(
+    "SELECT payload_ciphertext FROM push_subscriptions WHERE user_id = ? AND endpoint_hash = ?",
+    ("user-2", "endpoint-hash-2"),
+).fetchone()[0] == "refreshed-payload"
+print("Atomic per-account Web Push device limit and existing-device refresh: PASS")
 db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
 for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions"):
     remaining = db.execute(
