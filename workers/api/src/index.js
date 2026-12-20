@@ -424,10 +424,10 @@ export default {
             "WHERE u.status = 'active' AND p.notifications_enabled = 1 " +
             "AND p."+ (item.kind === "product" ? "product_enabled" : "raffle_enabled") + " = 1 " +
             "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
-            "AND c.document_type = 'notification' AND c.withdrawn_at IS NULL " +
+            "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
             "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 " +
             "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification'))"
-          ).bind(item.id));
+          ).bind(item.id, env.NOTIFICATION_VERSION));
         }
         if (statements.length) await env.DB.batch(statements);
         return json({ synced: rows.length }, 200);
@@ -509,7 +509,7 @@ export default {
         }
         const preferences = await env.DB.prepare(
           "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
-        ).bind(user.id).first();
+        ).bind(user.id, env.NOTIFICATION_VERSION).first();
         if (!preferences) return json({ error: "preferences_not_found" }, 404, origin);
         return json({ preferences }, 200, origin);
       } catch {
