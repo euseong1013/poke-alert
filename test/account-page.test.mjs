@@ -48,6 +48,11 @@ before(async () => {
         res.end(JSON.stringify({ consents: state.notificationConsent ? [{ document_type: "notification", withdrawn_at: null }] : [] }));
         return;
       }
+      if (path === "/api/v1/push/subscriptions/revoke" && method === "POST") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"revoked":true}');
+        return;
+      }
       if (path === "/api/v1/account/delete" && method === "POST") {
         state.authenticated = false;
         res.writeHead(200, { "content-type": "application/json" });
@@ -85,16 +90,25 @@ after(async () => {
   await new Promise(resolve => server?.close(resolve));
 });
 
-async function openAccount() {
+async function openAccount({ withPush = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await context.addInitScript(() => {
+  await context.addInitScript((withPush) => {
     window.__permissionCalls = 0;
     const original = Notification.requestPermission.bind(Notification);
     Object.defineProperty(Notification, "requestPermission", {
       configurable: true,
       value: (...args) => { window.__permissionCalls++; return original(...args); }
     });
-  });
+    if (withPush) {
+      Object.defineProperty(navigator, "serviceWorker", {
+        configurable: true,
+        value: { getRegistration: async () => ({ pushManager: { getSubscription: async () => ({
+          endpoint: "https://fcm.googleapis.com/fcm/send/test-endpoint",
+          unsubscribe: async () => { window.__localPushUnsubscribed = true; return true; }
+        }) } }) }
+      });
+    }
+  }, withPush);
   const page = await context.newPage();
   await page.goto(origin + "/docs/account.html");
   return { page, context };
@@ -214,5 +228,20 @@ test("브라우저 구독이 없는 상태에서 이 기기 알림 해제는 오
   await page.getByRole("button", { name: "이 기기 알림 해제" }).click();
   await page.getByText("이 기기의 브라우저 알림을 해제했어요.").waitFor();
   assert.equal(await page.getByRole("status").getAttribute("class"), "status");
+  await context.close();
+});
+
+test("회원 탈퇴 전에 서버 구독과 브라우저 구독을 먼저 해제한다", async () => {
+  state = { authenticated: true, consented: true, notificationConsent: false, requests: [] };
+  const { page, context } = await openAccount({ withPush: true });
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "회원 탈퇴" }).click();
+  await page.getByRole("link", { name: "카카오 로그인 시작" }).waitFor();
+  const revokeIndex = state.requests.findIndex(item => item.path === "/api/v1/push/subscriptions/revoke");
+  const deleteIndex = state.requests.findIndex(item => item.path === "/api/v1/account/delete");
+  assert.ok(revokeIndex >= 0);
+  assert.ok(deleteIndex > revokeIndex);
+  assert.equal(await page.evaluate(() => window.__localPushUnsubscribed), true);
   await context.close();
 });
