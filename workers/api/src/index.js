@@ -208,13 +208,13 @@ async function currentUser(request, env) {
   ).bind(tokenHash, new Date().toISOString()).first();
 }
 
-async function logout(request, env) {
+async function logout(request, env, origin) {
   const token = cookieValue(request, SESSION_COOKIE);
   if (token && /^[a-f0-9]{64}$/.test(token)) {
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
       .bind(await sha256(token)).run();
   }
-  return json({ logged_out: true }, 200, null, {
+  return json({ logged_out: true }, 200, origin, {
     "Set-Cookie": sessionCookie("", 0),
   });
 }
@@ -417,7 +417,7 @@ export default {
       }
     }
     if (url.pathname === "/api/v1/logout" && request.method === "POST") {
-      return logout(request, env);
+      return logout(request, env, origin);
     }
     if (url.pathname === "/api/v1/consents" && request.method === "GET") {
       const user = await currentUser(request, env);
