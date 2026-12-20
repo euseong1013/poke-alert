@@ -549,6 +549,25 @@ test("authenticated user can update only their own notification preferences", as
   assert.ok(calls.some(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'")));
 });
 
+test("turning off all notifications revokes saved Web Push subscriptions", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "5".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ notifications_enabled: false }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+  assert.ok(calls.some(call => call.sql.startsWith("UPDATE deliveries SET status = 'skipped'")));
+});
+
 test("preference endpoint rejects unknown settings and non-boolean values", async () => {
   const { env } = makeEnv();
   for (const body of [
