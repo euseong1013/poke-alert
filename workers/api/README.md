@@ -53,6 +53,18 @@
 - 카카오 액세스 토큰은 사용자 식별 직후 폐기하므로 이 API가 카카오 계정 연결 해제까지 대신 수행하지는 않습니다. 카카오 연결 해제는 별도 재인증·공식 unlink 흐름이 구현되기 전까지 사용자가 카카오 계정 설정에서 직접 관리해야 합니다.
 - 실제 카카오 로그인 및 발송은 운영 환경 설정 전까지 제공하지 않습니다. 모니터 동기화는 `INGEST_SECRET` Worker Secret과 GitHub Actions의 `POKE_ALERT_INGEST_SECRET`가 일치하고, `POKE_ALERT_API_URL`이 설정된 경우에만 실행됩니다. 비밀값은 저장소에 커밋하지 않습니다.
 
+## Cloudflare Pages 보안 헤더
+
+`docs/_headers`는 Cloudflare Pages 배포 시 적용할 기본 브라우저 보안 헤더를 설정합니다.
+
+- MIME 타입 추측 방지(`X-Content-Type-Options: nosniff`)
+- 외부 사이트로 전달되는 참조 정보 최소화(`Referrer-Policy`)
+- 페이지의 iframe 삽입 차단(`X-Frame-Options: DENY`)
+- 카메라·마이크·위치 권한의 기본 차단(`Permissions-Policy`)
+- API와 OAuth 응답 캐시 방지, 서비스 워커 파일 재검증
+
+이 파일은 Cloudflare Pages용이며 GitHub Pages 운영 화면에는 적용되지 않습니다. CSP와 HSTS는 현재 인라인 스크립트·스타일 및 실제 도메인 배포 구성을 먼저 점검한 뒤 별도 적용합니다. 설정 회귀 테스트는 `npm run test:pages-config`에서 실행합니다.
+
 ## 같은 사이트 배포 구조 (Cloudflare Pages 준비)
 
 GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우저의 서드파티 쿠키 제한으로 로그인 세션이 차단될 수 있습니다. 이를 피하기 위해 Cloudflare Pages에서 정적 화면과 API를 같은 사이트로 제공하는 배포 어댑터를 준비했습니다.
