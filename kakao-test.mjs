@@ -63,19 +63,44 @@ if (!key || !refresh) {
 }
 
 async function post(url, params, headers = {}) {
-  const r = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8', ...headers },
-    body: new URLSearchParams(params).toString(),
-    signal: AbortSignal.timeout(20000),
-  });
-  let j = {};
-  try { j = await r.json(); } catch { /* 본문이 JSON이 아니면 무시 */ }
-  return { status: r.status, j };
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8', ...headers },
+      body: new URLSearchParams(params).toString(),
+      signal: AbortSignal.timeout(20000),
+    });
+    let j = {};
+    try { j = await r.json(); } catch { /* 본문이 JSON이 아니면 무시 */ }
+    return { status: r.status, j };
+  } catch (error) {
+    return { status: 0, j: {}, networkCode: error?.cause?.code || error?.code || 'NETWORK_ERROR' };
+  }
+}
+
+async function postTokenWithRetry(url, params) {
+  const safeConnectErrors = new Set([
+    'UND_ERR_CONNECT_TIMEOUT',
+    'EAI_AGAIN',
+    'ENOTFOUND',
+  ]);
+
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const result = await post(url, params);
+    if (result.status !== 0 || !safeConnectErrors.has(result.networkCode)) {
+      return result;
+    }
+    if (attempt < 3) {
+      const wait = attempt * 2000;
+      console.warn(`카카오 인증 서버 연결 시간 초과. ${wait / 1000}초 후 재시도합니다. (${attempt}/2)`);
+      await new Promise(resolve => setTimeout(resolve, wait));
+    }
+  }
+  return { status: 0, j: {}, networkCode: 'CONNECT_TIMEOUT' };
 }
 
 // 1) 리프레시 토큰으로 새 액세스 토큰 받기
-const t = await post('https://kauth.kakao.com/oauth/token', {
+const t = await postTokenWithRetry('https://kauth.kakao.com/oauth/token', {
   grant_type: 'refresh_token',
   client_id: key,
   refresh_token: refresh,
