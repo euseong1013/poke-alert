@@ -30,6 +30,19 @@ function makeEnv(rows = []) {
   return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
 
+test("API rejects browser origins when the allowlist is not configured", async () => {
+  const { env } = makeEnv();
+  delete env.ALLOWED_ORIGINS;
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/session", {
+      headers: { Origin: "https://euseong1013.github.io" },
+    }),
+    env,
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "origin_not_allowed" });
+});
+
 test("announcement sync requires the server-side ingest secret", async () => {
   const { env, calls } = makeEnv();
   env.INGEST_SECRET = "private-test-secret";
