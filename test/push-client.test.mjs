@@ -97,6 +97,28 @@ test("successful preflight is followed by a user-triggered permission request an
   assert.ok(calls.every(call => call.options.redirect === "error"));
 });
 
+test("a failed repeated preflight clears an earlier successful authorization", async () => {
+  const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  let preflightCalls = 0;
+  setGlobal("navigator", { serviceWorker: {} });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", {
+    async requestPermission() { permissionCalls++; return "granted"; },
+  });
+  setGlobal("fetch", async () => {
+    preflightCalls++;
+    return preflightCalls === 1
+      ? { ok: true, status: 200, async json() { return { public_key: publicKey }; } }
+      : { ok: false, status: 403, async json() { return { error: "notification_consent_required" }; } };
+  });
+
+  await preparePushNotifications();
+  await assert.rejects(preparePushNotifications(), /notification_consent_required/);
+  await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+  assert.equal(permissionCalls, 0);
+  assert.equal(preflightCalls, 2);
+});
+
 test("server-side consent preflight fails before the browser permission prompt", async () => {
   setGlobal("navigator", { serviceWorker: {} });
   setGlobal("window", { PushManager: {}, Notification: true });
