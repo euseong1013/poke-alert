@@ -110,3 +110,28 @@ test("알림 권한은 화면 진입이나 서버 확인만으로 요청하지 �
   assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
   await context.close();
 });
+
+test("계정 화면은 작은 모바일부터 데스크톱까지 가로 넘침이 없다", async () => {
+  state = { authenticated: false, consented: false };
+  const { page, context } = await openAccount();
+  for (const width of [320, 360, 390, 480, 850, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    const size = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      page: document.documentElement.scrollWidth
+    }));
+    assert.ok(size.page <= size.viewport + 1, `계정 화면 가로 넘침: ${width}px ${JSON.stringify(size)}`);
+  }
+  await context.close();
+});
+
+test("서버에서 받은 소식 제목은 HTML로 실행되지 않고 텍스트로 표시한다", async () => {
+  state = { authenticated: true, consented: true };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  const title = page.getByText("테스트 신상품");
+  assert.equal(await title.count(), 1);
+  assert.equal(await page.locator("#content img").count(), 0);
+  assert.equal(await page.locator("#content script").count(), 0);
+  await context.close();
+});
