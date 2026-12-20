@@ -31,7 +31,7 @@ function json(data, status = 200, origin = null, extraHeaders = {}) {
 function corsOrigin(request, env) {
   const origin = request.headers.get("Origin");
   if (!origin) return null;
-  const allowed = (env.ALLOWED_ORIGINS || "https://euseong1013.github.io")
+  const allowed = (env.ALLOWED_ORIGINS || "")
     .split(",").map(value => value.trim()).filter(Boolean);
   return allowed.includes(origin) ? origin : false;
 }
