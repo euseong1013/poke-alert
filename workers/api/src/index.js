@@ -326,10 +326,13 @@ async function currentUser(request, env) {
 async function hasCurrentRequiredConsents(user, env) {
   if (!env.TERMS_VERSION || !env.PRIVACY_VERSION) return false;
   const result = await env.DB.prepare(
-    "SELECT COUNT(DISTINCT document_type) AS accepted FROM consent_records " +
-    "WHERE user_id = ? AND withdrawn_at IS NULL AND (" +
-    "(document_type = 'terms' AND document_version = ?) OR " +
-    "(document_type = 'privacy' AND document_version = ?))"
+    "SELECT COUNT(DISTINCT cr.document_type) AS accepted FROM consent_records cr " +
+    "WHERE cr.user_id = ? AND cr.withdrawn_at IS NULL " +
+    "AND cr.rowid = (SELECT c2.rowid FROM consent_records c2 " +
+      "WHERE c2.user_id = cr.user_id AND c2.document_type = cr.document_type " +
+      "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1) " +
+    "AND ((cr.document_type = 'terms' AND cr.document_version = ?) OR " +
+    "(cr.document_type = 'privacy' AND cr.document_version = ?))"
   ).bind(user.id, env.TERMS_VERSION, env.PRIVACY_VERSION).first();
   return Number(result?.accepted || 0) === 2;
 }
