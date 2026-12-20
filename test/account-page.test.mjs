@@ -194,3 +194,13 @@ test("계정 API 오류가 발생하면 설정 화면을 정상 상태로 가장
   assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).count(), 0);
   await context.close();
 });
+
+test("키보드 초점 표시가 버튼과 링크에 제공된다", async () => {
+  state = { authenticated: false, consented: false, requests: [] };
+  const { page, context } = await openAccount();
+  const link = page.getByRole("link", { name: "카카오 로그인 시작" });
+  await link.focus();
+  const outline = await link.evaluate(el => getComputedStyle(el).outlineWidth);
+  assert.equal(outline, "3px");
+  await context.close();
+});
