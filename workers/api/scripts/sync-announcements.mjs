@@ -1,3 +1,4 @@
+import { parseSecureApiBase } from "./api-url.mjs";
 import fs from "node:fs";
 
 const apiUrl = process.env.POKE_ALERT_API_URL;
@@ -7,6 +8,7 @@ if (!apiUrl || !secret) {
   process.exit(0);
 }
 
+const base = parseSecureApiBase(apiUrl);
 const dataPath = process.env.MONITOR_DATA || "docs/data.json";
 const data = JSON.parse(fs.readFileSync(dataPath, "utf8"));
 if (data.monitor?.state !== "ok") {
@@ -29,7 +31,7 @@ const announcements = [
   ...(item.endDate ? { endDate: item.endDate } : {}),
 }));
 
-const endpoint = new URL("/internal/v1/announcements/sync", apiUrl);
+const endpoint = new URL("/internal/v1/announcements/sync", base);
 const response = await fetch(endpoint, {
   method: "POST",
   headers: {
@@ -46,7 +48,7 @@ if (!response.ok) {
 const result = await response.json();
 console.log(`Announcement sync complete: ${result.synced} item(s).`);
 
-const dispatchEndpoint = new URL("/internal/v1/push/dispatch", apiUrl);
+const dispatchEndpoint = new URL("/internal/v1/push/dispatch", base);
 const dispatchResponse = await fetch(dispatchEndpoint, {
   method: "POST",
   headers: {
