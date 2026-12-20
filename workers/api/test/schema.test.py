@@ -120,4 +120,12 @@ history_index = db.execute(
     "SELECT name FROM sqlite_master WHERE type='index' AND name='deliveries_user_history_idx'"
 ).fetchone()
 assert history_index, "Missing per-account delivery-history index"
-print("Per-account delivery-history index: PASS")
+history_plan = db.execute(
+    "EXPLAIN QUERY PLAN SELECT id FROM deliveries WHERE user_id = ? "
+    "ORDER BY created_at DESC LIMIT ?",
+    ("user-2", 20),
+).fetchall()
+assert any("deliveries_user_history_idx" in row[3] for row in history_plan), (
+    f"Delivery-history query did not use its account index: {history_plan}"
+)
+print("Per-account delivery-history index and query plan: PASS")
