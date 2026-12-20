@@ -328,6 +328,35 @@ export default {
     if (url.pathname === "/api/v1/logout" && request.method === "POST") {
       return logout(request, env);
     }
+    if (url.pathname === "/api/v1/account/delete" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+        return json({ error: "json_required" }, 415, origin);
+      }
+      let body;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 256) {
+          return json({ error: "payload_too_large" }, 413, origin);
+        }
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "confirmation_required" }, 400, origin);
+      }
+      if (!body || body.confirm !== "DELETE" || Object.keys(body).length !== 1) {
+        return json({ error: "confirmation_required" }, 400, origin);
+      }
+      try {
+        // User-owned rows are removed by the schema's ON DELETE CASCADE constraints.
+        await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
+        return json({ account_deleted: true }, 200, origin, {
+          "Set-Cookie": sessionCookie("", 0),
+        });
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
 
     if (request.method !== "GET") {
       return json({ error: "method_not_allowed" }, 405, origin);
