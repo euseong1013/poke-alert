@@ -4,6 +4,8 @@ const PUSH_API = Object.freeze({
   revoke: "/api/v1/push/subscriptions/revoke",
 });
 
+let preparedPublicKey = null;
+
 function decodeApplicationServerKey(value) {
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
     throw new Error("푸시 공개 키 형식이 올바르지 않습니다.");
@@ -24,17 +26,10 @@ async function readJson(response) {
 }
 
 /**
- * Call only from a clear user action, such as clicking an "알림 켜기" button.
- * This function is deliberately never invoked automatically on page load.
+ * Check login and server-side consent before presenting the browser permission step.
+ * Call this after the user has chosen to configure notifications; it never prompts.
  */
-export async function enablePushNotifications() {
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) ||
-      !("Notification" in window)) {
-    throw new Error("이 브라우저는 웹 알림을 지원하지 않습니다.");
-  }
-
-  // Confirm login, required consent, and optional notification consent on the server
-  // before showing the browser permission prompt.
+export async function preparePushNotifications() {
   const keyResponse = await fetch(PUSH_API.publicKey, {
     credentials: "same-origin",
     cache: "no-store",
@@ -43,7 +38,24 @@ export async function enablePushNotifications() {
   });
   const { public_key: publicKey } = await readJson(keyResponse);
   if (!publicKey) throw new Error("푸시 공개 키가 설정되지 않았습니다.");
+  preparedPublicKey = publicKey;
+  return { ready: true };
+}
 
+/**
+ * Call only from a fresh user action after preparePushNotifications() succeeds.
+ * This function is deliberately never invoked automatically on page load.
+ */
+export async function enablePushNotifications() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) ||
+      !("Notification" in window)) {
+    throw new Error("이 브라우저는 웹 알림을 지원하지 않습니다.");
+  }
+  if (!preparedPublicKey) {
+    throw new Error("브라우저 알림 권한을 요청하기 전에 서버 동의 확인이 필요합니다.");
+  }
+  const publicKey = preparedPublicKey;
+  preparedPublicKey = null;
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
     throw new Error("브라우저 알림 권한이 허용되지 않았습니다.");
