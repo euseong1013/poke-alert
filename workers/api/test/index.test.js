@@ -43,6 +43,134 @@ test("API rejects browser origins when the allowlist is not configured", async (
   assert.deepEqual(await response.json(), { error: "origin_not_allowed" });
 });
 
+const VALID_PUSH_SUBSCRIPTION = {
+  endpoint: "https://fcm.googleapis.com/fcm/send/test-endpoint",
+  keys: {
+    p256dh: "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    auth: "AAAAAAAAAAAAAAAAAAAAAA",
+  },
+};
+
+test("Web Push public key is exposed only when a valid VAPID public key is configured", async () => {
+  const { env } = makeEnv();
+  env.VAPID_PUBLIC_KEY = VALID_PUSH_SUBSCRIPTION.keys.p256dh;
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/public-key"),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { public_key: VALID_PUSH_SUBSCRIPTION.keys.p256dh });
+
+  delete env.VAPID_PUBLIC_KEY;
+  const missing = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/public-key"),
+    env,
+  );
+  assert.equal(missing.status, 503);
+});
+
+test("Web Push subscription requires current notification consent and stores encrypted credentials", async () => {
+  const { env, calls } = makeEnv();
+  env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "9".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(VALID_PUSH_SUBSCRIPTION),
+    }),
+    env,
+  );
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { saved: true });
+  const insert = calls.find(call => call.sql.startsWith("INSERT INTO push_subscriptions"));
+  assert.ok(insert);
+  assert.equal(insert.values[1], "user-1");
+  assert.match(insert.values[2], /^[a-f0-9]{64}$/);
+  assert.match(insert.values[3], /^[A-Za-z0-9_-]+$/);
+  assert.match(insert.values[4], /^[A-Za-z0-9_-]+$/);
+  assert.notEqual(insert.values[3], JSON.stringify(VALID_PUSH_SUBSCRIPTION));
+});
+
+test("Web Push subscription rejects unapproved endpoints and malformed key material", async () => {
+  const { env, calls } = makeEnv();
+  env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+  const invalid = [
+    { ...VALID_PUSH_SUBSCRIPTION, endpoint: "https://attacker.example/collect" },
+    { ...VALID_PUSH_SUBSCRIPTION, endpoint: "http://fcm.googleapis.com/fcm/send/test" },
+    { ...VALID_PUSH_SUBSCRIPTION, keys: { p256dh: "invalid", auth: "invalid" } },
+  ];
+  for (const subscription of invalid) {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v1/push/subscriptions", {
+        method: "POST",
+        headers: {
+          Origin: "https://euseong1013.github.io",
+          Cookie: "__Host-poke_session=" + "8".repeat(64),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(subscription),
+      }),
+      env,
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid_push_subscription" });
+  }
+  assert.equal(calls.some(call => call.sql.startsWith("INSERT INTO push_subscriptions")), false);
+});
+
+test("Web Push subscription cannot be stored without notification consent", async () => {
+  const { env, calls } = makeEnv();
+  env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
+  const originalPrepare = env.DB.prepare;
+  env.DB.prepare = function(sql) {
+    if (sql.includes("FROM preferences p")) {
+      calls.push({ sql, values: [] });
+      return { bind(...values) { calls[calls.length - 1].values = values; return this; }, async first() { return null; } };
+    }
+    return originalPrepare.call(this, sql);
+  };
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/subscriptions", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "7".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(VALID_PUSH_SUBSCRIPTION),
+    }),
+    env,
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "notification_consent_required" });
+  assert.equal(calls.some(call => call.sql.startsWith("INSERT INTO push_subscriptions")), false);
+});
+
+test("Web Push subscription can be revoked only for the authenticated account", async () => {
+  const { env, calls } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/push/subscriptions/revoke", {
+      method: "POST",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "6".repeat(64),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ endpoint: VALID_PUSH_SUBSCRIPTION.endpoint }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { revoked: true });
+  const update = calls.find(call => call.sql.startsWith("UPDATE push_subscriptions"));
+  assert.deepEqual(update.values.slice(1), ["user-1", update.values[2]]);
+  assert.match(update.values[2], /^[a-f0-9]{64}$/);
+});
+
 test("announcement sync requires the server-side ingest secret", async () => {
   const { env, calls } = makeEnv();
   env.INGEST_SECRET = "private-test-secret";
