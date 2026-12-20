@@ -158,14 +158,15 @@ export async function disablePushNotifications() {
     serverError = error;
   }
 
+  if (serverError) {
+    const error = new Error("서버에서 브라우저 알림 구독을 해제하지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+    error.cause = serverError;
+    throw error;
+  }
+
   const unsubscribed = await subscription.unsubscribe();
   if (!unsubscribed) {
     throw new Error("브라우저 알림 구독을 해제하지 못했습니다.");
-  }
-  if (serverError) {
-    const error = new Error("브라우저 구독은 해제했지만 서버 기록을 갱신하지 못했습니다. 로그인 후 다시 확인해 주세요.");
-    error.cause = serverError;
-    throw error;
   }
   return { disabled: true, found: true };
 }
