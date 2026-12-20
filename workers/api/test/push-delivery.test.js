@@ -8,6 +8,7 @@ function fakeEnv({
   eligibility = { user_eligible: 1, subscription_active: 1 },
 } = {}) {
   const calls = [];
+  let eligibilityIndex = 0;
   const DB = {
     prepare(sql) {
       const call = { sql, values: [] };
@@ -20,7 +21,10 @@ function fakeEnv({
           return { results: [] };
         },
         async first() {
-          if (sql.startsWith("SELECT CASE WHEN u.status")) return eligibility;
+          if (sql.startsWith("SELECT CASE WHEN u.status")) {
+            if (Array.isArray(eligibility)) return eligibility[eligibilityIndex++] || null;
+            return eligibility;
+          }
           return null;
         },
         async run() { return { success: true, meta: { changes: 1 } }; },
@@ -129,6 +133,28 @@ test("a device revoked after queue claim is not contacted", async () => {
   assert.equal(sends, 0);
   assert.equal(result.skipped, 1);
   assert.equal(calls.at(-1).values[0], "skipped");
+});
+
+test("a successful device delivery remains sent if consent changes before the next device", async () => {
+  const secondSubscription = { ...subscriptionRecord, endpoint_hash: "b".repeat(64) };
+  const { env, calls } = fakeEnv({
+    claimed: [delivery],
+    subscriptions: [subscriptionRecord, secondSubscription],
+    eligibility: [
+      { user_eligible: 1, subscription_active: 1 },
+      { user_eligible: 0, subscription_active: 1 },
+    ],
+  });
+  let sends = 0;
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async () => { sends++; return { status: "sent" }; },
+  });
+  assert.equal(sends, 1);
+  assert.equal(result.sent, 1);
+  assert.equal(result.skipped, 0);
+  assert.equal(calls.at(-1).values[0], "sent");
 });
 
 test("temporary provider errors schedule bounded retry instead of losing delivery", async () => {
