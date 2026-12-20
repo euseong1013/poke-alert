@@ -64,6 +64,11 @@ test("successful delivery marks the queue item sent", async () => {
   assert.equal(payload.title, "POKÉ ALERT");
   assert.match(payload.body, /새 카드 상품/);
   assert.equal(payload.url, subscriptionRecord.url);
+  const preflight = calls.find(call => call.sql.startsWith("SELECT a.id AS announcement_id"));
+  assert.match(preflight.sql, /p.notifications_enabled = 1/);
+  assert.match(preflight.sql, /p.product_enabled = 1/);
+  assert.match(preflight.sql, /document_type = 'notification'/);
+  assert.deepEqual(preflight.values, ["user-1", "news-1"]);
   const update = calls.at(-1);
   assert.match(update.sql, /SET status = \?, next_attempt_at = \?, sent_at = \?/);
   assert.equal(update.values[0], "sent");
@@ -111,4 +116,19 @@ test("stale in-flight claims are recovered with a bounded retry or failed after 
   assert.equal(recovery.values[0], 5);
   assert.equal(recovery.values[1], 5);
   assert.equal(recovery.values[4], new Date(1_799_999_400_000).toISOString());
+});
+
+test("retry budget exhaustion marks a delivery failed", async () => {
+  const { env, calls } = fakeEnv({
+    claimed: [{ ...delivery, attempts: 5 }],
+    subscriptions: [subscriptionRecord],
+  });
+  const result = await processPushBatch(env, {
+    now: 1_800_000_000_000,
+    decrypt: async () => ({ endpoint: "https://fcm.googleapis.com/fcm/send/token", keys: {} }),
+    send: async () => ({ status: "retry", code: "503" }),
+  });
+  assert.equal(result.failed, 1);
+  assert.equal(calls.at(-1).values[0], "failed");
+  assert.equal(calls.at(-1).values[1], null);
 });
