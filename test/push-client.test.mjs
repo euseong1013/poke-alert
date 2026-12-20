@@ -98,6 +98,97 @@ test("successful preflight is followed by a user-triggered permission request an
   assert.ok(calls.every(call => call.options.redirect === "error"));
 });
 
+test("VAPID key rotation revokes the old server subscription before replacing it", async () => {
+  const oldKey = "B" + "A".repeat(86);
+  const newKey = "C" + "A".repeat(86);
+  const oldBytes = Uint8Array.from(atob(oldKey + "=".repeat((4 - oldKey.length % 4) % 4)), c => c.charCodeAt(0));
+  const calls = [];
+  let unsubscribed = false;
+  let subscribedWith;
+  const oldSubscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/old",
+    options: { applicationServerKey: oldBytes.buffer },
+    toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "old-key", auth: "old-auth" } }; },
+    async unsubscribe() { unsubscribed = true; return true; },
+  };
+  const newSubscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/new",
+    toJSON() { return { endpoint: this.endpoint, keys: { p256dh: "new-key", auth: "new-auth" } }; },
+    async unsubscribe() { return true; },
+  };
+  setGlobal("navigator", {
+    serviceWorker: {
+      async register() {
+        return { pushManager: {
+          async getSubscription() { return oldSubscription; },
+          async subscribe(options) {
+            assert.equal(unsubscribed, true);
+            subscribedWith = Array.from(options.applicationServerKey);
+            return newSubscription;
+          },
+        } };
+      },
+      ready: Promise.resolve(),
+    },
+  });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
+  setGlobal("fetch", async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, status: 200, async json() {
+      return url === "/api/v1/push/public-key" ? { public_key: newKey } : { revoked: true, saved: true };
+    } };
+  });
+
+  await preparePushNotifications();
+  await enablePushNotifications();
+  assert.deepEqual(calls.map(call => call.url), [
+    "/api/v1/push/public-key",
+    "/api/v1/push/subscriptions/revoke",
+    "/api/v1/push/subscriptions",
+  ]);
+  assert.deepEqual(JSON.parse(calls[1].options.body), { endpoint: oldSubscription.endpoint });
+  assert.equal(calls[1].options.redirect, "error");
+  assert.deepEqual(subscribedWith, Array.from(Uint8Array.from(
+    atob(newKey + "=".repeat((4 - newKey.length % 4) % 4)),
+    c => c.charCodeAt(0),
+  )));
+});
+
+test("VAPID key rotation keeps the old subscription when server revocation fails", async () => {
+  const oldKey = "B" + "A".repeat(86);
+  const newKey = "C" + "A".repeat(86);
+  const oldBytes = Uint8Array.from(atob(oldKey + "=".repeat((4 - oldKey.length % 4) % 4)), c => c.charCodeAt(0));
+  let unsubscribed = false;
+  let subscribeCalls = 0;
+  const oldSubscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/old",
+    options: { applicationServerKey: oldBytes.buffer },
+    async unsubscribe() { unsubscribed = true; return true; },
+  };
+  setGlobal("navigator", {
+    serviceWorker: {
+      async register() {
+        return { pushManager: {
+          async getSubscription() { return oldSubscription; },
+          async subscribe() { subscribeCalls++; return oldSubscription; },
+        } };
+      },
+      ready: Promise.resolve(),
+    },
+  });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", { async requestPermission() { permissionCalls++; return "granted"; } });
+  setGlobal("fetch", async url => url === "/api/v1/push/public-key"
+    ? { ok: true, status: 200, async json() { return { public_key: newKey }; } }
+    : { ok: false, status: 503, async json() { return { error: "temporarily_unavailable" }; } });
+
+  await preparePushNotifications();
+  await assert.rejects(enablePushNotifications(), /temporarily_unavailable/);
+  assert.equal(unsubscribed, false);
+  assert.equal(subscribeCalls, 0);
+});
+
 test("a failed repeated preflight clears an earlier successful authorization", async () => {
   const publicKey = "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
   let preflightCalls = 0;
