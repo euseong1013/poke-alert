@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enablePushNotifications } from "../docs/push-client.js";
+import { enablePushNotifications, preparePushNotifications } from "../docs/push-client.js";
 
 const names = ["navigator", "window", "Notification", "fetch"];
 const original = new Map(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
@@ -32,7 +32,20 @@ test("loading the push client never requests browser notification permission", (
   assert.equal(permissionCalls, 0);
 });
 
-test("server-side consent is checked before the browser permission prompt", async () => {
+test("browser permission requires a successful server preflight and a fresh user action", async () => {
+  setGlobal("navigator", { serviceWorker: {} });
+  setGlobal("window", { PushManager: {}, Notification: true });
+  setGlobal("Notification", {
+    async requestPermission() {
+      permissionCalls++;
+      return "granted";
+    },
+  });
+  await assert.rejects(enablePushNotifications(), /서버 동의 확인/);
+  assert.equal(permissionCalls, 0);
+});
+
+test("server-side consent preflight fails before the browser permission prompt", async () => {
   setGlobal("navigator", { serviceWorker: {} });
   setGlobal("window", { PushManager: {}, Notification: true });
   setGlobal("Notification", {
@@ -52,7 +65,7 @@ test("server-side consent is checked before the browser permission prompt", asyn
   });
 
   await assert.rejects(
-    enablePushNotifications(),
+    preparePushNotifications(),
     error => error.message === "notification_consent_required" && error.status === 403,
   );
   assert.equal(permissionCalls, 0);
