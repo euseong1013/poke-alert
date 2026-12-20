@@ -18,6 +18,8 @@ before(async () => {
     const path = new URL(req.url, "http://localhost").pathname;
     if (path.startsWith("/api/v1/")) {
       const method = req.method || "GET";
+      state.requests ||= [];
+      state.requests.push({ path, method });
       if (path === "/api/v1/session") {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify(state.authenticated
@@ -34,6 +36,17 @@ before(async () => {
       if (path === "/api/v1/preferences" && method === "GET") {
         res.writeHead(200, { "content-type": "application/json" });
         res.end('{"preferences":{"notifications_enabled":1,"product_enabled":1,"raffle_enabled":0}}');
+        return;
+      }
+      if (path === "/api/v1/consents" && method === "GET") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ consents: state.notificationConsent ? [{ document_type: "notification", withdrawn_at: null }] : [] }));
+        return;
+      }
+      if (path === "/api/v1/consents/notification/withdraw" && method === "POST") {
+        state.notificationConsent = false;
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end('{"withdrawn":true}');
         return;
       }
       if (path === "/api/v1/deliveries") {
@@ -134,5 +147,16 @@ test("서버에서 받은 소식 제목은 HTML로 실행되지 않고 텍스트
   assert.equal(await page.locator("#content img").count(), 0);
   assert.equal(await page.locator("#content script").count(), 0);
   assert.equal(await page.evaluate(() => window.__injected || 0), 0);
+  await context.close();
+});
+
+test("알림 동의 철회는 서버 철회 후 계정 화면을 다시 불러온다", async () => {
+  state = { authenticated: true, consented: true, notificationConsent: true, requests: [] };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  await page.getByRole("button", { name: "알림 동의 철회" }).click();
+  await page.getByText("브라우저 알림을 받으려면 별도의 선택 동의가 필요합니다.").waitFor();
+  assert.ok(state.requests.some(item => item.path === "/api/v1/consents/notification/withdraw" && item.method === "POST"));
+  assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
   await context.close();
 });
