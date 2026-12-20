@@ -44,6 +44,8 @@ export async function enablePushNotifications() {
   const keyResponse = await fetch(PUSH_API.publicKey, {
     credentials: "same-origin",
     cache: "no-store",
+    redirect: "error",
+    signal: AbortSignal.timeout(15000),
   });
   const { public_key: publicKey } = await readJson(keyResponse);
   if (!publicKey) throw new Error("푸시 공개 키가 설정되지 않았습니다.");
@@ -60,6 +62,8 @@ export async function enablePushNotifications() {
     const response = await fetch(PUSH_API.subscriptions, {
       method: "POST",
       credentials: "same-origin",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(subscription.toJSON()),
     });
@@ -85,6 +89,8 @@ export async function disablePushNotifications() {
     const response = await fetch(PUSH_API.revoke, {
       method: "POST",
       credentials: "same-origin",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint }),
     });
