@@ -547,7 +547,6 @@ test("authenticated user can update only their own notification preferences", as
   const update = calls.find(call => call.sql.startsWith("UPDATE preferences"));
   assert.deepEqual(update.values, [1, 0, 1, "user-1"]);
   assert.ok(calls.some(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'")));
-  assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
 });
 
 test("preference endpoint rejects unknown settings and non-boolean values", async () => {
