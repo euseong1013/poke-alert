@@ -7,6 +7,7 @@ const OFFICIAL_HOSTS = new Set([
   "www.pokemoncard.co.kr",
 ]);
 const SESSION_COOKIE = "__Host-poke_session";
+const OAUTH_STATE_COOKIE = "__Host-poke_oauth_state";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const OAUTH_STATE_SECONDS = 10 * 60;
 
@@ -60,11 +61,23 @@ function sessionCookie(value, maxAge = SESSION_SECONDS) {
   return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`;
 }
 
-function redirect(location, headers = {}) {
-  return new Response(null, {
-    status: 302,
-    headers: { Location: location, "Cache-Control": "no-store", ...headers },
+function redirect(location, extraHeaders = {}) {
+  const headers = new Headers({
+    Location: location,
+    "Cache-Control": "no-store",
   });
+  for (const [name, value] of Object.entries(extraHeaders)) {
+    if (name.toLowerCase() === "set-cookie" && Array.isArray(value)) {
+      for (const cookie of value) headers.append("Set-Cookie", cookie);
+    } else {
+      headers.set(name, value);
+    }
+  }
+  return new Response(null, { status: 302, headers });
+}
+
+function oauthStateCookie(value, maxAge = OAUTH_STATE_SECONDS) {
+  return `${OAUTH_STATE_COOKIE}=${value}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=Lax`;
 }
 
 function frontendUrl(env, path = "/") {
@@ -89,7 +102,9 @@ async function startKakaoLogin(env) {
   authorize.searchParams.set("client_id", env.KAKAO_REST_API_KEY);
   authorize.searchParams.set("redirect_uri", env.KAKAO_REDIRECT_URI);
   authorize.searchParams.set("state", state);
-  return redirect(authorize.toString());
+  return redirect(authorize.toString(), {
+    "Set-Cookie": oauthStateCookie(state),
+  });
 }
 
 async function exchangeKakaoCode(code, env) {
@@ -130,15 +145,20 @@ async function completeKakaoLogin(request, env) {
   const url = new URL(request.url);
   const state = url.searchParams.get("state");
   const code = url.searchParams.get("code");
-  if (!state || !code || url.searchParams.has("error")) {
-    return redirect(frontendUrl(env, "?login=cancelled"));
+  const browserState = cookieValue(request, OAUTH_STATE_COOKIE);
+  if (!state || !code || !browserState || browserState !== state || url.searchParams.has("error")) {
+    return redirect(frontendUrl(env, "?login=cancelled"), {
+      "Set-Cookie": oauthStateCookie("", 0),
+    });
   }
 
   const stateHash = await sha256(state);
   const consumed = await env.DB.prepare(
     "DELETE FROM oauth_states WHERE state_hash = ? AND expires_at > ? RETURNING state_hash"
   ).bind(stateHash, new Date().toISOString()).first();
-  if (!consumed) return json({ error: "invalid_or_expired_state" }, 400);
+  if (!consumed) return json({ error: "invalid_or_expired_state" }, 400, null, {
+    "Set-Cookie": oauthStateCookie("", 0),
+  });
 
   try {
     const tokens = await exchangeKakaoCode(code, env);
@@ -168,10 +188,12 @@ async function completeKakaoLogin(request, env) {
     ]);
 
     return redirect(frontendUrl(env, "?login=success"), {
-      "Set-Cookie": sessionCookie(session),
+      "Set-Cookie": [sessionCookie(session), oauthStateCookie("", 0)],
     });
   } catch {
-    return redirect(frontendUrl(env, "?login=failed"));
+    return redirect(frontendUrl(env, "?login=failed"), {
+      "Set-Cookie": oauthStateCookie("", 0),
+    });
   }
 }
 
