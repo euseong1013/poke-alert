@@ -249,6 +249,66 @@ export default {
       });
     }
 
+    if (url.pathname === "/internal/v1/announcements/sync" && request.method === "POST") {
+      const secret = env.INGEST_SECRET;
+      const authorization = request.headers.get("Authorization") || "";
+      if (!secret || authorization !== `Bearer ${secret}`) {
+        return json({ error: "unauthorized" }, 401);
+      }
+      if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+        return json({ error: "json_required" }, 415);
+      }
+      let body;
+      try {
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 32768) return json({ error: "payload_too_large" }, 413);
+        body = JSON.parse(raw);
+      } catch {
+        return json({ error: "invalid_payload" }, 400);
+      }
+      if (!body || !Array.isArray(body.announcements) || body.announcements.length > 50) {
+        return json({ error: "invalid_payload" }, 400);
+      }
+      const rows = body.announcements;
+      const valid = rows.every(item =>
+        item && typeof item.title === "string" && item.title.trim().length > 0 &&
+        item.title.length <= 300 && typeof item.url === "string" &&
+        ["product", "raffle"].includes(item.kind) &&
+        typeof item.date === "string" &&
+        (!item.releaseDate || /^\\d{4}-\\d{2}-\\d{2}$/.test(item.releaseDate)) &&
+        (!item.endDate || /^\\d{4}-\\d{2}-\\d{2}$/.test(item.endDate)) &&
+        isOfficialAnnouncement(item)
+      );
+      if (!valid) return json({ error: "invalid_announcement" }, 400);
+      try {
+        const statements = [];
+        for (const item of rows) {
+          const parsedDate = item.date.match(/^(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일$/);
+          if (!parsedDate) return json({ error: "invalid_announcement_date" }, 400);
+          const year = Number(parsedDate[1]), month = Number(parsedDate[2]), day = Number(parsedDate[3]);
+          const published = new Date(Date.UTC(year, month - 1, day));
+          if (published.getUTCFullYear() !== year || published.getUTCMonth() !== month - 1 || published.getUTCDate() !== day) {
+            return json({ error: "invalid_announcement_date" }, 400);
+          }
+          const sourceKey = await sha256(`${item.kind}|https://${new URL(item.url).host}${new URL(item.url).pathname}`);
+          const id = await sha256(`announcement|${sourceKey}`);
+          statements.push(env.DB.prepare(
+            "INSERT INTO announcements (id, source_key, title, url, kind, published_at, release_date, application_end_at, active) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) " +
+            "ON CONFLICT(source_key) DO UPDATE SET title = excluded.title, url = excluded.url, " +
+            "published_at = excluded.published_at, release_date = excluded.release_date, " +
+            "application_end_at = excluded.application_end_at, active = 1, " +
+            "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+          ).bind(id, sourceKey, item.title.trim(), item.url, item.kind, published.toISOString(),
+            item.releaseDate || null, item.endDate || null));
+        }
+        if (statements.length) await env.DB.batch(statements);
+        return json({ synced: statements.length }, 200);
+      } catch {
+        return json({ error: "service_unavailable" }, 503);
+      }
+    }
+
     if (request.method === "POST" && !origin) {
       return json({ error: "origin_required" }, 403);
     }
