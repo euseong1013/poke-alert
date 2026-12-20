@@ -187,8 +187,9 @@ def has_current_notification_consent(user_id, version):
         "SELECT 1 FROM consent_records c WHERE c.user_id = ? "
         "AND c.document_type = 'notification' AND c.document_version = ? "
         "AND c.withdrawn_at IS NULL "
-        "AND c.accepted_at = (SELECT MAX(c2.accepted_at) FROM consent_records c2 "
-        "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification') "
+        "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 "
+        "WHERE c2.user_id = c.user_id AND c2.document_type = 'notification' "
+        "ORDER BY c2.accepted_at DESC, c2.rowid DESC LIMIT 1) "
         "LIMIT 1",
         (user_id, version),
     ).fetchone()
@@ -212,4 +213,21 @@ db.execute(
 assert not has_current_notification_consent("user-2", "2.0"), (
     "Withdrawn notification consent must not authorize delivery"
 )
-print("Notification consent version changes and withdrawal: PASS")
+
+# Equal timestamps must still select exactly the last inserted consent record.
+tie_timestamp = "2026-12-20T00:00:00.123Z"
+db.executemany(
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, 'user-1', 'notification', ?, ?)",
+    [
+        ("notification-tie-v1", "1.0", tie_timestamp),
+        ("notification-tie-v2", "2.0", tie_timestamp),
+    ],
+)
+assert not has_current_notification_consent("user-1", "1.0"), (
+    "A previous version must not remain current when accepted_at timestamps tie"
+)
+assert has_current_notification_consent("user-1", "2.0"), (
+    "The last inserted consent must win when accepted_at timestamps tie"
+)
+print("Notification consent version changes, withdrawal, and timestamp ties: PASS")
