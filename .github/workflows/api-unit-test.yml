@@ -8,6 +8,8 @@ on:
       - 'workers/api/**'
       - 'functions/**'
       - 'docs/_routes.json'
+      - 'docs/_headers'
+      - 'test/pages-config.test.mjs'
       - 'docs/push-*.js'
       - 'docs/account-client.js'
       - 'test/account-client.test.mjs'
@@ -36,6 +38,8 @@ jobs:
         run: npm run test:account
       - name: Web Push 서비스 워커 보안 테스트
         run: npm run test:push-sw
+      - name: Cloudflare Pages 보안 헤더 설정 테스트
+        run: npm run test:pages-config
       - name: D1 스키마 마이그레이션 검증
         run: python3 workers/api/test/schema.test.py
       - name: Web Push 브라우저 코드 구문 검사
