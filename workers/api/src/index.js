@@ -212,7 +212,8 @@ async function exchangeKakaoCode(code, env) {
   });
   if (!response.ok) throw new Error("kakao_token_exchange_failed");
   const data = await response.json();
-  if (!data.access_token || !Number.isFinite(data.expires_in)) {
+  if (typeof data.access_token !== "string" || !data.access_token || data.access_token.length > 8192 ||
+      !Number.isFinite(data.expires_in) || data.expires_in <= 0) {
     throw new Error("invalid_kakao_token_response");
   }
   return data;
@@ -225,8 +226,9 @@ async function fetchKakaoUser(accessToken) {
   });
   if (!response.ok) throw new Error("kakao_user_lookup_failed");
   const data = await response.json();
-  if (data.id === undefined || data.id === null) throw new Error("invalid_kakao_user");
-  return String(data.id);
+  const userId = String(data.id ?? "");
+  if (!/^\\d{1,32}$/.test(userId)) throw new Error("invalid_kakao_user");
+  return userId;
 }
 
 async function completeKakaoLogin(request, env) {
