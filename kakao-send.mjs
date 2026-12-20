@@ -39,7 +39,7 @@ const {
   KAKAO_REFRESH_TOKEN: REFRESH
 } = process.env;
 
-const HOME = 'https://euseong1013.github.io/poke-alert/';
+const HOME = 'https://euseong1013.github.io/poke-alert/?source=kakao&v=20261220';
 const TOKEN_URL = 'https://kauth.kakao.com/oauth/token';
 const SEND_URL = 'https://kapi.kakao.com/v2/api/talk/memo/default/send';
 
