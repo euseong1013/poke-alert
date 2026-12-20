@@ -1060,6 +1060,8 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     assert.match(cookies, /SameSite=Lax/);
     assert.equal(cookies.includes("temporary-kakao-token"), false);
     assert.equal(batches.length, 1);
+    const userInsert = statements.find(item => item.sql.startsWith("INSERT INTO users"));
+    assert.equal(userInsert.values[1], "123456789");
     assert.equal(batches[0].length, 2);
     assert.match(batches[0][0].sql, /INSERT INTO preferences/);
     assert.match(batches[0][1].sql, /INSERT INTO sessions/);
