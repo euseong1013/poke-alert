@@ -24,7 +24,7 @@ input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:#d95c78;
 a{color:#963654}
 .list{margin:8px 0 0;padding-left:20px}
 .list li{margin:7px 0;overflow-wrap:anywhere}
-.empty{padding:14px 0;color:#887d91;font-size:14px}
+.empty{padding:14px 0;color:#6f6477;font-size:14px}
 footer{margin:16px 4px;color:#6f6477;font-size:12px;line-height:1.6}
 @media(max-width:420px){body{padding:18px 12px}.brand{margin-bottom:14px}h1{font-size:26px}.panel{padding:15px}}
 
