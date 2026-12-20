@@ -286,6 +286,10 @@ export default {
         // This keeps items removed by the monitor's age/eligibility rules out of the public API.
         const statements = [
           env.DB.prepare("UPDATE announcements SET active = 0 WHERE active = 1"),
+          env.DB.prepare(
+            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE active = 0)"
+          ),
         ];
         for (const item of rows) {
           const parsedDate = item.date.match(/^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/);
@@ -320,7 +324,7 @@ export default {
           ).bind(id));
         }
         if (statements.length) await env.DB.batch(statements);
-        return json({ synced: rows.length, queue_updates: rows.length }, 200);
+        return json({ synced: rows.length }, 200);
       } catch {
         return json({ error: "service_unavailable" }, 503);
       }
