@@ -83,6 +83,20 @@
       "date": "2026년 11월 19일",
       "modified": null,
       "firstSeen": "2026-12-10T08:40:04.127Z"
+    },
+    "https://pokemonkorea.co.kr/news/2/21603": {
+      "title": "[2027 포켓몬 카드샵 대항전] 팀 송도 카드샵 대표 선발전 개최!",
+      "kind": "notice",
+      "date": "2026년 12월 21일",
+      "modified": null,
+      "firstSeen": "2026-12-21T11:37:40.446Z"
+    },
+    "https://pokemonkorea.co.kr/pokemon_cardshop/menu846": {
+      "title": "포켓몬 카드샵 송도 OPEN!",
+      "kind": "notice",
+      "date": "2026년 12월 21일",
+      "modified": null,
+      "firstSeen": "2026-12-21T11:37:40.446Z"
     }
   },
   "pending": [],
