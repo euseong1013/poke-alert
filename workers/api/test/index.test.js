@@ -687,6 +687,42 @@ test("announcement endpoint clamps excessive limits and binds category", async (
   assert.deepEqual(calls[0].values, ["raffle", 50]);
 });
 
+test("allowed CORS preflight exposes only the configured browser origin and required headers", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type",
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://euseong1013.github.io");
+  assert.equal(response.headers.get("access-control-allow-credentials"), "true");
+  assert.equal(response.headers.get("access-control-allow-methods"), "GET, POST, OPTIONS");
+  assert.equal(response.headers.get("access-control-allow-headers"), "content-type");
+  assert.equal(response.headers.get("access-control-max-age"), "600");
+  assert.equal(response.headers.get("vary"), "Origin");
+  assert.equal(await response.text(), "");
+});
+
+test("CORS preflight from an unconfigured origin is rejected before route handling", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "OPTIONS",
+      headers: { Origin: "null" },
+    }),
+    env,
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "origin_not_allowed" });
+});
+
 test("unknown origins are rejected", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
