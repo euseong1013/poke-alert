@@ -1402,7 +1402,7 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     assert.match(batches[0][1].sql, /INSERT INTO preferences/);
     assert.match(batches[0][1].sql, /SELECT id FROM users/);
     assert.match(batches[0][2].sql, /INSERT INTO sessions/);
-    assert.match(batches[0][2].sql, /SELECT \\?, id, \\?/);
+    assert.match(batches[0][2].sql, /SELECT \?, id, \?/);
     const sessionToken = cookies.match(/__Host-poke_session=([a-f0-9]{64})/)?.[1];
     assert.ok(sessionToken);
     assert.equal(
