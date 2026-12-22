@@ -12,6 +12,24 @@ const SESSION_COOKIE = "__Host-poke_session";
 const OAUTH_STATE_COOKIE = "__Host-poke_oauth_state";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const OAUTH_STATE_SECONDS = 10 * 60;
+const ROUTE_METHODS = new Map([
+  ["/auth/kakao/start", ["GET"]],
+  ["/auth/kakao/callback", ["GET"]],
+  ["/api/v1/push/public-key", ["GET"]],
+  ["/api/v1/session", ["GET"]],
+  ["/api/v1/preferences", ["GET", "POST"]],
+  ["/api/v1/logout", ["POST"]],
+  ["/api/v1/consents", ["GET", "POST"]],
+  ["/api/v1/consents/notification/withdraw", ["POST"]],
+  ["/api/v1/account/delete", ["POST"]],
+  ["/api/v1/push/subscriptions", ["POST"]],
+  ["/api/v1/push/subscriptions/revoke", ["POST"]],
+  ["/api/v1/health", ["GET"]],
+  ["/api/v1/deliveries", ["GET"]],
+  ["/api/v1/announcements", ["GET"]],
+  ["/internal/v1/announcements/sync", ["POST"]],
+  ["/internal/v1/push/dispatch", ["POST"]],
+]);
 
 function json(data, status = 200, origin = null, extraHeaders = {}) {
   const headers = {
@@ -376,11 +394,13 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") {
       if (!origin) return new Response(null, { status: 204 });
+      const supportedMethods = ROUTE_METHODS.get(url.pathname);
+      if (!supportedMethods) return json({ error: "not_found" }, 404, origin);
       return new Response(null, {
         status: 204,
         headers: {
           "access-control-allow-origin": origin,
-          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "access-control-allow-methods": [...supportedMethods, "OPTIONS"].join(", "),
           "access-control-allow-headers": "content-type",
           "access-control-allow-credentials": "true",
           "access-control-max-age": "600",
@@ -863,25 +883,7 @@ export default {
       }
     }
 
-    const routeMethods = {
-      "/auth/kakao/start": ["GET"],
-      "/auth/kakao/callback": ["GET"],
-      "/api/v1/push/public-key": ["GET"],
-      "/api/v1/session": ["GET"],
-      "/api/v1/preferences": ["GET", "POST"],
-      "/api/v1/logout": ["POST"],
-      "/api/v1/consents": ["GET", "POST"],
-      "/api/v1/consents/notification/withdraw": ["POST"],
-      "/api/v1/account/delete": ["POST"],
-      "/api/v1/push/subscriptions": ["POST"],
-      "/api/v1/push/subscriptions/revoke": ["POST"],
-      "/api/v1/health": ["GET"],
-      "/api/v1/deliveries": ["GET"],
-      "/api/v1/announcements": ["GET"],
-      "/internal/v1/announcements/sync": ["POST"],
-      "/internal/v1/push/dispatch": ["POST"],
-    };
-    const supportedMethods = routeMethods[url.pathname];
+    const supportedMethods = ROUTE_METHODS.get(url.pathname);
     if (!supportedMethods) return json({ error: "not_found" }, 404, origin);
     if (!supportedMethods.includes(request.method)) {
       return json({ error: "method_not_allowed" }, 405, origin, {
