@@ -305,25 +305,32 @@ async function completeKakaoLogin(request, env) {
   try {
     const tokens = await exchangeKakaoCode(code, env);
     const kakaoUserId = await fetchKakaoUser(tokens.access_token);
-    const user = await env.DB.prepare(
-      "INSERT INTO users (id, kakao_user_id) VALUES (?, ?) " +
-      "ON CONFLICT(kakao_user_id) DO UPDATE SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
-      "WHERE users.status = 'active' RETURNING id"
-    ).bind(crypto.randomUUID(), kakaoUserId).first();
-    if (!user) return redirect(frontendUrl(env, "?login=unavailable"));
-
     const session = randomToken();
     const sessionHash = await sha256(session);
     const sessionExpiresAt = new Date(Date.now() + SESSION_SECONDS * 1000).toISOString();
 
-    await env.DB.batch([
+    // Keep account creation, default preferences, and session creation in one
+    // D1 batch. If any statement fails, D1 rolls the batch back so a partial
+    // account cannot be left behind without its initial preferences/session.
+    const accountResults = await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO preferences (user_id) VALUES (?) ON CONFLICT(user_id) DO NOTHING"
-      ).bind(user.id),
+        "INSERT INTO users (id, kakao_user_id) VALUES (?, ?) " +
+        "ON CONFLICT(kakao_user_id) DO UPDATE SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+        "WHERE users.status = 'active'"
+      ).bind(crypto.randomUUID(), kakaoUserId),
       env.DB.prepare(
-        "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)"
-      ).bind(sessionHash, user.id, sessionExpiresAt),
+        "INSERT INTO preferences (user_id) " +
+        "SELECT id FROM users WHERE kakao_user_id = ? AND status = 'active' " +
+        "ON CONFLICT(user_id) DO NOTHING"
+      ).bind(kakaoUserId),
+      env.DB.prepare(
+        "INSERT INTO sessions (token_hash, user_id, expires_at) " +
+        "SELECT ?, id, ? FROM users WHERE kakao_user_id = ? AND status = 'active'"
+      ).bind(sessionHash, sessionExpiresAt, kakaoUserId),
     ]);
+    if (!Number(accountResults?.[0]?.meta?.changes)) {
+      return redirect(frontendUrl(env, "?login=unavailable"));
+    }
 
     return redirect(frontendUrl(env, "?login=success"), {
       "Set-Cookie": [sessionCookie(session), oauthStateCookie("", 0)],
