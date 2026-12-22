@@ -217,7 +217,10 @@ function frontendUrl(env, path = "/") {
 
 async function startKakaoLogin(env) {
   if (!env.KAKAO_REST_API_KEY || !env.KAKAO_REDIRECT_URI) {
-    return json({ error: "oauth_not_configured" }, 503);
+    return new Response(
+      '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>로그인 준비 중 | POKÉ ALERT</title></head><body style="font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:24px;color:#493e55;background:#f7f2fa"><main style="padding:28px;border:1px solid #eee4ef;border-radius:20px;background:#fffdfb"><h1>카카오 로그인을 준비하고 있어요</h1><p>테스트 사이트의 카카오 로그인 설정이 아직 완료되지 않았습니다.</p><p>잠시 후 다시 시도해 주세요.</p><a href="/account.html">계정 페이지로 돌아가기</a></main></body></html>',
+      { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+    );
   }
   const now = new Date().toISOString();
   await env.DB.prepare("DELETE FROM oauth_states WHERE expires_at <= ?").bind(now).run();
