@@ -9,7 +9,7 @@ export function parseSecureApiBase(value) {
     throw new Error("POKE_ALERT_API_URL must be a clean HTTPS URL.");
   }
   if (base.protocol !== "https:" || base.username || base.password || base.port ||
-      base.search || base.hash) {
+      base.pathname !== "/" || base.search || base.hash) {
     throw new Error("POKE_ALERT_API_URL must be a clean HTTPS URL.");
   }
   return base;
