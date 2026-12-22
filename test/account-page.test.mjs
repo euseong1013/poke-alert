@@ -146,7 +146,7 @@ test("필수 동의 전에는 설정을 조회하지 않고 필수 동의 후 �
   await page.getByRole("heading", { name: "알림 설정" }).waitFor();
   await page.getByRole("status").filter({ hasText: "동의 내용을 저장했어요." }).waitFor();
   assert.equal(await page.getByText("테스트 신상품").count(), 1);
-  assert.equal(await page.locator("#content li .muted").first().textContent(), "신상품 · sent · 2026. 12. 20. 오후 6:30");
+  assert.equal(await page.locator("#content li .muted").first().textContent(), "신상품 · 전송 완료 · 2026. 12. 20. 오후 6:30");
   assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
   assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
   await page.getByRole("button", { name: "알림 수신 동의 다시 확인" }).click();
