@@ -26,6 +26,24 @@ required = {
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
 
+# Reapplying the complete migration sequence must be safe for an already-current schema.
+for filename in (
+    "0001_initial.sql",
+    "0002_oauth_states.sql",
+    "0003_drop_unused_oauth_tokens.sql",
+    "0004_push_subscriptions.sql",
+    "0005_delivery_history_index.sql",
+):
+    db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
+
+reapplied_tables = {
+    row[0] for row in db.execute(
+        "SELECT name FROM sqlite_master WHERE type='table'"
+    )
+}
+assert required <= reapplied_tables, "Reapplying migrations removed a required table"
+assert "oauth_tokens" not in reapplied_tables, "Reapplying migrations restored the unused token table"
+
 columns = {
     row[1] for row in db.execute("PRAGMA table_info(preferences)")
 }
