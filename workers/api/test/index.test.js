@@ -1395,18 +1395,21 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     assert.match(cookies, /SameSite=Lax/);
     assert.equal(cookies.includes("temporary-kakao-token"), false);
     assert.equal(batches.length, 1);
-    const userInsert = statements.find(item => item.sql.startsWith("INSERT INTO users"));
+    const userInsert = batches[0].find(item => item.sql.startsWith("INSERT INTO users"));
+    assert.ok(userInsert);
     assert.equal(userInsert.values[1], "123456789");
-    assert.equal(batches[0].length, 2);
-    assert.match(batches[0][0].sql, /INSERT INTO preferences/);
-    assert.match(batches[0][1].sql, /INSERT INTO sessions/);
+    assert.equal(batches[0].length, 3);
+    assert.match(batches[0][1].sql, /INSERT INTO preferences/);
+    assert.match(batches[0][1].sql, /SELECT id FROM users/);
+    assert.match(batches[0][2].sql, /INSERT INTO sessions/);
+    assert.match(batches[0][2].sql, /SELECT \\?, id, \\?/);
     const sessionToken = cookies.match(/__Host-poke_session=([a-f0-9]{64})/)?.[1];
     assert.ok(sessionToken);
     assert.equal(
-      batches[0][1].values[0],
+      batches[0][2].values[0],
       createHash("sha256").update(sessionToken).digest("hex"),
     );
-    assert.notEqual(batches[0][1].values[0], sessionToken);
+    assert.notEqual(batches[0][2].values[0], sessionToken);
     assert.ok(statements.some(item => item.sql.startsWith("DELETE FROM oauth_states")));
 
     const replay = await worker.fetch(
