@@ -1,19 +1,20 @@
 {
-  "updatedAt": "2026-12-22T03:37:25.066Z",
+  "updatedAt": "2026-12-22T07:55:32.113Z",
   "monitor": {
     "state": "ok"
   },
   "kakao": {
     "state": "connected",
-    "checkedAt": "2026-12-20T07:33:35.062Z"
+    "checkedAt": "2026-12-22T07:55:39.071Z",
+    "lastSentAt": "2026-12-22T07:55:39.071Z"
   },
-  "products": [],
-  "raffles": [
+  "products": [
     {
-      "title": "포켓몬 카드 게임 MEGA「30th CELEBRATION 프리미엄 덱 세트 에브이·블래키」 추첨 응모 일정 안내",
-      "url": "https://pokemonkorea.co.kr/news/2/21588",
-      "date": "2026년 11월 27일"
+      "title": "MEGA 확장팩 「파동시커」 발매 기념 토너먼트 개최!",
+      "url": "https://www.pokemonkorea.co.kr/M7_tournament",
+      "date": "2026년 12월 22일"
     }
   ],
+  "raffles": [],
   "schedule": []
 }
