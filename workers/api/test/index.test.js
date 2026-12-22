@@ -1489,3 +1489,22 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     globalThis.fetch = previousFetch;
   }
 });
+
+test("session response does not expose the internal account identifier", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/session", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "8".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.authenticated, true);
+  assert.equal(body.required_consents_accepted, true);
+  assert.deepEqual(body.user, { created_at: "2026-12-20T00:00:00Z" });
+  assert.equal(JSON.stringify(body).includes("user-1"), false);
+});
