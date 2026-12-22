@@ -213,7 +213,7 @@ test("Kakao account creation, required consent, session, and private preferences
     assert.equal(accountBatches.length, 1, "account, preferences, and session are created in one atomic D1 batch");
     assert.equal(accountBatches[0].length, 3);
     assert.match(accountBatches[0][1], /SELECT id FROM users/);
-    assert.match(accountBatches[0][2], /SELECT \\?, id, \\?/);
+    assert.match(accountBatches[0][2], /SELECT \?, id, \?/);
 
     const headers = {
       Origin: ORIGIN,
