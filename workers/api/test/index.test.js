@@ -745,6 +745,35 @@ test("allowed CORS preflight exposes only the configured browser origin and requ
   assert.equal(await response.text(), "");
 });
 
+test("CORS preflight advertises only methods supported by each route", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/announcements", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        "Access-Control-Request-Method": "GET",
+      },
+    }),
+    env,
+  );
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-methods"), "GET, OPTIONS");
+
+  const internal = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        "Access-Control-Request-Method": "POST",
+      },
+    }),
+    env,
+  );
+  assert.equal(internal.status, 204);
+  assert.equal(internal.headers.get("access-control-allow-methods"), "POST, OPTIONS");
+});
+
 test("CORS preflight from an unconfigured origin is rejected before route handling", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
