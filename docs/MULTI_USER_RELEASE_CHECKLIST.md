@@ -30,6 +30,7 @@
 - [x] 브라우저 계정 API 요청 시간 제한 및 회귀 테스트
 - [x] Cloudflare Pages 어댑터가 허용된 동일 origin의 credentialed CORS를 전달하고 비허용 origin을 차단하는 테스트
 - [x] API의 허용 Origin credentialed preflight 응답과 `null` Origin 차단 테스트
+- [x] 지원하지 않는 API 메서드의 405 응답에 `Allow` 헤더를 포함하는 회귀 테스트
 - [x] 브라우저 푸시 API 요청 시간 제한 및 리디렉션 차단
 - [x] 브라우저 알림 권한 요청 전 서버 측 알림 동의 확인 및 별도 사용자 동작으로 권한 요청
 - [x] 모든 알림 설정·동의 변경 시 이전 Web Push 사전 확인 무효화 및 회귀 테스트
