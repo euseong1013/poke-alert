@@ -37,6 +37,10 @@ test("scheduled dispatch rejects insecure or credential-bearing API URLs", async
     "not-a-valid-url",
     "https://user:pass@poke-alert.example.test",
     "https://poke-alert.example.test:444",
+    "https://poke-alert.example.test:443",
+    " https://poke-alert.example.test",
+    "https://poke-alert.example.test?",
+    "https://poke-alert.example.test#",
     "https://poke-alert.example.test/?forward=1",
     "https://poke-alert.example.test/nested/api",
   ]) {
