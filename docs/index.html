@@ -508,18 +508,20 @@ header{gap:12px;margin:0 0 14px}
 .hero-spark.one{top:12px;right:18px}.hero-spark.two{bottom:10px;left:48%}
 .app-nav{
   position:fixed;z-index:50;left:50%;bottom:12px;transform:translateX(-50%);
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;
   width:min(calc(100% - 22px),650px);padding:7px;
   border:1px solid #eee4ef;border-radius:22px;background:#fffdfbf2;
   box-shadow:0 8px 30px #4c36551f;backdrop-filter:blur(16px)
 }
-.app-nav button{
+.app-nav button,.app-nav .app-nav-link{
   min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border:0;border-radius:15px;background:transparent;color:#887d91;
   padding:7px 2px;font:700 10px inherit;cursor:pointer
 }
-.app-nav button .nav-icon{font-size:19px;line-height:1.2}
+.app-nav button .nav-icon,.app-nav .app-nav-link .nav-icon{font-size:19px;line-height:1.2}
 .app-nav button[aria-current="page"]{background:#f8e8ef;color:#bd5878}
+.app-nav .app-nav-link{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:15px;background:transparent;color:#887d91;padding:7px 2px;font:700 10px inherit;text-decoration:none}
+.app-nav .app-nav-link:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}
 .app-nav button:focus-visible{outline:3px solid #d98aa4;outline-offset:2px}
 .status-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
 .status-card{
@@ -595,8 +597,8 @@ footer strong{color:#9b4b68}
  .status-icon{width:30px;height:30px;font-size:16px}
  .status-value{font-size:12px}
  .app-nav{bottom:7px;width:calc(100% - 14px);padding:5px;gap:2px}
- .app-nav button{padding:7px 1px;font-size:9px}
- .app-nav button .nav-icon{font-size:18px}
+ .app-nav button,.app-nav .app-nav-link{padding:7px 1px;font-size:9px}
+ .app-nav button .nav-icon,.app-nav .app-nav-link .nav-icon{font-size:18px}
 }
 @media(max-width:360px){.hero-title{font-size:17px}.hero-mascots img{height:42px}.status-label{font-size:10px}}
 
@@ -705,6 +707,7 @@ body[data-page="home"] #page-view-heading{display:none!important}
   <button type="button" data-tab="events"><span class="nav-icon">🎉</span>이벤트</button>
   <button type="button" data-tab="collection"><span class="nav-icon">🐾</span>도감</button>
   <button type="button" data-tab="settings"><span class="nav-icon">⚙</span>설정</button>
+  <a class="app-nav-link" href="./account.html" aria-label="내 계정 설정"><span class="nav-icon" aria-hidden="true">👤</span>내 계정</a>
 </nav>
 
 <div id="fetch-error" role="alert" hidden>
