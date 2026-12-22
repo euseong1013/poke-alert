@@ -864,7 +864,9 @@ export default {
     }
 
     if (request.method !== "GET") {
-      return json({ error: "method_not_allowed" }, 405, origin);
+      return json({ error: "method_not_allowed" }, 405, origin, {
+        "Allow": "GET, POST, OPTIONS",
+      });
     }
     if (url.pathname === "/api/v1/health") {
       try {
