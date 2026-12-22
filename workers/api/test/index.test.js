@@ -617,6 +617,21 @@ test("health endpoint fails closed when D1 is unavailable", async () => {
   assert.deepEqual(await response.json(), { status: "unavailable", database: "unavailable" });
 });
 
+test("unsupported API methods return 405 with an Allow header", async () => {
+  const { env } = makeEnv();
+  const response = await worker.fetch(
+    new Request("https://api.example.test/api/v1/announcements", {
+      method: "PUT",
+      headers: { Origin: "https://euseong1013.github.io" },
+    }),
+    env,
+  );
+  assert.equal(response.status, 405);
+  assert.equal(response.headers.get("allow"), "GET, POST, OPTIONS");
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://euseong1013.github.io");
+  assert.deepEqual(await response.json(), { error: "method_not_allowed" });
+});
+
 test("delivery history is limited to the authenticated account", async () => {
   const { env, calls } = makeEnv([]);
   const response = await worker.fetch(
