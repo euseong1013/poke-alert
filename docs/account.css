@@ -2,7 +2,7 @@
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;min-height:100vh;padding:28px 16px;background:radial-gradient(ellipse at 50% 0,#f9dce5 0,transparent 42%),#f7f2fa}
 .shell{width:min(100%,620px);margin:0 auto}
-.brand{display:inline-block;margin:4px 0 22px;color:#493e55;font-size:25px;font-weight:950;letter-spacing:-1px;text-decoration:none}
+.account-top-nav{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 22px;flex-wrap:wrap}.back-home{display:inline-flex;align-items:center;min-height:40px;padding:8px 13px;border:1px solid #eadce9;border-radius:12px;background:#fffdfb;color:#6b536b;font-size:13px;font-weight:800;text-decoration:none}.brand{display:inline-block;margin:0;color:#493e55;font-size:25px;font-weight:950;letter-spacing:-1px;text-decoration:none}
 .brand span{color:#d95c78}
 .card{padding:clamp(22px,5vw,38px);border:1px solid #eee4ef;border-radius:24px;background:#fffdfb;box-shadow:0 14px 42px #493e5510}
 .eyebrow{margin:0;color:#a83e5e;font-size:11px;font-weight:900;letter-spacing:2px}
@@ -26,7 +26,7 @@ a{color:#963654}
 .list li{margin:7px 0;overflow-wrap:anywhere}
 .empty{padding:14px 0;color:#6f6477;font-size:14px}
 footer{margin:16px 4px;color:#6f6477;font-size:12px;line-height:1.6}
-@media(max-width:420px){body{padding:18px 12px}.brand{margin-bottom:14px}h1{font-size:26px}.panel{padding:15px}}
+@media(max-width:420px){body{padding:18px 12px}.account-top-nav{margin-bottom:14px}.brand{font-size:22px}h1{font-size:26px}.panel{padding:15px}}
 
 button:focus-visible,.button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #4c3566;outline-offset:3px}
 button:active,.button:active{transform:translateY(1px)}
