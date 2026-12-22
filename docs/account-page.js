@@ -68,6 +68,12 @@ function showLogin() {
   content.replaceChildren();
   const box = panel("카카오 계정으로 로그인", "로그인 후 약관 동의와 개인 알림 설정을 진행할 수 있습니다.");
   box.append(element("p", "muted", "카카오 로그인은 같은 사이트 테스트 환경이 구성된 뒤에만 동작합니다."));
+  box.append(element("p", "muted", "카카오 로그인 과정에서 계정 식별 정보가 처리됩니다. 아래 문서는 검토용 초안이며 실제 가입을 열기 전 최종 검토가 필요합니다."));
+  const termsLink = element("a", "", "이용약관 초안 보기");
+  termsLink.href = "./TERMS_DRAFT.md";
+  const privacyLink = element("a", "", "개인정보 처리방침 초안 보기");
+  privacyLink.href = "./PRIVACY_DRAFT.md";
+  box.append(termsLink, element("span", "muted", " · "), privacyLink);
   const link = element("a", "button", "카카오 로그인 시작");
   link.href = "/auth/kakao/start";
   box.append(link);
