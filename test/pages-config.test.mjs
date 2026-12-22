@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const headers = await readFile(new URL("../docs/_headers", import.meta.url), "utf8");
+const routes = JSON.parse(await readFile(new URL("../docs/_routes.json", import.meta.url), "utf8"));
+
+test("Cloudflare Pages adapter routes public, auth, and internal API paths", () => {
+  assert.deepEqual(routes.include, ["/api/*", "/auth/*", "/internal/*"]);
+  assert.deepEqual(routes.exclude, []);
+});
 
 test("Cloudflare Pages 기본 보안 헤더가 모든 정적 경로에 적용된다", () => {
   const globalBlock = headers.split(/\n(?=\/)/)[0];
