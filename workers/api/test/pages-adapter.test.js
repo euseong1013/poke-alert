@@ -21,6 +21,19 @@ test("Cloudflare Pages adapter forwards same-origin API requests to the Worker",
   });
 });
 
+test("Cloudflare Pages adapter forwards internal endpoints to the secret-protected Worker", async () => {
+  const response = await onRequest({
+    request: new Request("https://poke-alert.pages.dev/internal/v1/announcements/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer wrong-secret" },
+      body: JSON.stringify({ announcements: [] }),
+    }),
+    env: { INGEST_SECRET: "expected-secret" },
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "unauthorized" });
+});
+
 test("Cloudflare Pages adapter preserves the allowed same-origin credentialed CORS contract", async () => {
   const env = {
     ALLOWED_ORIGINS: "https://poke-alert.pages.dev",
