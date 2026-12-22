@@ -102,3 +102,36 @@ test("preference reads do not expose data when required consent is missing", asy
   assert.deepEqual(await response.json(), { error: "required_consents_required" });
   assert.equal(calls.some(call => call.sql.includes("FROM preferences")), false);
 });
+
+
+test("client-supplied account identifiers cannot switch the authenticated account", async () => {
+  const { DB, calls } = makeDatabase();
+  const env = {
+    DB,
+    ALLOWED_ORIGINS: ORIGIN,
+    TERMS_VERSION: "1.0",
+    PRIVACY_VERSION: "1.0",
+  };
+
+  const response = await worker.fetch(new Request(
+    "https://api.example.test/api/v1/preferences?user_id=user-b&account_id=user-b",
+    {
+      headers: {
+        Origin: ORIGIN,
+        Cookie: `${cookieName}=${tokenA}`,
+        "X-Account-Id": "user-b",
+      },
+    },
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0 },
+  });
+  const preferenceQuery = calls.find(call => call.sql.includes(
+    "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences"
+  ));
+  assert.ok(preferenceQuery);
+  assert.equal(preferenceQuery.values[0], "user-a");
+  assert.notEqual(preferenceQuery.values[0], "user-b");
+});
