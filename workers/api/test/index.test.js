@@ -839,7 +839,10 @@ test("Kakao login start fails safely when configuration is missing", async () =>
     env,
   );
   assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { error: "oauth_not_configured" });
+  assert.match(response.headers.get("Content-Type"), /text\/html/);
+  const page = await response.text();
+  assert.match(page, /카카오 로그인을 준비하고 있어요/);
+  assert.match(page, /href="\/account\.html"/);
 });
 
 test("Kakao callback rejects missing or invalid state before token exchange", async () => {
