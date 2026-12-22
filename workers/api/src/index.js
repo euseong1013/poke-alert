@@ -863,9 +863,29 @@ export default {
       }
     }
 
-    if (request.method !== "GET") {
+    const routeMethods = {
+      "/auth/kakao/start": ["GET"],
+      "/auth/kakao/callback": ["GET"],
+      "/api/v1/push/public-key": ["GET"],
+      "/api/v1/session": ["GET"],
+      "/api/v1/preferences": ["GET", "POST"],
+      "/api/v1/logout": ["POST"],
+      "/api/v1/consents": ["GET", "POST"],
+      "/api/v1/consents/notification/withdraw": ["POST"],
+      "/api/v1/account/delete": ["POST"],
+      "/api/v1/push/subscriptions": ["POST"],
+      "/api/v1/push/subscriptions/revoke": ["POST"],
+      "/api/v1/health": ["GET"],
+      "/api/v1/deliveries": ["GET"],
+      "/api/v1/announcements": ["GET"],
+      "/internal/v1/announcements/sync": ["POST"],
+      "/internal/v1/push/dispatch": ["POST"],
+    };
+    const supportedMethods = routeMethods[url.pathname];
+    if (!supportedMethods) return json({ error: "not_found" }, 404, origin);
+    if (!supportedMethods.includes(request.method)) {
       return json({ error: "method_not_allowed" }, 405, origin, {
-        "Allow": "GET, POST, OPTIONS",
+        "Allow": [...supportedMethods, "OPTIONS"].join(", "),
       });
     }
     if (url.pathname === "/api/v1/health") {
