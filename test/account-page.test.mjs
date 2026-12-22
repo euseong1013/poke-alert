@@ -131,6 +131,9 @@ test("로그아웃 상태에서는 로그인 안내만 보이고 계정 API 외 
   state = { authenticated: false, consented: false };
   const { page, context } = await openAccount();
   await page.getByRole("link", { name: "카카오 로그인 시작" }).waitFor();
+  await page.getByRole("link", { name: "이용약관 초안 보기" }).waitFor();
+  await page.getByRole("link", { name: "개인정보 처리방침 초안 보기" }).waitFor();
+  assert.equal(await page.getByText(/계정 식별 정보가 처리됩니다/).count(), 1);
   assert.equal(await page.getByRole("heading", { name: "서비스 이용 동의" }).count(), 0);
   assert.equal(await page.getByRole("button", { name: "알림 설정 저장" }).count(), 0);
   await context.close();
