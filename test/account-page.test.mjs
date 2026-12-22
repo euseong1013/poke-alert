@@ -5,7 +5,7 @@ import http from "node:http";
 import { chromium } from "playwright";
 
 const files = new Map();
-for (const name of ["account.html", "account.css", "account-page.js", "account-client.js", "push-client.js"]) {
+for (const name of ["index.html", "account.html", "account.css", "account-page.js", "account-client.js", "push-client.js"]) {
   files.set("/docs/" + name, await readFile(new URL("../docs/" + name, import.meta.url)));
 }
 let browser;
@@ -337,5 +337,23 @@ test("전체 알림을 끄면 하위 종류도 꺼지고 개별 설정은 저장
   assert.equal(await page.getByLabel("전체 알림 받기").isChecked(), false);
   assert.equal(await page.getByLabel("카드 신상품 소식").isChecked(), true);
   assert.equal(await page.getByLabel("추첨·응모 소식").isChecked(), false);
+  await context.close();
+});
+
+test("테스트 홈페이지와 계정 화면 사이를 메뉴 링크로 왕복할 수 있다", async () => {
+  state = { authenticated: false, consented: false };
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(origin + "/docs/index.html");
+  const accountLink = page.getByRole("link", { name: "내 계정" });
+  await accountLink.waitFor();
+  assert.equal(await accountLink.getAttribute("href"), "./account.html");
+  await accountLink.click();
+  await page.waitForURL("**/docs/account.html");
+  const homeLink = page.getByRole("link", { name: "홈페이지로 돌아가기" });
+  await homeLink.waitFor();
+  assert.equal(await homeLink.getAttribute("href"), "./index.html");
+  await homeLink.click();
+  await page.waitForURL("**/docs/index.html");
   await context.close();
 });
