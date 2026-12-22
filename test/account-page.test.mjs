@@ -161,15 +161,17 @@ test("알림 기록은 알 수 없는 상태와 잘못된 날짜를 안전한 �
     consented: true,
     deliveries: [
       { title: "상태 확인 소식", kind: "raffle", status: "future_status", sent_at: "not-a-date" },
-      { title: "대기 중인 소식", kind: "product", status: "pending", created_at: "2026-12-20T09:30:00.000Z" }
+      { title: "대기 중인 소식", kind: "product", status: "pending", created_at: "2026-12-20T09:30:00.000Z" },
+      { title: "취소된 소식", kind: "product", status: "skipped", created_at: "2026-12-20T09:20:00.000Z" }
     ]
   };
   const { page, context } = await openAccount();
   await page.getByRole("heading", { name: "알림 설정" }).waitFor();
   const rows = page.locator("#content li");
-  assert.equal(await rows.count(), 2);
+  assert.equal(await rows.count(), 3);
   assert.equal(await rows.nth(0).locator(".muted").textContent(), "추첨·응모 · 상태 확인 중");
   assert.equal(await rows.nth(1).locator(".muted").textContent(), "신상품 · 전송 대기 · 2026. 12. 20. 오후 6:30");
+  assert.equal(await rows.nth(2).locator(".muted").textContent(), "신상품 · 전송 취소 · 2026. 12. 20. 오후 6:20");
   assert.equal(await page.getByText("Invalid Date").count(), 0);
   await context.close();
 });
