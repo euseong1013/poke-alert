@@ -86,7 +86,7 @@
 GitHub Pages와 별도 도메인의 Worker API를 바로 연결하면 브라우저의 서드파티 쿠키 제한으로 로그인 세션이 차단될 수 있습니다. 이를 피하기 위해 Cloudflare Pages에서 정적 화면과 API를 같은 사이트로 제공하는 배포 어댑터를 준비했습니다.
 
 - `functions/[[path]].js`는 `/api/*` 및 `/auth/*` 요청을 기존 Worker API 코드로 전달합니다.
-- `docs/_routes.json`은 해당 경로만 Pages Functions로 전달하고 나머지 정적 파일은 그대로 제공합니다.
+- `docs/_routes.json`은 `/api/*`, `/auth/*`, `/internal/*` 경로만 Pages Functions로 전달하고 나머지 정적 파일은 그대로 제공합니다. 내부 공지 동기화·푸시 발송 경로도 Pages 어댑터를 거쳐야 하므로 `/internal/*`를 포함합니다.
 - `wrangler.pages.example.jsonc`는 Pages 빌드 출력 폴더(`docs`)와 D1 바인딩 예시입니다.
 - Pages 배포 시 실제 Pages 주소로 `ALLOWED_ORIGINS`와 `FRONTEND_URL`을 설정하고, 카카오 개발자 콘솔의 Redirect URI를 `https://실제-Pages-주소/auth/kakao/callback`으로 등록해야 합니다.
 - `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`, `PUSH_ENCRYPTION_KEY`는 Pages 환경의 비밀값으로 설정하며 저장소에 커밋하지 않습니다. `VAPID_PUBLIC_KEY`는 공개 설정값이며, 이미 구현된 Web Push 발송 시 사용하는 `VAPID_PRIVATE_KEY`는 별도 Secret으로만 관리합니다.
