@@ -80,7 +80,7 @@ before(async () => {
       }
       if (path === "/api/v1/deliveries") {
         res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ deliveries: [{ title: state.deliveryTitle || "테스트 신상품", kind: "product", status: "sent", sent_at: "2026-12-20T09:30:00.000Z" }] }));
+        res.end(JSON.stringify({ deliveries: state.deliveries || [{ title: state.deliveryTitle || "테스트 신상품", kind: "product", status: "sent", sent_at: "2026-12-20T09:30:00.000Z" }] }));
         return;
       }
       res.writeHead(200, { "content-type": "application/json" });
@@ -152,6 +152,25 @@ test("필수 동의 전에는 설정을 조회하지 않고 필수 동의 후 �
   await page.getByRole("button", { name: "알림 수신 동의 다시 확인" }).click();
   await page.getByRole("heading", { name: "최신 동의 확인" }).waitFor();
   assert.equal(await page.getByLabel("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)").isChecked(), false);
+  await context.close();
+});
+
+test("알림 기록은 알 수 없는 상태와 잘못된 날짜를 안전한 한국어 문구로 표시한다", async () => {
+  state = {
+    authenticated: true,
+    consented: true,
+    deliveries: [
+      { title: "상태 확인 소식", kind: "raffle", status: "future_status", sent_at: "not-a-date" },
+      { title: "대기 중인 소식", kind: "product", status: "pending", created_at: "2026-12-20T09:30:00.000Z" }
+    ]
+  };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  const rows = page.locator("#content li");
+  assert.equal(await rows.count(), 2);
+  assert.equal(await rows.nth(0).locator(".muted").textContent(), "추첨·응모 · 상태 확인 중");
+  assert.equal(await rows.nth(1).locator(".muted").textContent(), "신상품 · 전송 대기 · 2026. 12. 20. 오후 6:30");
+  assert.equal(await page.getByText("Invalid Date").count(), 0);
   await context.close();
 });
 
