@@ -586,7 +586,7 @@ export default {
         return json({
           authenticated: true,
           required_consents_accepted: requiredConsentsAccepted,
-          user: { id: user.id, created_at: user.created_at },
+          user: { created_at: user.created_at },
         }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
