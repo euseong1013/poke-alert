@@ -83,6 +83,7 @@ test("Kakao account creation, required consent, session, and private preferences
   const preferences = new Map();
   let stateConsumed = false;
   const statements = [];
+  const accountBatches = [];
 
   const DB = {
     prepare(sql) {
@@ -136,15 +137,29 @@ test("Kakao account creation, required consent, session, and private preferences
       return statement;
     },
     async batch(items) {
-      for (const item of items) {
-        const sql = item.sql;
-        if (sql.startsWith("INSERT INTO preferences")) {
-          preferences.set(item.values[0], {
+      if (items[0]?.sql.startsWith("INSERT INTO users")) {
+        accountBatches.push(items.map(item => item.sql));
+        const [createUser, createPreferences, createSession] = items;
+        const kakaoUserId = createUser.values[1];
+        const user = users.get("integrated-user") || {
+          id: "integrated-user", created_at: "2026-12-22T00:00:00Z",
+        };
+        users.set(user.id, user);
+        if (createPreferences.sql.includes("SELECT id FROM users") &&
+            createPreferences.values[0] === kakaoUserId) {
+          preferences.set(user.id, {
             notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1,
           });
-        } else if (sql.startsWith("INSERT INTO sessions")) {
-          storedSessions.set(item.values[0], item.values[1]);
-        } else if (sql.startsWith("INSERT INTO consent_records")) {
+        }
+        if (createSession.sql.includes("SELECT ?, id, ?") &&
+            createSession.values[2] === kakaoUserId) {
+          storedSessions.set(createSession.values[0], user.id);
+        }
+        return items.map(() => ({ success: true, meta: { changes: 1 } }));
+      }
+      for (const item of items) {
+        const sql = item.sql;
+        if (sql.startsWith("INSERT INTO consent_records")) {
           const type = sql.includes("'terms'") ? "terms" :
             sql.includes("'privacy'") ? "privacy" : "notification";
           consents.push({
@@ -195,6 +210,10 @@ test("Kakao account creation, required consent, session, and private preferences
     assert.ok(sessionToken, "login must issue an opaque session cookie");
     assert.equal(users.size, 1, "Kakao login creates one local account");
     assert.ok(preferences.has("integrated-user"), "account creation initializes private preferences");
+    assert.equal(accountBatches.length, 1, "account, preferences, and session are created in one atomic D1 batch");
+    assert.equal(accountBatches[0].length, 3);
+    assert.match(accountBatches[0][1], /SELECT id FROM users/);
+    assert.match(accountBatches[0][2], /SELECT \\?, id, \\?/);
 
     const headers = {
       Origin: ORIGIN,
