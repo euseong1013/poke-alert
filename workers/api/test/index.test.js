@@ -858,6 +858,69 @@ test("Kakao callback rejects missing or invalid state before token exchange", as
   assert.equal(calls.length, 0);
 });
 
+test("Kakao callback never issues a session when atomic account initialization fails", async () => {
+  const previousFetch = globalThis.fetch;
+  const state = "d".repeat(64);
+  let stateConsumed = false;
+  let batchCount = 0;
+  let batchStatementCount = 0;
+  const DB = {
+    prepare(sql) {
+      return {
+        sql,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (sql.startsWith("DELETE FROM oauth_states")) {
+            if (stateConsumed) return null;
+            stateConsumed = true;
+            return { state_hash: this.values[0] };
+          }
+          return null;
+        },
+      };
+    },
+    async batch(items) {
+      batchCount++;
+      batchStatementCount = items.length;
+      throw new Error("simulated_atomic_batch_failure");
+    },
+  };
+  globalThis.fetch = async url => {
+    const target = new URL(url);
+    if (target.hostname === "kauth.kakao.com") {
+      return { ok: true, json: async () => ({ access_token: "temporary-token", expires_in: 3600 }) };
+    }
+    if (target.hostname === "kapi.kakao.com") {
+      return { ok: true, json: async () => ({ id: 987654321 }) };
+    }
+    throw new Error("Unexpected external request");
+  };
+
+  try {
+    const env = {
+      DB,
+      KAKAO_REST_API_KEY: "test-rest-key",
+      KAKAO_CLIENT_SECRET: "test-client-secret",
+      KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
+      FRONTEND_URL: "https://app.example.test/",
+    };
+    const response = await worker.fetch(new Request(
+      "https://app.example.test/auth/kakao/callback?code=fake-code&state=" + state,
+      { headers: { Cookie: "__Host-poke_oauth_state=" + state } },
+    ), env);
+
+    assert.equal(response.status, 302);
+    assert.match(response.headers.get("Location"), /login=failed/);
+    assert.equal(batchCount, 1);
+    assert.equal(batchStatementCount, 3);
+    assert.doesNotMatch(response.headers.get("Set-Cookie") || "", /__Host-poke_session=/);
+    assert.match(response.headers.get("Set-Cookie") || "", /__Host-poke_oauth_state=.*Max-Age=0/);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
 test("session endpoint never authenticates without a session cookie", async () => {
   const { env } = makeEnv();
   const response = await worker.fetch(
