@@ -8,8 +8,11 @@ export function parseSecureApiBase(value) {
   } catch {
     throw new Error("POKE_ALERT_API_URL must be a clean HTTPS URL.");
   }
-  if (base.protocol !== "https:" || base.username || base.password || base.port ||
-      base.pathname !== "/" || base.search || base.hash) {
+  const authority = value.match(/^https:\/\/([^/?#]+)/i)?.[1] || "";
+  if (value !== value.trim() || base.protocol !== "https:" ||
+      authority.includes("@") || authority.includes(":") ||
+      base.username || base.password || base.port || base.pathname !== "/" ||
+      value.includes("?") || value.includes("#") || base.search || base.hash) {
     throw new Error("POKE_ALERT_API_URL must be a clean HTTPS URL.");
   }
   return base;
