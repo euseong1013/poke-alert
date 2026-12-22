@@ -617,19 +617,39 @@ test("health endpoint fails closed when D1 is unavailable", async () => {
   assert.deepEqual(await response.json(), { status: "unavailable", database: "unavailable" });
 });
 
-test("unsupported API methods return 405 with an Allow header", async () => {
+test("unsupported API methods return route-specific Allow headers", async () => {
   const { env } = makeEnv();
-  const response = await worker.fetch(
+  const readOnly = await worker.fetch(
     new Request("https://api.example.test/api/v1/announcements", {
       method: "PUT",
       headers: { Origin: "https://euseong1013.github.io" },
     }),
     env,
   );
-  assert.equal(response.status, 405);
-  assert.equal(response.headers.get("allow"), "GET, POST, OPTIONS");
-  assert.equal(response.headers.get("access-control-allow-origin"), "https://euseong1013.github.io");
-  assert.deepEqual(await response.json(), { error: "method_not_allowed" });
+  assert.equal(readOnly.status, 405);
+  assert.equal(readOnly.headers.get("allow"), "GET, OPTIONS");
+  assert.equal(readOnly.headers.get("access-control-allow-origin"), "https://euseong1013.github.io");
+  assert.deepEqual(await readOnly.json(), { error: "method_not_allowed" });
+
+  const readWrite = await worker.fetch(
+    new Request("https://api.example.test/api/v1/preferences", {
+      method: "PUT",
+      headers: { Origin: "https://euseong1013.github.io" },
+    }),
+    env,
+  );
+  assert.equal(readWrite.status, 405);
+  assert.equal(readWrite.headers.get("allow"), "GET, POST, OPTIONS");
+
+  const missing = await worker.fetch(
+    new Request("https://api.example.test/api/v1/missing", {
+      method: "PUT",
+      headers: { Origin: "https://euseong1013.github.io" },
+    }),
+    env,
+  );
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "not_found" });
 });
 
 test("delivery history is limited to the authenticated account", async () => {
