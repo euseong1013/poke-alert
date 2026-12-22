@@ -38,6 +38,7 @@ test("scheduled dispatch rejects insecure or credential-bearing API URLs", async
     "https://user:pass@poke-alert.example.test",
     "https://poke-alert.example.test:444",
     "https://poke-alert.example.test/?forward=1",
+    "https://poke-alert.example.test/nested/api",
   ]) {
     await assert.rejects(
       dispatchPushQueue({ apiUrl, secret: "test-secret", fetchImpl: async () => {
