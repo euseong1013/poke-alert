@@ -135,3 +135,33 @@ test("client-supplied account identifiers cannot switch the authenticated accoun
   assert.equal(preferenceQuery.values[0], "user-a");
   assert.notEqual(preferenceQuery.values[0], "user-b");
 });
+
+test("client-supplied account identifiers cannot switch delivery history to another user", async () => {
+  const { DB, calls } = makeDatabase();
+  const env = {
+    DB,
+    ALLOWED_ORIGINS: ORIGIN,
+    TERMS_VERSION: "1.0",
+    PRIVACY_VERSION: "1.0",
+  };
+
+  const response = await worker.fetch(new Request(
+    "https://api.example.test/api/v1/deliveries?user_id=user-b&account_id=user-b&limit=10",
+    {
+      headers: {
+        Origin: ORIGIN,
+        Cookie: `${cookieName}=${tokenA}`,
+        "X-Account-Id": "user-b",
+      },
+    },
+  ), env);
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { deliveries: [] });
+  const deliveryQuery = calls.find(call => call.sql.includes(
+    "FROM deliveries d JOIN announcements a"
+  ));
+  assert.ok(deliveryQuery);
+  assert.equal(deliveryQuery.values[0], "user-a");
+  assert.equal(deliveryQuery.values[1], 10);
+});
