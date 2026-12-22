@@ -1508,3 +1508,64 @@ test("session response does not expose the internal account identifier", async (
   assert.deepEqual(body.user, { created_at: "2026-12-20T00:00:00Z" });
   assert.equal(JSON.stringify(body).includes("user-1"), false);
 });
+
+test("두 계정의 알림 기록 조회는 서로의 데이터가 섞이지 않는다", async () => {
+  const usersByTokenHash = new Map([
+    [createHash("sha256").update("a".repeat(64)).digest("hex"), "user-a"],
+    [createHash("sha256").update("b".repeat(64)).digest("hex"), "user-b"],
+  ]);
+  const records = [
+    { user_id: "user-a", id: "delivery-a", title: "A 계정 신상품", url: "https://pokemonkorea.co.kr/news/a", kind: "product", status: "sent" },
+    { user_id: "user-b", id: "delivery-b", title: "B 계정 추첨", url: "https://pokemonkorea.co.kr/news/b", kind: "raffle", status: "sent" },
+  ];
+  const calls = [];
+  const DB = {
+    prepare(sql) {
+      const call = { sql, values: [] };
+      calls.push(call);
+      return {
+        bind(...values) { call.values = values; return this; },
+        async first() {
+          if (sql.includes("FROM sessions")) {
+            const id = usersByTokenHash.get(call.values[0]);
+            return id ? { id, created_at: "2026-12-20T00:00:00Z" } : null;
+          }
+          if (sql.includes("FROM consent_records")) return { accepted: 2 };
+          return null;
+        },
+        async all() {
+          if (sql.includes("FROM deliveries d JOIN announcements")) {
+            return { results: records.filter(item => item.user_id === call.values[0]) };
+          }
+          return { results: [] };
+        },
+      };
+    },
+  };
+  const env = {
+    DB,
+    ALLOWED_ORIGINS: "https://euseong1013.github.io",
+    TERMS_VERSION: "1.0",
+    PRIVACY_VERSION: "1.0",
+  };
+  async function readHistory(token) {
+    const response = await worker.fetch(
+      new Request("https://api.example.test/api/v1/deliveries", {
+        headers: { Cookie: "__Host-poke_session=" + token },
+      }),
+      env,
+    );
+    assert.equal(response.status, 200);
+    return (await response.json()).deliveries;
+  }
+
+  const historyA = await readHistory("a".repeat(64));
+  const historyB = await readHistory("b".repeat(64));
+  assert.deepEqual(historyA.map(item => item.id), ["delivery-a"]);
+  assert.deepEqual(historyB.map(item => item.id), ["delivery-b"]);
+  assert.equal(historyA.some(item => item.id === "delivery-b"), false);
+  assert.equal(historyB.some(item => item.id === "delivery-a"), false);
+
+  const historyQueries = calls.filter(call => call.sql.includes("FROM deliveries d JOIN announcements"));
+  assert.deepEqual(historyQueries.map(call => call.values[0]), ["user-a", "user-b"]);
+});
