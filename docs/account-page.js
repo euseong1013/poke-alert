@@ -28,6 +28,16 @@ function button(text, action, secondary = false) {
   });
   return node;
 }
+function deliveryStatusLabel(value) {
+  const labels = {
+    sent: "전송 완료",
+    pending: "전송 대기",
+    sending: "전송 중",
+    failed: "전송 실패",
+    cancelled: "전송 취소"
+  };
+  return labels[value] || "상태 확인 중";
+}
 function formatDeliveryDate(value) {
   if (typeof value !== "string" || !value) return null;
   const date = new Date(value);
@@ -151,7 +161,7 @@ function showAccount(preferences, deliveries, consents) {
     for (const item of deliveries.slice(0, 20)) {
       const row = element("li", "", item.title || "제목 없는 소식");
       const dateLabel = formatDeliveryDate(item.sent_at || item.created_at);
-      const detail = [item.kind === "raffle" ? "추첨·응모" : "신상품", item.status, dateLabel].filter(Boolean).join(" · ");
+      const detail = [item.kind === "raffle" ? "추첨·응모" : "신상품", deliveryStatusLabel(item.status), dateLabel].filter(Boolean).join(" · ");
       row.append(element("div", "muted", detail));
       list.append(row);
     }
