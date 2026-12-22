@@ -48,14 +48,14 @@ db.execute(
     ("session-2", "user-2", "2027-01-01T00:00:00Z"),
 )
 db.execute(
-    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
-    "VALUES (?, ?, ?, ?)",
-    ("consent-1", "user-1", "terms", "1.0"),
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, ?, ?, ?, ?)",
+    ("consent-1", "user-1", "terms", "1.0", "2026-12-18T00:00:00Z"),
 )
 db.execute(
-    "INSERT INTO consent_records (id, user_id, document_type, document_version) "
-    "VALUES (?, ?, ?, ?)",
-    ("consent-2", "user-2", "terms", "1.0"),
+    "INSERT INTO consent_records (id, user_id, document_type, document_version, accepted_at) "
+    "VALUES (?, ?, ?, ?, ?)",
+    ("consent-2", "user-2", "terms", "1.0", "2026-12-18T00:00:00Z"),
 )
 db.execute(
     "INSERT INTO announcements (id, source_key, title, url, kind, published_at) "
