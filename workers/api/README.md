@@ -26,7 +26,7 @@
 - 동기화 데이터의 출시일·응모 종료일은 실제 달력에 존재하는 `YYYY-MM-DD` 값인지 검증합니다. 최대 50개 공지의 회원별 대기열은 단일 `INSERT ... SELECT` 문으로 생성해 D1 배치 문장 수를 제한합니다.
 - `POST /internal/v1/push/dispatch`: 알림 동의·계정 설정·활성 구독을 다시 확인한 뒤 발송 대기열을 처리하는 내부 발송 경로 (서버 간 요청 전용)
 - 동기화는 정상 모니터 결과를 전체 스냅샷으로 처리합니다. 이번 결과에서 사라진 소식은 비활성화하고, 현재 결과는 다시 upsert하여 오래되거나 조건에서 제외된 소식이 공개 API에 남지 않게 합니다.
-- `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달한 뒤 내부 Web Push 발송 대기열을 최대 20건 처리하며, 비밀값을 전송하기 전에 API 주소가 자격 증명·쿼리·포트가 없는 HTTPS 주소인지 검증
+- `scripts/sync-announcements.mjs`: `docs/data.json`의 상품·추첨 결과를 API로 전달한 뒤 내부 Web Push 발송 대기열을 최대 20건 처리하며, 비밀값을 전송하기 전에 API 주소가 자격 증명·포트·경로·쿼리·fragment가 없는 HTTPS origin인지 검증
 - `scripts/dispatch-push.mjs`와 `.github/workflows/web-push-dispatch.yml`: GitHub Actions에서 15분마다 발송 대기열을 최대 50건 처리하고, `workflow_dispatch`로 수동 실행도 지원
 - 모니터가 정상 완료된 경우 개인 카카오 알림은 다인용 DB 동기화 실패와 분리해 계속 실행합니다. 다인용 API 장애가 기존 개인 알림을 막지 않도록 했습니다.
 - `migrations/0001_initial.sql`~`0005_delivery_history_index.sql`: 회원, 세션, 개인 알림 설정, 소식, 발송 기록, 동의 기록 및 암호화된 Web Push 구독 테이블
