@@ -34,7 +34,8 @@ function deliveryStatusLabel(value) {
     pending: "전송 대기",
     sending: "전송 중",
     failed: "전송 실패",
-    cancelled: "전송 취소"
+    cancelled: "전송 취소",
+    skipped: "전송 취소"
   };
   return labels[value] || "상태 확인 중";
 }
