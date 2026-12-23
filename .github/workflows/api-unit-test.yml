@@ -5,6 +5,7 @@ on:
     branches:
       - feature/multi-user-foundation
       - feature/account-bookmarks
+      - feature/account-codex-progress-stack
     paths:
       - 'workers/api/**'
       - 'functions/**'
@@ -24,6 +25,7 @@ on:
   pull_request:
     branches:
       - feature/multi-user-foundation
+      - feature/account-bookmarks
     paths:
       - 'workers/api/**'
       - '.github/workflows/api-unit-test.yml'
