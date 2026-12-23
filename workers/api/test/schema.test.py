@@ -91,6 +91,14 @@ db.execute(
     "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
     ("delivery-2-user2", "user-2", "notice-1"),
 )
+db.execute(
+    "INSERT INTO bookmarks (user_id, announcement_id) VALUES (?, ?)",
+    ("user-1", "notice-1"),
+)
+db.execute(
+    "INSERT INTO bookmarks (user_id, announcement_id) VALUES (?, ?)",
+    ("user-2", "notice-1"),
+)
 try:
     db.execute(
         "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
@@ -176,7 +184,7 @@ for table in ("sessions", "preferences", "deliveries", "consent_records", "push_
     survivor = db.execute(
         f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-2",)
     ).fetchone()[0]
-    expected_survivor = 10 if table == "push_subscriptions" else (0 if table == "bookmarks" else 1)
+    expected_survivor = 10 if table == "push_subscriptions" else 1
     assert survivor == expected_survivor, f"Deleting user-1 affected user-2 in {table}"
 print("Encrypted push subscription schema and per-account deletion cascade: PASS")
 print("Deleting one account preserves another account's data: PASS")
