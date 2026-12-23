@@ -11,6 +11,7 @@ for filename in (
     "0003_drop_unused_oauth_tokens.sql",
     "0004_push_subscriptions.sql",
     "0005_delivery_history_index.sql",
+    "0006_bookmarks.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -21,7 +22,7 @@ tables = {
 }
 required = {
     "users", "sessions", "preferences", "announcements",
-    "deliveries", "consent_records", "oauth_states", "push_subscriptions",
+    "deliveries", "consent_records", "oauth_states", "push_subscriptions", "bookmarks",
 }
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
@@ -33,6 +34,7 @@ for filename in (
     "0003_drop_unused_oauth_tokens.sql",
     "0004_push_subscriptions.sql",
     "0005_delivery_history_index.sql",
+    "0006_bookmarks.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -166,7 +168,7 @@ assert db.execute(
 ).fetchone()[0] == "refreshed-payload"
 print("Atomic per-account Web Push device limit and existing-device refresh: PASS")
 db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
-for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions"):
+for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions", "bookmarks"):
     remaining = db.execute(
         f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-1",)
     ).fetchone()[0]
@@ -174,7 +176,7 @@ for table in ("sessions", "preferences", "deliveries", "consent_records", "push_
     survivor = db.execute(
         f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-2",)
     ).fetchone()[0]
-    expected_survivor = 10 if table == "push_subscriptions" else 1
+    expected_survivor = 10 if table == "push_subscriptions" else (0 if table == "bookmarks" else 1)
     assert survivor == expected_survivor, f"Deleting user-1 affected user-2 in {table}"
 print("Encrypted push subscription schema and per-account deletion cascade: PASS")
 print("Deleting one account preserves another account's data: PASS")
