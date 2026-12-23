@@ -26,6 +26,7 @@ const ROUTE_METHODS = new Map([
   ["/api/v1/push/subscriptions/revoke", ["POST"]],
   ["/api/v1/health", ["GET"]],
   ["/api/v1/deliveries", ["GET"]],
+  ["/api/v1/bookmarks", ["GET", "POST", "DELETE"]],
   ["/api/v1/announcements", ["GET"]],
   ["/internal/v1/announcements/sync", ["POST"]],
   ["/internal/v1/push/dispatch", ["POST"]],
@@ -929,6 +930,67 @@ export default {
         return json({ deliveries }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
+    if (url.pathname === "/api/v1/bookmarks" && request.method === "GET") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+        const result = await env.DB.prepare(
+          "SELECT b.announcement_id, b.created_at FROM bookmarks b " +
+          "JOIN announcements a ON a.id = b.announcement_id " +
+          "WHERE b.user_id = ? ORDER BY b.created_at DESC"
+        ).bind(user.id).all();
+        return json({ bookmarks: result.results || [] }, 200, origin);
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+    }
+    if ((url.pathname === "/api/v1/bookmarks") &&
+        (request.method === "POST" || request.method === "DELETE")) {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+      if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
+      let body;
+      try {
+        const parsed = await readTextLimited(request, 512);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
+      } catch {
+        return json({ error: "invalid_bookmark" }, 400, origin);
+      }
+      if (!body || Array.isArray(body) ||
+          Object.keys(body).length !== 1 || typeof body.announcement_id !== "string" ||
+          !/^[a-f0-9]{64}$/.test(body.announcement_id)) {
+        return json({ error: "invalid_bookmark" }, 400, origin);
+      }
+      try {
+        if (request.method === "POST") {
+          const announcement = await env.DB.prepare(
+            "SELECT id FROM announcements WHERE id = ? AND active = 1"
+          ).bind(body.announcement_id).first();
+          if (!announcement) return json({ error: "announcement_not_found" }, 404, origin);
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO bookmarks (user_id, announcement_id) VALUES (?, ?)"
+          ).bind(user.id, body.announcement_id).run();
+          return json({ saved: true }, 201, origin);
+        }
+        const result = await env.DB.prepare(
+          "DELETE FROM bookmarks WHERE user_id = ? AND announcement_id = ?"
+        ).bind(user.id, body.announcement_id).run();
+        return json({ removed: (result.meta?.changes ?? 0) > 0 }, 200, origin);
+      } catch {
+        return json({ error: "bookmark_storage_unavailable" }, 503, origin);
       }
     }
     if (url.pathname === "/api/v1/announcements") {
