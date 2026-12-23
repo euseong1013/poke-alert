@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/multi-user-foundation
+      - feature/account-codex-progress
     paths:
       - 'workers/api/**'
       - 'functions/**'
@@ -19,6 +20,12 @@ on:
       - 'test/sync-announcements.test.mjs'
       - 'wrangler.pages.example.jsonc'
       - 'package.json'
+      - '.github/workflows/api-unit-test.yml'
+  pull_request:
+    branches:
+      - feature/multi-user-foundation
+    paths:
+      - 'workers/api/**'
       - '.github/workflows/api-unit-test.yml'
   workflow_dispatch:
 
