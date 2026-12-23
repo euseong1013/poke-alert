@@ -36,6 +36,7 @@ for filename in (
     "0004_push_subscriptions.sql",
     "0005_delivery_history_index.sql",
     "0006_bookmarks.sql",
+    "0007_codex_visits.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
