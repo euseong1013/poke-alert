@@ -5,6 +5,7 @@ on:
     branches:
       - feature/multi-user-foundation
       - feature/account-bookmarks
+      - feature/account-codex-progress-clean
     paths:
       - 'workers/api/**'
       - 'functions/**'
