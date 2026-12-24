@@ -12,6 +12,7 @@ for filename in (
     "0004_push_subscriptions.sql",
     "0005_delivery_history_index.sql",
     "0006_bookmarks.sql",
+    "0007_codex_visits.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -22,7 +23,7 @@ tables = {
 }
 required = {
     "users", "sessions", "preferences", "announcements",
-    "deliveries", "consent_records", "oauth_states", "push_subscriptions", "bookmarks",
+    "deliveries", "consent_records", "oauth_states", "push_subscriptions", "bookmarks", "codex_visits",
 }
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
@@ -98,6 +99,10 @@ db.execute(
 db.execute(
     "INSERT INTO bookmarks (user_id, announcement_id) VALUES (?, ?)",
     ("user-2", "notice-1"),
+)
+db.executemany(
+    "INSERT INTO codex_visits (user_id, visit_date) VALUES (?, ?)",
+    [("user-1", "2026-12-23"), ("user-2", "2026-12-24")],
 )
 try:
     db.execute(
@@ -176,7 +181,7 @@ assert db.execute(
 ).fetchone()[0] == "refreshed-payload"
 print("Atomic per-account Web Push device limit and existing-device refresh: PASS")
 db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
-for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions", "bookmarks"):
+for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions", "bookmarks", "codex_visits"):
     remaining = db.execute(
         f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-1",)
     ).fetchone()[0]
@@ -188,6 +193,20 @@ for table in ("sessions", "preferences", "deliveries", "consent_records", "push_
     assert survivor == expected_survivor, f"Deleting user-1 affected user-2 in {table}"
 print("Encrypted push subscription schema and per-account deletion cascade: PASS")
 print("Deleting one account preserves another account's data: PASS")
+
+visit_index = db.execute(
+    "SELECT name FROM sqlite_master WHERE type='index' AND name='codex_visits_user_date_idx'"
+).fetchone()
+assert visit_index, "Missing per-account codex visit index"
+visit_plan = db.execute(
+    "EXPLAIN QUERY PLAN SELECT visit_date FROM codex_visits "
+    "WHERE user_id = ? ORDER BY visit_date DESC",
+    ("user-2",),
+).fetchall()
+assert any("codex_visits_user_date_idx" in row[3] for row in visit_plan), (
+    f"Codex visit query did not use its account index: {visit_plan}"
+)
+print("Per-account codex visit index and query plan: PASS")
 
 history_index = db.execute(
     "SELECT name FROM sqlite_master WHERE type='index' AND name='deliveries_user_history_idx'"
