@@ -27,6 +27,8 @@ const ROUTE_METHODS = new Map([
   ["/api/v1/health", ["GET"]],
   ["/api/v1/deliveries", ["GET"]],
   ["/api/v1/bookmarks", ["GET", "POST", "DELETE"]],
+  ["/api/v1/codex/progress", ["GET"]],
+  ["/api/v1/codex/visit", ["POST"]],
   ["/api/v1/announcements", ["GET"]],
   ["/internal/v1/announcements/sync", ["POST"]],
   ["/internal/v1/push/dispatch", ["POST"]],
@@ -377,6 +379,14 @@ async function logout(request, env, origin) {
   return json({ logged_out: true }, 200, origin, {
     "Set-Cookie": sessionCookie("", 0),
   });
+}
+
+function seoulDateKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(date);
+  const part = type => parts.find(item => item.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 function isValidDateOnly(value) {
@@ -993,6 +1003,41 @@ export default {
         return json({ error: "bookmark_storage_unavailable" }, 503, origin);
       }
     }
+    if ((url.pathname === "/api/v1/codex/progress" && request.method === "GET") ||
+        (url.pathname === "/api/v1/codex/visit" && request.method === "POST")) {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+      try {
+        const today = seoulDateKey();
+        if (request.method === "POST") {
+          // The server chooses the date in Korea time; clients cannot submit
+          // backdated or future dates. The unique key counts once per day.
+          await env.DB.prepare(
+            "INSERT OR IGNORE INTO codex_visits (user_id, visit_date) VALUES (?, ?)"
+          ).bind(user.id, today).run();
+        }
+        const progress = await env.DB.prepare(
+          "SELECT COUNT(*) AS visit_count, MAX(visit_date) AS last_visit_date, " +
+          "MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today " +
+          "FROM codex_visits WHERE user_id = ?"
+        ).bind(today, user.id).first();
+        return json({
+          visit_count: Number(progress?.visit_count || 0),
+          last_visit_date: progress?.last_visit_date || null,
+          visited_today: Number(progress?.visited_today || 0) === 1,
+        }, 200, origin);
+      } catch {
+        return json({ error: "codex_progress_unavailable" }, 503, origin);
+      }
+    }
+
     if (url.pathname === "/api/v1/announcements") {
       try {
         const requestedLimit = Number(url.searchParams.get("limit") || 20);
