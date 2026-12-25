@@ -1,8 +1,13 @@
 import { parseSecureApiBase } from "./api-url.mjs";
 import fs from "node:fs";
 
+const enabled = process.env.POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC === "true";
 const apiUrl = process.env.POKE_ALERT_API_URL;
 const secret = process.env.POKE_ALERT_INGEST_SECRET;
+if (!enabled) {
+  console.log("API sync skipped: POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC is not true.");
+  process.exit(0);
+}
 if (!apiUrl || !secret) {
   console.log("API sync skipped: API URL or ingest secret is not configured.");
   process.exit(0);
@@ -53,20 +58,3 @@ if (!response.ok) {
 const result = await response.json();
 console.log(`Announcement sync complete: ${result.synced} item(s).`);
 
-const dispatchEndpoint = new URL("/internal/v1/push/dispatch", base);
-const dispatchResponse = await fetch(dispatchEndpoint, {
-  method: "POST",
-  redirect: "error",
-  headers: {
-    "Authorization": `Bearer ${secret}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ limit: 20 }),
-  signal: AbortSignal.timeout(30000),
-});
-if (!dispatchResponse.ok) {
-  const detail = await dispatchResponse.text();
-  throw new Error(`Web Push dispatch failed (HTTP ${dispatchResponse.status}): ${detail.slice(0, 300)}`);
-}
-const dispatch = await dispatchResponse.json();
-console.log(`Web Push queue processed: ${dispatch.processed?.claimed ?? 0} claimed, ${dispatch.processed?.sent ?? 0} sent, ${dispatch.processed?.retried ?? 0} retried.`);
