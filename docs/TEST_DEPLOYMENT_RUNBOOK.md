@@ -51,13 +51,15 @@ Worker 변수/Secret의 코드 참조 이름:
 - 변수: `ALLOWED_ORIGINS`, `FRONTEND_URL`, `KAKAO_REDIRECT_URI`, `TERMS_VERSION`, `PRIVACY_VERSION`, `NOTIFICATION_VERSION`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `PUSH_ENCRYPTION_KEY_VERSION`
 - Secret: `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`, `VAPID_PRIVATE_KEY`, `PUSH_ENCRYPTION_KEY`
 
-GitHub Actions에서 사용하는 Secret 이름:
-- `POKE_ALERT_API_URL`
-- `POKE_ALERT_INGEST_SECRET`
+GitHub Actions에서 사용하는 설정:
+- Repository Variables: `POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC`, `POKE_ALERT_ENABLE_PUSH_DISPATCH` (기본값은 미설정/false)
+- Secrets: `POKE_ALERT_API_URL`, `POKE_ALERT_INGEST_SECRET`
 - 기존 운영자 카카오 알림이 필요한 경우에만 해당 workflow가 참조하는 카카오 Secret 이름을 확인합니다.
 
 - 허용 Origin, 프론트엔드 URL, 카카오 Redirect URI는 모두 테스트 도메인과 정확히 일치해야 합니다.
 - `INGEST_SECRET`와 `POKE_ALERT_INGEST_SECRET`는 같은 테스트용 비밀값이어야 합니다.
+- 공지 동기화는 `POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC=true`일 때만 실행됩니다. Web Push 발송은 별도로 `POKE_ALERT_ENABLE_PUSH_DISPATCH=true`일 때만 실행됩니다. 두 Repository Variable은 테스트 계정·기기 검증을 승인한 뒤 각각 따로 켭니다. 기본값에서는 DB 동기화와 실제 푸시 발송이 모두 중지됩니다.
+- 공지 동기화 스크립트는 Web Push를 직접 발송하지 않습니다. 발송은 별도 예약 워크플로가 명시적 opt-in 상태를 확인한 뒤 처리합니다.
 - VAPID 키와 암호화 키는 테스트용으로 별도 생성·보관하고 공개 저장소나 브라우저 번들에 넣지 않습니다.
 - 키나 Redirect URI가 불일치하면 로그인/푸시 테스트를 중단하고 원인을 먼저 수정합니다.
 
