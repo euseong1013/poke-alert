@@ -159,7 +159,7 @@ test('6-1. 공식 카드 대회와 공식 행사는 별도 카테고리로 수�
   eq(pending.map(item => item.kind).sort(), ['official_event', 'tournament']);
   const data = readJson(sb.data);
   eq(data.tournaments.map(item => item.url), [NEWS(30007)]);
-  eq(data.officialEvents.map(item => item.url), [NEWS(30008)]);
+  eq(data.officialEvents.map(item => item.url), ['https://pokemonkorea.co.kr/news/7/30008']);
   eq(readJson(sb.state).seen[NEWS(30007)].kind, 'tournament');
   eq(readJson(sb.state).seen[NEWS(30008)].kind, 'official_event');
 });
