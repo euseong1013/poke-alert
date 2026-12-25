@@ -161,7 +161,7 @@ test('6-1. 공식 카드 대회와 공식 행사는 별도 카테고리로 수�
   eq(data.tournaments.map(item => item.url), [NEWS(30007)]);
   eq(data.officialEvents.map(item => item.url), ['https://pokemonkorea.co.kr/news/7/30008']);
   eq(readJson(sb.state).seen[NEWS(30007)].kind, 'tournament');
-  eq(readJson(sb.state).seen[NEWS(30008)].kind, 'official_event');
+  eq(readJson(sb.state).seen['https://pokemonkorea.co.kr/news/7/30008'].kind, 'official_event');
 });
 
 test('7. 같은 글을 여러 번 검사해도 중복 알림이 생기지 않는다 (+같은 제목·날짜의 다른 주소)', () => {
