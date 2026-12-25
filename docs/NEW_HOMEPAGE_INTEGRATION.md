@@ -19,7 +19,8 @@
 - 기존 Worker API에는 `/api/characters` 라우트가 없습니다. 화면에서 그 경로를 호출하지 않고 공개 캐릭터 목록을 앱 번들에 포함합니다.
 - Worker의 네 가지 알림 카테고리를 화면에서 올바르게 구분합니다. `product`는 신제품 탭, `raffle`·`tournament`·`official_event`는 이벤트 탭에 표시됩니다.
 - 카카오 로그인은 계정 인증입니다. 카카오톡 메시지를 보내는 기능으로 표시하지 않으며, 기기 알림은 Web Push입니다.
-- 방문 횟수와 해금 가능 캐릭터는 Worker가 서버 기록으로 계산합니다. 선택 캐릭터는 계정별 `codex_profiles`에 저장하며, 선택 API가 서버에서 해금 여부를 다시 확인합니다.\n- PR #37의 `0009_notification_categories.sql` 뒤에 `0010_codex_profiles.sql`을 추가했습니다. 별도 브랜치에 있던 `0008` 마이그레이션을 그대로 끼워 넣지 않아 마이그레이션 번호 충돌을 피합니다.
+- 방문 횟수와 해금 가능 캐릭터는 Worker가 서버 기록으로 계산합니다. 선택 캐릭터는 계정별 `codex_profiles`에 저장하며, 선택 API가 서버에서 해금 여부를 다시 확인합니다.
+- PR #37의 `0009_notification_categories.sql` 뒤에 `0010_codex_profiles.sql`을 추가했습니다. 별도 브랜치에 있던 `0008` 마이그레이션을 그대로 끼워 넣지 않아 마이그레이션 번호 충돌을 피합니다.
 
 ## 검증 및 배포 경계
 - 새 검증 워크플로에서 Worker API 테스트, Pages 설정 테스트, TypeScript, Vite 빌드, Chromium 기반 360–1440px 반응형 브라우저 검사를 실행합니다.
