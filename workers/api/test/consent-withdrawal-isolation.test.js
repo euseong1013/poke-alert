@@ -46,7 +46,7 @@ test("notification-consent withdrawal only changes the signed-in account's recor
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { withdrawn: true, records_updated: 1 });
   assert.equal(batches.length, 1);
-  assert.equal(batches[0].length, 3);
+  assert.equal(batches[0].length, 4);
   for (const statement of batches[0]) {
     assert.ok(statement.values.includes("user-a"));
     assert.ok(!statement.values.includes("user-b"));
@@ -54,4 +54,5 @@ test("notification-consent withdrawal only changes the signed-in account's recor
   assert.match(batches[0][0].sql, /UPDATE consent_records/);
   assert.match(batches[0][1].sql, /UPDATE deliveries/);
   assert.match(batches[0][2].sql, /UPDATE push_subscriptions/);
+  assert.match(batches[0][3].sql, /UPDATE preferences SET notifications_enabled = 0/);
 });
