@@ -14,6 +14,7 @@ const sessions = new Map(
 
 test("delivery history query is scoped to the authenticated account", async () => {
   const historyQueries = [];
+  const historySql = [];
   const DB = {
     prepare(sql) {
       const statement = {
@@ -28,6 +29,7 @@ test("delivery history query is scoped to the authenticated account", async () =
         async all() {
           if (!sql.includes("FROM deliveries d JOIN announcements a")) return { results: [] };
           historyQueries.push(statement.values);
+          historySql.push(sql);
           const userId = statement.values[0];
           return {
             results: [{
@@ -37,7 +39,7 @@ test("delivery history query is scoped to the authenticated account", async () =
               announcement_id: "announcement-1",
               title: "Pokémon Card",
               url: "https://pokemonkorea.co.kr/news/1",
-              kind: "product",
+              kind: "tournament",
               published_at: "2026-12-20T00:00:00Z",
             }],
           };
@@ -70,4 +72,7 @@ test("delivery history query is scoped to the authenticated account", async () =
   assert.equal((await a.json()).deliveries[0].id, "delivery-user-a");
   assert.equal((await b.json()).deliveries[0].id, "delivery-user-b");
   assert.deepEqual(historyQueries, [["user-a", 20], ["user-b", 20]]);
+  assert.ok(historySql.every((sql) => sql.includes("COALESCE(a.category, a.kind) AS kind")));
+  assert.equal((await a.clone().json()).deliveries[0].kind, "tournament");
+  assert.equal((await b.clone().json()).deliveries[0].kind, "tournament");
 });
