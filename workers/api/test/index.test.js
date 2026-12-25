@@ -480,6 +480,39 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.match(queue.sql, /withdrawn_at IS NULL/);
 });
 
+test("announcement sync accepts tournament and official event categories without losing their canonical kind", async () => {
+  for (const kind of ["tournament", "official_event"]) {
+    const { env, calls } = makeEnv();
+    env.INGEST_SECRET = "private-test-secret";
+    env.DB.batch = async statements => ({ success: true, meta: { changes: statements.length } });
+    const response = await worker.fetch(
+      new Request("https://api.example.test/internal/v1/announcements/sync", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer private-test-secret",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ announcements: [{
+          title: "공식 카드 행사",
+          url: "https://pokemonkorea.co.kr/news/31000",
+          date: "2026년 12월 20일",
+          kind,
+        }] }),
+      }),
+      env,
+    );
+    assert.equal(response.status, 200, kind);
+    assert.deepEqual(await response.json(), { synced: 1 }, kind);
+    const insert = calls.find(call => call.sql.startsWith("INSERT INTO announcements"));
+    assert.ok(insert, kind);
+    assert.equal(insert.values[4], "raffle", "legacy kind must remain within the old CHECK constraint");
+    assert.equal(insert.values[5], kind, "canonical category must retain the new category");
+    const queue = calls.find(call => call.sql.includes("INSERT OR IGNORE INTO deliveries"));
+    assert.ok(queue, kind);
+    assert.match(queue.sql, new RegExp(`COALESCE\\(a\\.category, a\\.kind\\) = '${kind}'`));
+  }
+});
+
 test("maximum announcement snapshot queues all eligible deliveries in one D1 statement", async () => {
   const { env, calls } = makeEnv();
   env.INGEST_SECRET = "private-test-secret";
