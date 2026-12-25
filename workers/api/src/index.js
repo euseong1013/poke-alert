@@ -13,7 +13,7 @@ const SESSION_COOKIE = "__Host-poke_session";
 const OAUTH_STATE_COOKIE = "__Host-poke_oauth_state";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const OAUTH_STATE_SECONDS = 10 * 60;
-const CODEX_UNLOCKS = Object.freeze({ saeromi: 1, yellow_bolt: 2, yellow_bell: 3, white_cat: 4, white_bunny: 5, black_monster: 6, brown_round: 7, gray_grumpy: 8, purple_dragon: 11 });
+const CODEX_UNLOCKS = Object.freeze({ saeromi: 0, yellow_bolt: 2, yellow_bell: 3, white_cat: 4, white_bunny: 5, black_monster: 6, brown_round: 7, gray_grumpy: 8, purple_dragon: 11 });
 function unlockedCodexCharacters(visitCount) {
   return Object.entries(CODEX_UNLOCKS).filter(([, requiredVisits]) => visitCount >= requiredVisits).map(([characterId]) => characterId);
 }
