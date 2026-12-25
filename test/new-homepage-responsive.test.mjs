@@ -93,10 +93,12 @@ test('all four announcement categories are mapped correctly in the event tab', a
   const { page, context } = await openApp(390);
   await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '이벤트' }).click();
   await page.getByRole('heading', { name: '이벤트 · 추첨 일정' }).waitFor();
-  await page.getByRole('button', { name: '공식 이벤트' }).click();
+  await page.getByRole('tab', { name: '공식 대회' }).click();
+  assert.equal(await page.getByText('테스트 공식 대회').count(), 1);
+  await page.getByRole('tab', { name: '공식 이벤트' }).click();
   assert.equal(await page.getByText('테스트 공식 이벤트').count(), 1);
   assert.equal(await page.getByText('테스트 공식 대회').count(), 0);
-  await page.getByRole('button', { name: '추첨·응모' }).click();
+  await page.getByRole('tab', { name: '추첨·응모' }).click();
   assert.equal(await page.getByText('테스트 추첨').count(), 1);
   await context.close();
 });
