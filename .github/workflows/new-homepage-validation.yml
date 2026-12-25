@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [feature/notification-category-expansion, feature/new-homepage-integration, feature/codex-account-selection-integration]
   push:
-    branches: [feature/new-homepage-integration, feature/codex-account-selection-integration]
+    branches: [feature/new-homepage-integration, feature/codex-account-selection-integration, feature/official-event-ingestion]
 
 permissions:
   contents: read
