@@ -34,6 +34,7 @@ after(async () => {
 async function openApp(width) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
+  await context.addInitScript(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
   await page.route('**/api/v1/session', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -57,6 +58,13 @@ async function openApp(width) {
   });
   return { page, context };
 }
+
+test('Pages build preserves the existing monitor files and copies the homepage assets', async () => {
+  const { access } = await import('node:fs/promises');
+  for (const path of ['../docs/data.json', '../docs/_headers', '../docs/_routes.json', '../docs/poke-alert-sw.js', '../docs/assets/characters/leafni.png']) {
+    await access(new URL(path, import.meta.url));
+  }
+});
 
 test('desktop and mobile layouts expose the correct navigation without horizontal overflow', async () => {
   for (const width of [360, 390, 768, 1024, 1440]) {
