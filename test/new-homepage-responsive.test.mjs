@@ -51,6 +51,9 @@ async function openApp(width) {
     ] }),
   }));
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  // Persist onboarding completion and reload so the modal's initial React state is false.
+  await page.evaluate(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /POKÉ\s*ALERT/ }).waitFor();
   await page.waitForFunction(() => {
     const main = document.querySelector('main');
