@@ -103,6 +103,17 @@ test('all four announcement categories are mapped correctly in the event tab', a
   await context.close();
 });
 
+test('account settings can be exited through the app tabs without browser back navigation', async () => {
+  const { page, context } = await openApp(390);
+  const tabs = page.locator('nav[aria-label="하단 탭 메뉴"]');
+  await tabs.getByRole('button', { name: '설정' }).click();
+  await page.getByText('카카오 계정', { exact: true }).waitFor();
+  await tabs.getByRole('button', { name: '홈' }).click();
+  await page.getByRole('heading', { name: /POKÉ ALERT/ }).waitFor();
+  assert.equal(await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '홈' }).getAttribute('aria-current'), 'page');
+  await context.close();
+});
+
 test('account settings show the Worker-backed login entry when logged out', async () => {
   const { page, context } = await openApp(1440);
   await page.locator('nav[aria-label="주요 메뉴"]').getByRole('button', { name: '설정' }).click();
