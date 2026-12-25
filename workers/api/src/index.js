@@ -457,6 +457,10 @@ export default {
         item.title.length <= 300 && typeof item.url === "string" &&
         ALLOWED_KINDS.has(item.kind) &&
         typeof item.date === "string" &&
+        (item.sourceId === undefined || (
+          typeof item.sourceId === "string" &&
+          /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(item.sourceId)
+        )) &&
         (!item.releaseDate || isValidDateOnly(item.releaseDate)) &&
         (!item.endDate || isValidDateOnly(item.endDate)) &&
         isOfficialAnnouncement(item)
@@ -481,7 +485,14 @@ export default {
           const category = item.kind;
           // Preserve the legacy constrained kind value for older readers.
           const legacyKind = category === "product" ? "product" : "raffle";
-          const sourceKey = await sha256(`${category}|https://${new URL(item.url).host}${new URL(item.url).pathname}`);
+          const parsedUrl = new URL(item.url);
+          // A collector may provide a stable, namespaced official source ID so
+          // edits that move to a different URL still update the same announcement.
+          // Without one, retain the existing category + canonical host/path identity.
+          const sourceIdentity = item.sourceId
+            ? `source-id:${item.sourceId}`
+            : `url:https://${parsedUrl.host}${parsedUrl.pathname}`;
+          const sourceKey = await sha256(`${category}|${sourceIdentity}`);
           const id = await sha256(`announcement|${sourceKey}`);
           statements.push(env.DB.prepare(
             "INSERT INTO announcements (id, source_key, title, url, kind, category, published_at, release_date, application_end_at, active) " +
