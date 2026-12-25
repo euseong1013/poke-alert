@@ -510,8 +510,10 @@ test("maximum announcement snapshot queues all eligible deliveries in one D1 sta
   assert.equal(queueStatements[0].values.length, 51);
   assert.equal(queueStatements[0].values.at(-1), env.NOTIFICATION_VERSION);
   assert.equal((queueStatements[0].sql.match(/\?/g) || []).length, 51);
-  assert.match(queueStatements[0].sql, /a.kind = 'product'/);
-  assert.match(queueStatements[0].sql, /a.kind = 'raffle'/);
+  assert.match(queueStatements[0].sql, /COALESCE\(a.category, a.kind\) = 'product'/);
+  assert.match(queueStatements[0].sql, /COALESCE\(a.category, a.kind\) = 'raffle'/);
+  assert.match(queueStatements[0].sql, /COALESCE\(a.category, a.kind\) = 'tournament'/);
+  assert.match(queueStatements[0].sql, /COALESCE\(a.category, a.kind\) = 'official_event'/);
 });
 
 test("empty healthy snapshot cancels stale pending deliveries", async () => {
