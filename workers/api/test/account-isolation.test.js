@@ -30,6 +30,8 @@ function makeDatabase() {
               notifications_enabled: userId === "user-a" ? 1 : 0,
               product_enabled: 1,
               raffle_enabled: userId === "user-a" ? 0 : 1,
+              tournament_enabled: 0,
+              official_event_enabled: 0,
             };
           }
           return null;
@@ -66,14 +68,14 @@ test("preference reads are isolated by the authenticated user for two accounts",
   assert.equal(responseA.status, 200);
   assert.equal(responseB.status, 200);
   assert.deepEqual(await responseA.json(), {
-    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0 },
+    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0, tournament_enabled: 0, official_event_enabled: 0 },
   });
   assert.deepEqual(await responseB.json(), {
-    preferences: { notifications_enabled: 0, product_enabled: 1, raffle_enabled: 1 },
+    preferences: { notifications_enabled: 0, product_enabled: 1, raffle_enabled: 1, tournament_enabled: 0, official_event_enabled: 0 },
   });
 
   const preferenceQueries = calls.filter(call => call.sql.includes(
-    "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences"
+    "SELECT notifications_enabled, product_enabled, raffle_enabled, tournament_enabled, official_event_enabled FROM preferences"
   ));
   assert.deepEqual(preferenceQueries.map(call => call.values[0]), ["user-a", "user-b"]);
 });
@@ -126,10 +128,10 @@ test("client-supplied account identifiers cannot switch the authenticated accoun
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0 },
+    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0, tournament_enabled: 0, official_event_enabled: 0 },
   });
   const preferenceQuery = calls.find(call => call.sql.includes(
-    "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences"
+    "SELECT notifications_enabled, product_enabled, raffle_enabled, tournament_enabled, official_event_enabled FROM preferences"
   ));
   assert.ok(preferenceQuery);
   assert.equal(preferenceQuery.values[0], "user-a");
