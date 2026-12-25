@@ -258,11 +258,12 @@ test("Kakao account creation, required consent, session, and private preferences
       "https://app.example.test/api/v1/preferences", { headers },
     ), env);
     assert.equal(privatePreferences.status, 200);
-    assert.deepEqual((await privatePreferences.json()).preferences, {
+    const savedPreferences = (await privatePreferences.json()).preferences;
+    assert.deepEqual(savedPreferences, {
       notifications_enabled: 0, product_enabled: 1, raffle_enabled: 1,
     });
     assert.equal(
-      (await privatePreferences.json()).preferences.notifications_enabled,
+      savedPreferences.notifications_enabled,
       0,
       "declining optional notification consent must turn the master notification preference off",
     );
