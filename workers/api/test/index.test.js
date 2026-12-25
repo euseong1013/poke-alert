@@ -1236,6 +1236,9 @@ test("consent recording stores required agreements and only stores optional noti
     call.sql.includes("WHERE user_id = ? AND status = 'pending'")
   ));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE preferences SET notifications_enabled = 0")
+  ));
 });
 
 test("explicit notification consent records the configured notification version", async () => {
