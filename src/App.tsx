@@ -4,7 +4,7 @@
  */
 
 import { BookOpen, CalendarDays, Home, Moon, Settings, Star, Sun } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CodexTab } from './components/CodexTab.tsx';
 import { EventsTab } from './components/EventsTab.tsx';
 import { FloatingMascotBubble } from './components/FloatingMascotBubble.tsx';
@@ -211,22 +211,44 @@ export default function App() {
     }
   }, [darkMode]);
 
+  const authRefreshSequence = useRef(0);
+
   const refreshAuth = useCallback(async () => {
+    const refreshId = ++authRefreshSequence.current;
+    if (workerApiEnabled) {
+      // Clear account-scoped UI immediately; never show the previous account while
+      // a new session is being checked or when the request is offline.
+      setWorkerAuthenticated(false);
+      setWorkerAccountReady(false);
+      setWorkerBookmarks([]);
+      setVisitCount(0);
+      setWorkerCodexUnlockedIds(['saeromi']);
+      setSelectedMascotId('saeromi');
+    }
     try {
       if (workerApiEnabled) {
         const session = await getWorkerSession();
+        if (refreshId !== authRefreshSequence.current) return;
         setWorkerAuthenticated(session.authenticated);
         const accountReady = session.authenticated && Boolean(session.required_consents_accepted);
         setWorkerAccountReady(accountReady);
         if (accountReady) {
-          try { setWorkerBookmarks(await getWorkerBookmarks()); }
-          catch { setWorkerBookmarks([]); }
+          try {
+            const bookmarks = await getWorkerBookmarks();
+            if (refreshId !== authRefreshSequence.current) return;
+            setWorkerBookmarks(bookmarks);
+          } catch {
+            if (refreshId !== authRefreshSequence.current) return;
+            setWorkerBookmarks([]);
+          }
           try {
             const progress = await recordWorkerCodexVisit();
+            if (refreshId !== authRefreshSequence.current) return;
             setVisitCount(progress.visit_count);
             setWorkerCodexUnlockedIds(progress.unlocked_character_ids);
             setSelectedMascotId(progress.selected_character_id);
           } catch {
+            if (refreshId !== authRefreshSequence.current) return;
             setVisitCount(0);
             setWorkerCodexUnlockedIds(['saeromi']);
             setSelectedMascotId('saeromi');
@@ -252,12 +274,13 @@ export default function App() {
       setOauthConfigured(Boolean(data.oauthConfigured));
       setUser(data.authenticated && data.user ? data.user : null);
     } catch {
-      if (workerApiEnabled) {
+      if (workerApiEnabled && refreshId === authRefreshSequence.current) {
         // Fail closed so a stale session never exposes the previous account's data.
         setWorkerAuthenticated(false);
         setWorkerAccountReady(false);
         setWorkerBookmarks([]);
         setVisitCount(0);
+        setWorkerCodexUnlockedIds(['saeromi']);
         setSelectedMascotId('saeromi');
       }
     }
