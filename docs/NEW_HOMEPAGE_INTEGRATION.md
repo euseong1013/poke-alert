@@ -1,3 +1,28 @@
-# New homepage integration
+# 새 홈페이지 통합 작업
 
-The AI Studio frontend is being integrated into the existing Cloudflare Pages project. The existing Pages Functions API adapter and `docs` output directory are preserved.
+## 통합 방식
+- AI Studio의 React/Vite 화면을 기존 `euseong1013/poke-alert` 저장소로 가져옵니다.
+- 기존 Cloudflare Pages 출력 경로 `./docs`를 유지합니다.
+- Vite 빌드는 `docs`에 출력하되 `emptyOutDir: false`로 설정해 모니터 데이터, 기존 정적 파일, 보안 헤더를 지우지 않습니다.
+- 기존 `functions/[[path]].js` Pages Function은 그대로 유지합니다. 이 함수가 같은 도메인의 `/api/v1/*` 및 `/auth/*` 요청을 Worker API로 전달하므로 별도의 외부 Worker 프록시를 중복 설치하지 않습니다.
+- 캐릭터 목록은 공개 정적 UI 데이터로 번들링하고, 계정별 방문 기록·즐겨찾기·동의·알림 설정·발송 내역은 Worker API에서 읽습니다.
+
+## 연결 범위
+- 카카오 OAuth 로그인/로그아웃 및 필수 약관·개인정보 동의
+- 계정별 신제품·추첨·대회·공식 이벤트 알림 설정
+- 계정별 즐겨찾기와 도감 방문 진행도
+- 선택 동의 기반 기기별 Web Push 구독/철회
+- 계정별 알림 발송 내역 및 계정 삭제
+- 파스텔 라벤더/핑크 테마, 다크 모드, 5개 탭, 반응형 하단 모바일 메뉴
+
+## 통합 중 발견해 보완한 계약 문제
+- 기존 Worker API에는 `/api/characters` 라우트가 없습니다. 화면에서 그 경로를 호출하지 않고 공개 캐릭터 목록을 앱 번들에 포함합니다.
+- Worker의 네 가지 알림 카테고리를 화면에서 올바르게 구분합니다. `product`는 신제품 탭, `raffle`·`tournament`·`official_event`는 이벤트 탭에 표시됩니다.
+- 카카오 로그인은 계정 인증입니다. 카카오톡 메시지를 보내는 기능으로 표시하지 않으며, 기기 알림은 Web Push입니다.
+- 캐릭터 선택 상태는 현재 기기 로컬 저장이며, 방문 횟수/해금 진행도는 계정별 Worker 데이터입니다.
+
+## 검증 및 배포 경계
+- 새 검증 워크플로에서 Worker API 테스트, Pages 설정 테스트, TypeScript, Vite 빌드, Chromium 기반 360–1440px 반응형 브라우저 검사를 실행합니다.
+- 실제 OAuth 로그인, 실제 D1 연결, Web Push 수신은 배포된 테스트 환경에서 별도 검증해야 합니다.
+- 이 브랜치 생성과 코드 통합만으로 Cloudflare 설정 변경, 원격 D1 마이그레이션 적용, 실제 알림 발송 또는 공개 배포가 수행되지는 않습니다.
+- 공개 서비스 전에는 보호자 검토, 연령에 맞는 동의 절차, 약관/개인정보 처리방침 검토가 필요합니다.
