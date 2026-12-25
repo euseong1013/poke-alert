@@ -170,6 +170,10 @@ test("Kakao account creation, required consent, session, and private preferences
             withdrawn_at: null,
           });
         }
+        if (sql.startsWith("UPDATE preferences SET notifications_enabled = 0")) {
+          const current = preferences.get(item.values[0]);
+          if (current) preferences.set(item.values[0], { ...current, notifications_enabled: 0 });
+        }
       }
       return items.map(() => ({ success: true, meta: { changes: 1 } }));
     },
@@ -255,8 +259,13 @@ test("Kakao account creation, required consent, session, and private preferences
     ), env);
     assert.equal(privatePreferences.status, 200);
     assert.deepEqual((await privatePreferences.json()).preferences, {
-      notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1,
+      notifications_enabled: 0, product_enabled: 1, raffle_enabled: 1,
     });
+    assert.equal(
+      (await privatePreferences.json()).preferences.notifications_enabled,
+      0,
+      "declining optional notification consent must turn the master notification preference off",
+    );
 
     const history = await worker.fetch(new Request(
       "https://app.example.test/api/v1/consents", { headers },
