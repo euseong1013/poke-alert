@@ -16,7 +16,7 @@ import { SettingsTab } from './components/SettingsTab.tsx';
 import { WelcomeGuideModal } from './components/WelcomeGuideModal.tsx';
 import { WorkerAccountSettings } from './components/WorkerAccountSettings.tsx';
 import { CHARACTER_LIST } from './data/characters.ts';
-import { getWorkerAnnouncements, getWorkerBookmarks, getWorkerSession, recordWorkerCodexVisit, removeWorkerBookmark, saveWorkerBookmark } from './lib/cloudflareWorkerApi.ts';
+import { getWorkerAnnouncements, getWorkerBookmarks, getWorkerSession, recordWorkerCodexVisit, removeWorkerBookmark, saveWorkerCodexSelection, saveWorkerBookmark } from './lib/cloudflareWorkerApi.ts';
 import type {
   AuthStatusResponse,
   CharacterEntry,
@@ -114,10 +114,7 @@ export default function App() {
     }
   });
 
-  const workerCodexUnlockedIds = useMemo(
-    () => characters.filter((character) => character.isDefaultGuide || visitCount >= character.requiredVisits).map((character) => character.id),
-    [characters, visitCount],
-  );
+  const [workerCodexUnlockedIds, setWorkerCodexUnlockedIds] = useState<string[]>(['saeromi']);
 
   const [selectedMascotId, setSelectedMascotId] = useState<string>(() => {
     if (workerApiEnabled) return 'saeromi';
@@ -160,9 +157,12 @@ export default function App() {
 
   const handleSelectMascot = useCallback(async (id: string) => {
     if (workerApiEnabled) {
-      if (!workerAuthenticated || !workerCodexUnlockedIds.includes(id)) return;
-      setSelectedMascotId(id);
-      try { window.localStorage.setItem('poke-alert-mascot', id); } catch { /* ignore storage errors */ }
+      if (!workerAuthenticated || !workerCodexUnlockedIds.includes(id)) {
+        throw new Error('character_locked_or_unauthenticated');
+      }
+      const selection = await saveWorkerCodexSelection(id);
+      setSelectedMascotId(selection.selected_character_id);
+      setWorkerCodexUnlockedIds(selection.unlocked_character_ids);
       setShowBubble(true);
       return;
     }
@@ -224,19 +224,17 @@ export default function App() {
           try {
             const progress = await recordWorkerCodexVisit();
             setVisitCount(progress.visit_count);
-            try {
-              const savedMascot = window.localStorage.getItem('poke-alert-mascot');
-              setSelectedMascotId(savedMascot || 'saeromi');
-            } catch {
-              setSelectedMascotId('saeromi');
-            }
+            setWorkerCodexUnlockedIds(progress.unlocked_character_ids);
+            setSelectedMascotId(progress.selected_character_id);
           } catch {
             setVisitCount(0);
+            setWorkerCodexUnlockedIds(['saeromi']);
             setSelectedMascotId('saeromi');
           }
         } else {
           setWorkerBookmarks([]);
           setVisitCount(0);
+          setWorkerCodexUnlockedIds(['saeromi']);
           setSelectedMascotId('saeromi');
         }
         setOauthConfigured(true);
