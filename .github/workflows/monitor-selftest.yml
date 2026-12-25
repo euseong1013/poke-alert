@@ -17,6 +17,8 @@ on:
     paths:
       - 'monitor.mjs'
       - 'test/monitor.test.mjs'
+      - 'test/sync-announcements.test.mjs'
+      - 'workers/api/scripts/sync-announcements.mjs'
       - '.github/workflows/monitor-selftest.yml'
   workflow_dispatch:
 
