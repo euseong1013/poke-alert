@@ -21,6 +21,12 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Worker API and account-isolation tests
         run: npm run test:api
+      - name: Account API client tests
+        run: npm run test:account
+      - name: Web Push client and service-worker tests
+        run: npm run test:push-client && npm run test:push-sw
+      - name: Web Push dispatch and announcement sync tests
+        run: npm run test:push-dispatch && npm run test:announcement-sync
       - name: Pages configuration tests
         run: npm run test:pages-config
       - name: TypeScript check
