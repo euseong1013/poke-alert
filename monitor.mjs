@@ -269,7 +269,7 @@ const isCard = (title, category) => category === '카드 게임' || /카드/.tes
 const kindOf = (title, category = '') => {
   if (isCard(title, category) && /추첨|응모|래플|당첨/.test(title)) return 'raffle';
   if (isCard(title, category) && /발매|출시|예약|판매|확장팩|덱 세트|카드 세트/.test(title)) return 'product';
-  if (category === '카드 게임' && /대회|토너먼트|리그|챔피언십|로드\\s*투\\s*플레이/i.test(title)) return 'tournament';
+  if (category === '카드 게임' && /대회|토너먼트|리그|챔피언십|로드\s*투\s*플레이/i.test(title)) return 'tournament';
   if (category === '이벤트' && !/굿즈|이모티콘|상품|추첨|응모|당첨/.test(title) && /포켓몬|카드|매장|샵|오픈|행사|체험|페스티벌|이벤트/i.test(title)) return 'official_event';
   return 'notice';
 };
