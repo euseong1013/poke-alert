@@ -129,10 +129,10 @@ export default function App() {
     if (workerApiEnabled && characters.length > 0 &&
         !workerCodexUnlockedIds.includes(selectedMascotId)) {
       // A shared browser may switch between accounts with different unlock progress.
+      // Account-backed mode keeps the selected character only in Worker/D1.
       setSelectedMascotId('saeromi');
-      try { window.localStorage.setItem('poke-alert-mascot', 'saeromi'); } catch { /* ignore */ }
     }
-  }, [characters, selectedMascotId, workerCodexUnlockedIds]);
+  }, [characters, selectedMascotId, workerApiEnabled, workerCodexUnlockedIds]);
 
   const [bubbleIntervalSec, setBubbleIntervalSec] = useState<number>(() => {
     try {
