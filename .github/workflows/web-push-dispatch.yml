@@ -24,5 +24,6 @@ jobs:
       - name: Web Push 발송 대기열 처리
         run: node workers/api/scripts/dispatch-push.mjs
         env:
+          POKE_ALERT_ENABLE_PUSH_DISPATCH: ${{ vars.POKE_ALERT_ENABLE_PUSH_DISPATCH }}
           POKE_ALERT_API_URL: ${{ secrets.POKE_ALERT_API_URL }}
           POKE_ALERT_INGEST_SECRET: ${{ secrets.POKE_ALERT_INGEST_SECRET }}
