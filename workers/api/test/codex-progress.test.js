@@ -30,7 +30,7 @@ function fixture() {
             return { selected_character_id: selections.get(call.values[0]) || "saeromi" };
           }
           if (sql.includes("FROM codex_visits")) {
-            if (sql.includes("COUNT(*) AS visit_count")) {
+            if (!sql.includes("MAX(visit_date)")) {
               return { visit_count: (visits.get(call.values[0]) || new Set()).size };
             }
             const [today, userId] = call.values;
