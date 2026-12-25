@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SCRIPT = path.join(ROOT, "workers/api/scripts/sync-announcements.mjs");
 
-function runWithData(data) {
+function runWithData(data, enabled = true) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "poke-alert-sync-"));
   try {
     const dataPath = path.join(dir, "data.json");
@@ -21,6 +21,7 @@ function runWithData(data) {
       env: {
         ...process.env,
         MONITOR_DATA: dataPath,
+        POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC: enabled ? "true" : "false",
         POKE_ALERT_API_URL: "https://api.example.test",
         POKE_ALERT_INGEST_SECRET: "test-only-secret",
       },
@@ -29,6 +30,15 @@ function runWithData(data) {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+
+test("announcement sync is disabled unless explicitly enabled", () => {
+  const result = runWithData({
+    monitor: { state: "ok" },
+    products: [], raffles: [], tournaments: [], officialEvents: [],
+  }, false);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC is not true/);
+});
 
 test("announcement sync refuses incomplete healthy monitor snapshots before network access", () => {
   const complete = { monitor: { state: "ok" }, products: [], raffles: [], tournaments: [], officialEvents: [] };
