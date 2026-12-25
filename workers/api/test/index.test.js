@@ -1072,7 +1072,7 @@ test("turning off all notifications revokes saved Web Push subscriptions", async
   assert.equal(response.status, 200);
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
   assert.ok(calls.some(call =>
-    call.sql.startsWith("UPDATE preferences SET notifications_enabled = 0")
+    call.sql.startsWith("UPDATE preferences SET notifications_enabled = ?,")
   ));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE deliveries SET status = 'skipped'")));
 });
