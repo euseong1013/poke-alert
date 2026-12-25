@@ -12,3 +12,6 @@
 
 /push-sw.js
   Cache-Control: no-cache
+
+/poke-alert-sw.js
+  Cache-Control: no-cache
