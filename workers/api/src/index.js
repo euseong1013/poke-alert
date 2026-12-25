@@ -12,6 +12,10 @@ const SESSION_COOKIE = "__Host-poke_session";
 const OAUTH_STATE_COOKIE = "__Host-poke_oauth_state";
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
 const OAUTH_STATE_SECONDS = 10 * 60;
+const CODEX_UNLOCKS = Object.freeze({ saeromi: 1, yellow_bolt: 2, yellow_bell: 3, white_cat: 4, white_bunny: 5, black_monster: 6, brown_round: 7, gray_grumpy: 8, purple_dragon: 11 });
+function unlockedCodexCharacters(visitCount) {
+  return Object.entries(CODEX_UNLOCKS).filter(([, requiredVisits]) => visitCount >= requiredVisits).map(([characterId]) => characterId);
+}
 const ROUTE_METHODS = new Map([
   ["/auth/kakao/start", ["GET"]],
   ["/auth/kakao/callback", ["GET"]],
@@ -29,6 +33,7 @@ const ROUTE_METHODS = new Map([
   ["/api/v1/bookmarks", ["GET", "POST", "DELETE"]],
   ["/api/v1/codex/progress", ["GET"]],
   ["/api/v1/codex/visit", ["POST"]],
+  ["/api/v1/codex/selection", ["POST"]],
   ["/api/v1/announcements", ["GET"]],
   ["/internal/v1/announcements/sync", ["POST"]],
   ["/internal/v1/push/dispatch", ["POST"]],
@@ -1003,6 +1008,56 @@ export default {
         return json({ error: "bookmark_storage_unavailable" }, 503, origin);
       }
     }
+    if (url.pathname === "/api/v1/codex/selection" && request.method === "POST") {
+      const user = await currentUser(request, env);
+      if (!user) return json({ error: "unauthorized" }, 401, origin);
+      try {
+        if (!await hasCurrentRequiredConsents(user, env)) {
+          return json({ error: "required_consents_required" }, 428, origin);
+        }
+      } catch {
+        return json({ error: "service_unavailable" }, 503, origin);
+      }
+      if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415, origin);
+      let body;
+      try {
+        const parsed = await readTextLimited(request, 256);
+        if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
+        body = JSON.parse(parsed.text);
+      } catch {
+        return json({ error: "invalid_character_selection" }, 400, origin);
+      }
+      if (!body || Array.isArray(body) || Object.keys(body).length !== 1 ||
+          typeof body.character_id !== "string" ||
+          !Object.hasOwn(CODEX_UNLOCKS, body.character_id)) {
+        return json({ error: "invalid_character_selection" }, 400, origin);
+      }
+      try {
+        const requiredVisits = CODEX_UNLOCKS[body.character_id];
+        if (requiredVisits > 1) {
+          const progress = await env.DB.prepare(
+            "SELECT COUNT(*) AS visit_count FROM codex_visits WHERE user_id = ?"
+          ).bind(user.id).first();
+          if (Number(progress?.visit_count || 0) < requiredVisits) {
+            return json({ error: "character_locked" }, 403, origin);
+          }
+        }
+        await env.DB.prepare(
+          "INSERT INTO codex_profiles (user_id, selected_character_id) VALUES (?, ?) " +
+          "ON CONFLICT(user_id) DO UPDATE SET selected_character_id = excluded.selected_character_id, " +
+          "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+        ).bind(user.id, body.character_id).run();
+        const latest = await env.DB.prepare(
+          "SELECT COUNT(*) AS visit_count FROM codex_visits WHERE user_id = ?"
+        ).bind(user.id).first();
+        return json({
+          selected_character_id: body.character_id,
+          unlocked_character_ids: unlockedCodexCharacters(Number(latest?.visit_count || 0)),
+        }, 200, origin);
+      } catch {
+        return json({ error: "codex_selection_unavailable" }, 503, origin);
+      }
+    }
     if ((url.pathname === "/api/v1/codex/progress" && request.method === "GET") ||
         (url.pathname === "/api/v1/codex/visit" && request.method === "POST")) {
       const user = await currentUser(request, env);
@@ -1028,10 +1083,21 @@ export default {
           "MAX(CASE WHEN visit_date = ? THEN 1 ELSE 0 END) AS visited_today " +
           "FROM codex_visits WHERE user_id = ?"
         ).bind(today, user.id).first();
+        const visitCount = Number(progress?.visit_count || 0);
+        const profile = await env.DB.prepare(
+          "SELECT selected_character_id FROM codex_profiles WHERE user_id = ?"
+        ).bind(user.id).first();
+        const unlockedCharacterIds = unlockedCodexCharacters(visitCount);
+        const storedSelection = profile?.selected_character_id;
+        const selectedCharacterId = unlockedCharacterIds.includes(storedSelection)
+          ? storedSelection
+          : "saeromi";
         return json({
-          visit_count: Number(progress?.visit_count || 0),
+          visit_count: visitCount,
           last_visit_date: progress?.last_visit_date || null,
           visited_today: Number(progress?.visited_today || 0) === 1,
+          unlocked_character_ids: unlockedCharacterIds,
+          selected_character_id: selectedCharacterId,
         }, 200, origin);
       } catch {
         return json({ error: "codex_progress_unavailable" }, 503, origin);
