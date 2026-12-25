@@ -1,6 +1,7 @@
 import { processPushBatch } from "./push-delivery.js";
 
-const ALLOWED_KINDS = new Set(["product", "raffle"]);
+const ALLOWED_KINDS = new Set(["product", "raffle", "tournament", "official_event"]);
+const PREFERENCE_COLUMNS = { product: "product_enabled", raffle: "raffle_enabled", tournament: "tournament_enabled", official_event: "official_event_enabled" };
 const MAX_ANNOUNCEMENTS = 50;
 const OFFICIAL_HOSTS = new Set([
   "pokemonkorea.co.kr",
@@ -454,8 +455,12 @@ export default {
       const valid = rows.every(item =>
         item && typeof item.title === "string" && item.title.trim().length > 0 &&
         item.title.length <= 300 && typeof item.url === "string" &&
-        ["product", "raffle"].includes(item.kind) &&
+        ALLOWED_KINDS.has(item.kind) &&
         typeof item.date === "string" &&
+        (item.sourceId === undefined || (
+          typeof item.sourceId === "string" &&
+          /^[A-Za-z0-9][A-Za-z0-9._:-]{0,119}$/.test(item.sourceId)
+        )) &&
         (!item.releaseDate || isValidDateOnly(item.releaseDate)) &&
         (!item.endDate || isValidDateOnly(item.endDate)) &&
         isOfficialAnnouncement(item)
@@ -477,19 +482,29 @@ export default {
           if (published.getUTCFullYear() !== year || published.getUTCMonth() !== month - 1 || published.getUTCDate() !== day) {
             return json({ error: "invalid_announcement_date" }, 400);
           }
-          const sourceKey = await sha256(`${item.kind}|https://${new URL(item.url).host}${new URL(item.url).pathname}`);
+          const category = item.kind;
+          // Preserve the legacy constrained kind value for older readers.
+          const legacyKind = category === "product" ? "product" : "raffle";
+          const parsedUrl = new URL(item.url);
+          // A collector may provide a stable, namespaced official source ID so
+          // edits that move to a different URL still update the same announcement.
+          // Without one, retain the existing category + canonical host/path identity.
+          const sourceIdentity = item.sourceId
+            ? `source-id:${item.sourceId}`
+            : `url:https://${parsedUrl.host}${parsedUrl.pathname}`;
+          const sourceKey = await sha256(`${category}|${sourceIdentity}`);
           const id = await sha256(`announcement|${sourceKey}`);
           statements.push(env.DB.prepare(
-            "INSERT INTO announcements (id, source_key, title, url, kind, published_at, release_date, application_end_at, active) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) " +
+            "INSERT INTO announcements (id, source_key, title, url, kind, category, published_at, release_date, application_end_at, active) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) " +
             "ON CONFLICT(source_key) DO UPDATE SET title = excluded.title, url = excluded.url, " +
             "published_at = excluded.published_at, release_date = excluded.release_date, " +
             "application_end_at = excluded.application_end_at, active = 1, " +
             "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
-          ).bind(id, sourceKey, item.title.trim(), item.url, item.kind, published.toISOString(),
+          ).bind(id, sourceKey, item.title.trim(), item.url, legacyKind, category, published.toISOString(),
             item.releaseDate || null, item.endDate || null));
           // Queue once per eligible account; the unique user/announcement key prevents duplicates.
-          deliveryItems.push({ id, kind: item.kind });
+          deliveryItems.push({ id, kind: category });
         }
         // Cancel pending deliveries for announcements still absent after all
         // current snapshot items have been reactivated.
@@ -506,8 +521,10 @@ export default {
             "JOIN preferences p ON p.user_id = u.id " +
             "WHERE a.id IN (" + placeholders + ") " +
             "AND p.notifications_enabled = 1 " +
-            "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
-            "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
+            "AND ((COALESCE(a.category, a.kind) = 'product' AND p.product_enabled = 1) OR " +
+            "(COALESCE(a.category, a.kind) = 'raffle' AND p.raffle_enabled = 1) OR " +
+            "(COALESCE(a.category, a.kind) = 'tournament' AND p.tournament_enabled = 1) OR " +
+            "(COALESCE(a.category, a.kind) = 'official_event' AND p.official_event_enabled = 1)) " +
             "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
               "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
               "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
@@ -611,7 +628,7 @@ export default {
           return json({ error: "required_consents_required" }, 428, origin);
         }
         const preferences = await env.DB.prepare(
-          "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
+          "SELECT notifications_enabled, product_enabled, raffle_enabled, tournament_enabled, official_event_enabled FROM preferences WHERE user_id = ?"
         ).bind(user.id).first();
         if (!preferences) return json({ error: "preferences_not_found" }, 404, origin);
         return json({ preferences }, 200, origin);
@@ -640,7 +657,7 @@ export default {
       } catch {
         return json({ error: "invalid_preferences" }, 400, origin);
       }
-      const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled"];
+      const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled", "tournament_enabled", "official_event_enabled"];
       const keys = Object.keys(body || {});
       if (!keys.length || keys.some(key => !allowed.includes(key)) ||
           keys.some(key => typeof body[key] !== "boolean")) {
@@ -648,18 +665,20 @@ export default {
       }
       try {
         const current = await env.DB.prepare(
-          "SELECT notifications_enabled, product_enabled, raffle_enabled FROM preferences WHERE user_id = ?"
+          "SELECT notifications_enabled, product_enabled, raffle_enabled, tournament_enabled, official_event_enabled FROM preferences WHERE user_id = ?"
         ).bind(user.id).first();
         if (!current) return json({ error: "preferences_not_found" }, 404, origin);
         const next = {
           notifications_enabled: body.notifications_enabled ?? Boolean(current.notifications_enabled),
           product_enabled: body.product_enabled ?? Boolean(current.product_enabled),
           raffle_enabled: body.raffle_enabled ?? Boolean(current.raffle_enabled),
+          tournament_enabled: body.tournament_enabled ?? Boolean(current.tournament_enabled),
+          official_event_enabled: body.official_event_enabled ?? Boolean(current.official_event_enabled),
         };
         const statements = [
           env.DB.prepare(
-            "UPDATE preferences SET notifications_enabled = ?, product_enabled = ?, raffle_enabled = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?"
-          ).bind(Number(next.notifications_enabled), Number(next.product_enabled), Number(next.raffle_enabled), user.id),
+            "UPDATE preferences SET notifications_enabled = ?, product_enabled = ?, raffle_enabled = ?, tournament_enabled = ?, official_event_enabled = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ?"
+          ).bind(Number(next.notifications_enabled), Number(next.product_enabled), Number(next.raffle_enabled), Number(next.tournament_enabled), Number(next.official_event_enabled), user.id),
         ];
         if (!next.notifications_enabled) {
           statements.push(env.DB.prepare(
@@ -669,18 +688,19 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(new Date().toISOString(), user.id));
         } else {
-          if (!next.product_enabled) statements.push(env.DB.prepare(
-            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE kind = 'product')"
-          ).bind(user.id));
-          if (!next.raffle_enabled) statements.push(env.DB.prepare(
-            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE kind = 'raffle')"
-          ).bind(user.id));
+          for (const [category, column] of Object.entries(PREFERENCE_COLUMNS)) {
+            if (Boolean(current[column]) && !next[column]) statements.push(env.DB.prepare(
+              "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE COALESCE(category, kind) = ?)"
+            ).bind(user.id, category));
+          }
         }
         await env.DB.batch(statements);
         return json({ preferences: {
           notifications_enabled: Number(next.notifications_enabled),
           product_enabled: Number(next.product_enabled),
           raffle_enabled: Number(next.raffle_enabled),
+          tournament_enabled: Number(next.tournament_enabled),
+          official_event_enabled: Number(next.official_event_enabled),
         } }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
@@ -932,7 +952,7 @@ export default {
           : 20;
         const result = await env.DB.prepare(
           "SELECT d.id, d.status, d.attempts, d.sent_at, d.created_at, " +
-          "a.id AS announcement_id, a.title, a.url, a.kind, a.published_at " +
+          "a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, a.published_at " +
           "FROM deliveries d JOIN announcements a ON a.id = d.announcement_id " +
           "WHERE d.user_id = ? ORDER BY d.created_at DESC LIMIT ?"
         ).bind(user.id, limit).all();
@@ -1050,10 +1070,10 @@ export default {
         }
         const query = kind
           ? env.DB.prepare(
-              "SELECT id, title, url, kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 AND kind = ? ORDER BY published_at DESC LIMIT ?"
+              "SELECT id, title, url, COALESCE(category, kind) AS kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 AND COALESCE(category, kind) = ? ORDER BY published_at DESC LIMIT ?"
             ).bind(kind, limit)
           : env.DB.prepare(
-              "SELECT id, title, url, kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 ORDER BY published_at DESC LIMIT ?"
+              "SELECT id, title, url, COALESCE(category, kind) AS kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 ORDER BY published_at DESC LIMIT ?"
             ).bind(limit);
         const result = await query.all();
         return json({ announcements: (result.results || []).filter(isOfficialAnnouncement) }, 200, origin);

@@ -42,8 +42,10 @@ export async function processPushBatch(env, {
       "JOIN announcements a ON a.id = d.announcement_id " +
       "WHERE d.status = 'pending' AND (d.next_attempt_at IS NULL OR d.next_attempt_at <= ?) " +
       "AND u.status = 'active' AND a.active = 1 AND p.notifications_enabled = 1 " +
-      "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
-      "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
+      "AND ((COALESCE(a.category, a.kind) = 'product' AND p.product_enabled = 1) OR " +
+      "(COALESCE(a.category, a.kind) = 'raffle' AND p.raffle_enabled = 1) OR " +
+      "(COALESCE(a.category, a.kind) = 'tournament' AND p.tournament_enabled = 1) OR " +
+      "(COALESCE(a.category, a.kind) = 'official_event' AND p.official_event_enabled = 1)) " +
       "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
         "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
         "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +
@@ -59,14 +61,16 @@ export async function processPushBatch(env, {
 
   for (const delivery of deliveries) {
     const rows = await env.DB.prepare(
-      "SELECT a.id AS announcement_id, a.title, a.url, a.kind, " +
+      "SELECT a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, " +
       "ps.endpoint_hash, ps.payload_ciphertext, ps.payload_iv, ps.encryption_key_version " +
       "FROM announcements a JOIN push_subscriptions ps ON ps.user_id = ? " +
       "JOIN users u ON u.id = ps.user_id JOIN preferences p ON p.user_id = u.id " +
       "WHERE a.id = ? AND a.active = 1 AND u.status = 'active' " +
       "AND p.notifications_enabled = 1 " +
-      "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
-      "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
+      "AND ((COALESCE(a.category, a.kind) = 'product' AND p.product_enabled = 1) OR " +
+      "(COALESCE(a.category, a.kind) = 'raffle' AND p.raffle_enabled = 1) OR " +
+      "(COALESCE(a.category, a.kind) = 'tournament' AND p.tournament_enabled = 1) OR " +
+      "(COALESCE(a.category, a.kind) = 'official_event' AND p.official_event_enabled = 1)) " +
       "AND ps.revoked_at IS NULL " +
       "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
         "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
@@ -87,7 +91,7 @@ export async function processPushBatch(env, {
     const announcement = subscriptions[0];
     const payload = {
       title: "POKÉ ALERT",
-      body: (announcement.kind === "raffle" ? "추첨·응모 소식: " : "카드 신상품: ") + announcement.title,
+      body: ({ product: "카드 신상품: ", raffle: "추첨·응모 소식: ", tournament: "카드 대회 소식: ", official_event: "공식 이벤트: " }[announcement.kind] || "포켓몬 카드 소식: ") + announcement.title,
       url: announcement.url,
       announcementId: announcement.announcement_id,
     };
@@ -105,8 +109,10 @@ export async function processPushBatch(env, {
       const eligibility = await env.DB.prepare(
         "SELECT " +
         "CASE WHEN u.status = 'active' AND a.active = 1 AND p.notifications_enabled = 1 " +
-          "AND ((a.kind = 'product' AND p.product_enabled = 1) OR " +
-          "(a.kind = 'raffle' AND p.raffle_enabled = 1)) " +
+          "AND ((COALESCE(a.category, a.kind) = 'product' AND p.product_enabled = 1) OR " +
+          "(COALESCE(a.category, a.kind) = 'raffle' AND p.raffle_enabled = 1) OR " +
+          "(COALESCE(a.category, a.kind) = 'tournament' AND p.tournament_enabled = 1) OR " +
+          "(COALESCE(a.category, a.kind) = 'official_event' AND p.official_event_enabled = 1)) " +
           "AND EXISTS (SELECT 1 FROM consent_records c WHERE c.user_id = u.id " +
             "AND c.document_type = 'notification' AND c.document_version = ? AND c.withdrawn_at IS NULL " +
             "AND c.rowid = (SELECT c2.rowid FROM consent_records c2 " +

@@ -13,6 +13,7 @@ for filename in (
     "0005_delivery_history_index.sql",
     "0006_bookmarks.sql",
     "0007_codex_visits.sql",
+    "0009_notification_categories.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -51,7 +52,8 @@ columns = {
     row[1] for row in db.execute("PRAGMA table_info(preferences)")
 }
 assert {
-    "user_id", "notifications_enabled", "product_enabled", "raffle_enabled"
+    "user_id", "notifications_enabled", "product_enabled", "raffle_enabled",
+    "tournament_enabled", "official_event_enabled",
 } <= columns
 
 db.executemany(
@@ -60,6 +62,11 @@ db.executemany(
 )
 db.execute("INSERT INTO preferences (user_id) VALUES (?)", ("user-1",))
 db.execute("INSERT INTO preferences (user_id) VALUES (?)", ("user-2",))
+defaults = db.execute(
+    "SELECT tournament_enabled, official_event_enabled FROM preferences WHERE user_id = ?",
+    ("user-1",),
+).fetchone()
+assert defaults == (0, 0), "New categories must default to disabled"
 db.execute(
     "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)",
     ("session-1", "user-1", "2027-01-01T00:00:00Z"),
@@ -84,6 +91,24 @@ db.execute(
     ("notice-1", "source-1", "Card", "https://pokemonkorea.co.kr/news/1",
      "product", "2026-12-20T00:00:00Z"),
 )
+db.execute(
+    "INSERT INTO announcements (id, source_key, title, url, kind, category, published_at) "
+    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ("tournament-1", "source-tournament", "Official tournament", "https://pokemonkorea.co.kr/news/2",
+     "raffle", "tournament", "2026-12-21T00:00:00Z"),
+)
+assert db.execute("SELECT category FROM announcements WHERE id = ?", ("tournament-1",)).fetchone() == ("tournament",)
+try:
+    db.execute(
+        "INSERT INTO announcements (id, source_key, title, url, kind, category, published_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ("bad-category", "source-bad", "Bad", "https://pokemonkorea.co.kr/news/3",
+         "raffle", "notice", "2026-12-22T00:00:00Z"),
+    )
+    raise AssertionError("Unknown announcement category was accepted")
+except sqlite3.IntegrityError:
+    pass
+
 db.execute(
     "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
     ("delivery-1", "user-1", "notice-1"),
