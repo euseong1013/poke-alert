@@ -108,11 +108,21 @@ export interface WorkerCodexProgress {
   visit_count: number;
   last_visit_date: string | null;
   visited_today: boolean;
+  unlocked_character_ids: string[];
+  selected_character_id: string;
 }
+const CODEX_CHARACTER_IDS = new Set([
+  'saeromi', 'yellow_bolt', 'yellow_bell', 'white_cat', 'white_bunny',
+  'black_monster', 'brown_round', 'gray_grumpy', 'purple_dragon',
+]);
 function validateCodexProgress(data: WorkerCodexProgress): WorkerCodexProgress {
   if (!Number.isSafeInteger(data.visit_count) || data.visit_count < 0 ||
       (data.last_visit_date !== null && typeof data.last_visit_date !== 'string') ||
-      typeof data.visited_today !== 'boolean') {
+      typeof data.visited_today !== 'boolean' ||
+      !Array.isArray(data.unlocked_character_ids) ||
+      data.unlocked_character_ids.some((id) => !CODEX_CHARACTER_IDS.has(id)) ||
+      !CODEX_CHARACTER_IDS.has(data.selected_character_id) ||
+      !data.unlocked_character_ids.includes(data.selected_character_id)) {
     throw new TypeError('Invalid codex progress response.');
   }
   return data;
@@ -125,6 +135,17 @@ export async function recordWorkerCodexVisit(): Promise<WorkerCodexProgress> {
 export async function getWorkerCodexProgress(): Promise<WorkerCodexProgress> {
   const data = await request<WorkerCodexProgress>('/api/v1/codex/progress');
   return validateCodexProgress(data);
+}
+export async function saveWorkerCodexSelection(characterId: string): Promise<Pick<WorkerCodexProgress, 'selected_character_id' | 'unlocked_character_ids'>> {
+  if (!CODEX_CHARACTER_IDS.has(characterId)) throw new TypeError('Invalid codex character.');
+  const data = await request<Pick<WorkerCodexProgress, 'selected_character_id' | 'unlocked_character_ids'>>(
+    '/api/v1/codex/selection', { method: 'POST', body: JSON.stringify({ character_id: characterId }) });
+  if (data.selected_character_id !== characterId || !Array.isArray(data.unlocked_character_ids) ||
+      data.unlocked_character_ids.some((id) => !CODEX_CHARACTER_IDS.has(id)) ||
+      !data.unlocked_character_ids.includes(characterId)) {
+    throw new TypeError('Invalid codex selection response.');
+  }
+  return data;
 }
 export interface WorkerPushSubscription {
   endpoint: string;
