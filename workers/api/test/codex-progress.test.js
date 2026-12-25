@@ -163,3 +163,13 @@ test("default guide can be selected without progress", async () => {
   assert.equal(response.status, 200);
   assert.equal(selections.get("user-a"), "saeromi");
 });
+
+test("default guide remains unlocked for an account with zero visits", async () => {
+  const { DB } = fixture();
+  const response = await worker.fetch(request(tokenA), envFor(DB));
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.visit_count, 0);
+  assert.deepEqual(payload.unlocked_character_ids, ["saeromi"]);
+  assert.equal(payload.selected_character_id, "saeromi");
+});
