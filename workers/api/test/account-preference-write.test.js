@@ -21,7 +21,7 @@ test("preference updates and pending-delivery cancellation stay within the signe
           if (sql.includes("FROM sessions")) return { id: userId, created_at: "2026-12-20T00:00:00Z" };
           if (sql.includes("FROM consent_records")) return { accepted: 2 };
           if (sql.includes("FROM preferences")) {
-            return { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1 };
+            return { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1, tournament_enabled: 0, official_event_enabled: 0 };
           }
           return null;
         },
@@ -53,15 +53,15 @@ test("preference updates and pending-delivery cancellation stay within the signe
 
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
-    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0 },
+    preferences: { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0, tournament_enabled: 0, official_event_enabled: 0 },
   });
 
   assert.equal(batchStatements.length, 2);
   assert.match(batchStatements[0].sql, /UPDATE preferences SET/);
-  assert.deepEqual(batchStatements[0].values, [1, 1, 0, userId]);
+  assert.deepEqual(batchStatements[0].values, [1, 1, 0, 0, 0, userId]);
   assert.match(batchStatements[1].sql, /UPDATE deliveries SET status = 'skipped'/);
-  assert.match(batchStatements[1].sql, /kind = 'raffle'/);
-  assert.deepEqual(batchStatements[1].values, [userId]);
+  assert.match(batchStatements[1].sql, /COALESCE\(category, kind\) = \?/);
+  assert.deepEqual(batchStatements[1].values, [userId, "raffle"]);
   assert.ok(prepared.some(statement =>
     statement.sql.includes("FROM sessions") && statement.values[0] === tokenHash
   ));
