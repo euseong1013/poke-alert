@@ -82,6 +82,7 @@ test("scheduled dispatch rejects invalid limits and malformed server results", a
 test("scheduled dispatch reports a safe error for failed API responses", async () => {
   await assert.rejects(
     dispatchPushQueue({
+      enabled: true,
       apiUrl: "https://poke-alert.example.test",
       secret: "x",
       fetchImpl: async () => new Response("private upstream details", { status: 503 }),
