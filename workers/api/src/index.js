@@ -786,6 +786,10 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(now, user.id));
+          statements.push(env.DB.prepare(
+            "UPDATE preferences SET notifications_enabled = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ?"
+          ).bind(user.id));
         }
         await env.DB.batch(statements);
         return json({ saved: true, notifications_accepted: body.accept_notifications }, 201, origin);
