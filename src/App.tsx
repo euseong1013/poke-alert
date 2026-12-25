@@ -287,7 +287,7 @@ export default function App() {
             const applicationEnd = item.application_end_at && /^\d{4}-\d{2}-\d{2}/.test(item.application_end_at) ? item.application_end_at.slice(0, 10) : undefined;
             return {
               id: item.id, kind: isProduct ? 'product' : 'event',
-              category: isProduct ? 'official' : item.kind,
+              category: isProduct ? 'official' : item.kind === 'raffle' ? 'raffle' : item.kind === 'tournament' ? 'tournament' : 'official_event',
               title: item.title,
               subtitle: categoryLabel,
               summary: isProduct ? '포켓몬코리아 공식 신상품 안내입니다. 상품 구성과 발매 세부 정보는 원문에서 확인해 주세요.'
