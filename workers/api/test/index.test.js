@@ -19,7 +19,7 @@ function makeEnv(rows = []) {
           if (sql.includes("FROM sessions")) return { id: "user-1", created_at: "2026-12-20T00:00:00Z" };
           if (sql.includes("FROM consent_records")) return { accepted: 2 };
           if (sql.includes("FROM preferences")) {
-            return { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1 };
+            return { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 1, tournament_enabled: 0, official_event_enabled: 0 };
           }
           return { ok: 1 };
         },
@@ -472,6 +472,8 @@ test("announcement sync upserts only validated official card items", async () =>
   assert.equal(queue.values.at(-1), env.NOTIFICATION_VERSION);
   assert.equal(queue.values.length, 2);
   assert.match(queue.sql, /product_enabled = 1/);
+  assert.match(queue.sql, /tournament_enabled = 1/);
+  assert.match(queue.sql, /official_event_enabled = 1/);
   assert.match(queue.sql, /document_type = 'notification'/);
   assert.match(queue.sql, /document_version = \?/);
   assert.match(queue.sql, /c\.rowid = \(SELECT c2\.rowid/);
@@ -720,6 +722,7 @@ test("announcement endpoint clamps excessive limits and binds category", async (
   );
   assert.equal(response.status, 200);
   assert.deepEqual(calls[0].values, ["raffle", 50]);
+  assert.match(calls[0].sql, /COALESCE\(category, kind\)/);
 });
 
 test("allowed CORS preflight exposes only the configured browser origin and required headers", async () => {
@@ -1009,9 +1012,11 @@ test("authenticated user can update only their own notification preferences", as
     notifications_enabled: 1,
     product_enabled: 0,
     raffle_enabled: 1,
+    tournament_enabled: 0,
+    official_event_enabled: 0,
   });
   const update = calls.find(call => call.sql.startsWith("UPDATE preferences"));
-  assert.deepEqual(update.values, [1, 0, 1, "user-1"]);
+  assert.deepEqual(update.values, [1, 0, 1, 0, 0, "user-1"]);
   assert.ok(calls.some(call => call.sql.includes("UPDATE deliveries SET status = 'skipped'")));
 });
 
