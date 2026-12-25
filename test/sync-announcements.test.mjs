@@ -31,15 +31,17 @@ function runWithData(data) {
 }
 
 test("announcement sync refuses incomplete healthy monitor snapshots before network access", () => {
-  for (const data of [
-    { monitor: { state: "ok" }, products: [] },
-    { monitor: { state: "ok" }, raffles: [] },
-    { monitor: { state: "ok" }, products: null, raffles: [] },
-  ]) {
+  const complete = { monitor: { state: "ok" }, products: [], raffles: [], tournaments: [], officialEvents: [] };
+  for (const key of ["products", "raffles", "tournaments", "officialEvents"]) {
+    const data = { ...complete }; delete data[key];
     const result = runWithData(data);
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /missing product or raffle arrays/);
+    assert.match(result.stderr, /missing one or more announcement category arrays/);
   }
+  const malformed = { ...complete, tournaments: null };
+  const result = runWithData(malformed);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /missing one or more announcement category arrays/);
 });
 
 test("announcement sync refuses unhealthy monitor snapshots", () => {
@@ -47,6 +49,8 @@ test("announcement sync refuses unhealthy monitor snapshots", () => {
     monitor: { state: "error" },
     products: [],
     raffles: [],
+    tournaments: [],
+    officialEvents: [],
   });
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /not healthy/);
