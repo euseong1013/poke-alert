@@ -69,10 +69,12 @@ test("delivery history query is scoped to the authenticated account", async () =
 
   assert.equal(a.status, 200);
   assert.equal(b.status, 200);
-  assert.equal((await a.json()).deliveries[0].id, "delivery-user-a");
-  assert.equal((await b.json()).deliveries[0].id, "delivery-user-b");
+  const aBody = await a.json();
+  const bBody = await b.json();
+  assert.equal(aBody.deliveries[0].id, "delivery-user-a");
+  assert.equal(bBody.deliveries[0].id, "delivery-user-b");
+  assert.equal(aBody.deliveries[0].kind, "tournament");
+  assert.equal(bBody.deliveries[0].kind, "tournament");
   assert.deepEqual(historyQueries, [["user-a", 20], ["user-b", 20]]);
   assert.ok(historySql.every((sql) => sql.includes("COALESCE(a.category, a.kind) AS kind")));
-  assert.equal((await a.clone().json()).deliveries[0].kind, "tournament");
-  assert.equal((await b.clone().json()).deliveries[0].kind, "tournament");
 });
