@@ -14,17 +14,18 @@ const data = JSON.parse(fs.readFileSync(dataPath, "utf8"));
 if (data.monitor?.state !== "ok") {
   throw new Error("Monitor result is not healthy; refusing to sync.");
 }
-if (!Array.isArray(data.products) || !Array.isArray(data.raffles)) {
-  throw new Error("Monitor result is missing product or raffle arrays; refusing to deactivate existing announcements.");
+const requiredLists = ["products", "raffles", "tournaments", "officialEvents"];
+if (requiredLists.some(key => !Array.isArray(data[key]))) {
+  throw new Error("Monitor result is missing one or more announcement category arrays; refusing to deactivate existing announcements.");
 }
 
 const announcements = [
   ...(Array.isArray(data.products) ? data.products.map(item => ({
     ...item, kind: "product",
   })) : []),
-  ...(Array.isArray(data.raffles) ? data.raffles.map(item => ({
-    ...item, kind: "raffle",
-  })) : []),
+  ...data.raffles.map(item => ({ ...item, kind: "raffle" })),
+  ...data.tournaments.map(item => ({ ...item, kind: "tournament" })),
+  ...data.officialEvents.map(item => ({ ...item, kind: "official_event" })),
 ].map(item => ({
   title: item.title,
   url: item.url,
