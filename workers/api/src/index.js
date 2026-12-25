@@ -677,11 +677,8 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(new Date().toISOString(), user.id));
         } else {
-          if (!next.product_enabled) statements.push(env.DB.prepare(
-            "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE kind = 'product')"
-          ).bind(user.id));
           for (const [category, column] of Object.entries(PREFERENCE_COLUMNS)) {
-            if (!next[column]) statements.push(env.DB.prepare(
+            if (Boolean(current[column]) && !next[column]) statements.push(env.DB.prepare(
               "UPDATE deliveries SET status = 'skipped', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE user_id = ? AND status = 'pending' AND announcement_id IN (SELECT id FROM announcements WHERE COALESCE(category, kind) = ?)"
             ).bind(user.id, category));
           }
