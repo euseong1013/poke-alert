@@ -109,7 +109,7 @@ test('account settings can be exited through the app tabs without browser back n
   await tabs.getByRole('button', { name: '설정' }).click();
   await page.getByText('카카오 계정', { exact: true }).waitFor();
   await tabs.getByRole('button', { name: '홈' }).click();
-  await page.getByRole('heading', { name: /POKÉ ALERT/ }).waitFor();
+  await page.getByRole('heading', { name: /포켓몬 카드 신상품과/ }).waitFor();
   assert.equal(await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '홈' }).getAttribute('aria-current'), 'page');
   await context.close();
 });
