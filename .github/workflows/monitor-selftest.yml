@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/codex-account-selection-integration
     paths:
       - 'monitor.mjs'
       - 'test/monitor.test.mjs'
