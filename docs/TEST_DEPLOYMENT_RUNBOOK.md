@@ -43,6 +43,33 @@
 - 적용 뒤 `python3 workers/api/test/schema.test.py`의 스키마·계정 분리 검증 결과와 실제 테스트 DB의 테이블/컬럼을 대조합니다.
 - 실패하거나 대상이 불분명하면 중단하고 DB 변경을 반복 실행하지 않습니다.
 
+### 2-A. D1 원격 상태 사전 확인 (읽기 전용)
+
+보호자가 테스트 프로젝트와 D1 데이터베이스 이름·ID를 대조한 뒤, 먼저 아래 읽기 전용 명령만 실행합니다. 이 단계에서는 스키마를 변경하지 않습니다.
+
+```bash
+npx wrangler d1 migrations list poke-alert-test-db --remote
+```
+
+- 출력된 적용 완료/미적용 마이그레이션 목록을 이 문서의 2절 순서와 대조합니다.
+- 예상 대상은 0001~0007, 0009, 0010입니다. 0008은 적용하지 않습니다.
+- 데이터베이스 이름 또는 ID가 다르거나 목록이 예상과 다르면 즉시 중단합니다.
+- 이 목록 명령은 실제 테이블 구조 전체를 증명하지 않으므로, 적용 상태 확인과 스키마 확인은 별개로 기록합니다.
+
+실제 테이블 목록을 확인할 필요가 있을 때만 다음 읽기 전용 조회를 실행합니다.
+
+```bash
+npx wrangler d1 execute poke-alert-test-db --remote --command "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;"
+```
+
+**마이그레이션 적용은 별도 승인 단계입니다.** 보호자가 테스트 DB임을 다시 확인하고 변경 내용을 검토한 뒤에만 아래 명령을 실행합니다. 이 명령은 데이터베이스 스키마를 실제로 변경하므로 사전 확인용으로 실행하지 않습니다.
+
+```bash
+npx wrangler d1 migrations apply poke-alert-test-db --remote
+```
+
+적용 후에는 마이그레이션 목록을 다시 조회하고, 테이블/컬럼과 계정 격리 테스트를 별도로 확인합니다. Python의 `schema.test.py` 통과는 로컬 SQLite 메모리 DB에서 마이그레이션 SQL을 검증한 결과이며, 원격 Cloudflare D1에 적용됐다는 증거가 아닙니다.
+
 ## 3. Worker 및 Pages 환경 설정 대조
 
 비밀값은 값 자체가 아니라 **이름과 저장 위치만** 대조합니다.
