@@ -16,7 +16,7 @@ export interface WorkerConsent {
 }
 export interface WorkerDelivery {
   id: string; status: string; attempts: number; sent_at: string | null; created_at: string;
-  announcement_id: string; title: string; url: string; kind: 'product' | 'raffle' | 'tournament' | 'official_event'; published_at: string;
+  announcement_id: string; title: string; url: string; kind: 'product' | 'raffle'; category: 'product' | 'raffle' | 'tournament' | 'official_event'; published_at: string;
 }
 const API_BASE = (import.meta.env.VITE_POKE_API_BASE_URL || '').replace(/\/$/, '');
 export class WorkerApiError extends Error {
