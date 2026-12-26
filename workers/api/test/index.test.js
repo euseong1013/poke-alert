@@ -257,6 +257,8 @@ test("Web Push subscription requires current notification consent and stores enc
   assert.match(permission.sql, /document_version = \?/);
   assert.match(permission.sql, /c\.rowid = \(SELECT c2\.rowid/);
   assert.deepEqual(permission.values, ["user-1", env.NOTIFICATION_VERSION]);
+  const insert = calls.find(call => call.sql.startsWith("INSERT INTO push_subscriptions"));
+  assert.ok(insert);
   const transfer = calls.find(call => call.sql.startsWith("UPDATE push_subscriptions") &&
     call.sql.includes("endpoint_hash = ? AND user_id <> ?"));
   assert.ok(transfer, "the endpoint must be revoked from any previous account");
