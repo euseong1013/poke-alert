@@ -25,6 +25,8 @@
 3. Cloudflare Pages 테스트 프로젝트의 연결 저장소·브랜치가 승인된 테스트 브랜치인지 확인합니다.
 4. Pages 설정은 저장소 루트, 빌드 명령 `npm run build`, 출력 디렉터리 `docs`인지 확인합니다.
 5. 미리보기 주소가 테스트 도메인인지, `functions/[[path]].js` Pages Function이 포함되는지 확인합니다.
+
+> **새 홈페이지 표시 확인:** 현재 저장소의 `docs/index.html`은 Vite 빌드 산출물과 별개인 기존 정적 파일입니다. 새 React 홈페이지는 `npm run build`가 실행되어 `docs/index.html`과 `docs/assets/`를 생성해야 표시됩니다. 따라서 빌드 명령이 비어 있는 Pages 설정이나 GitHub Pages의 기존 정적 파일 화면만 보고 새 홈페이지 통합이 완료됐다고 판단하지 않습니다. Cloudflare Pages의 빌드 명령 `npm run build`, 출력 디렉터리 `docs`를 확인한 뒤 테스트 도메인에서 실제 화면을 확인합니다.
 6. 배포 후 첫 확인은 공개 홈 화면과 정적 데이터 로드만 진행합니다. 로그인·푸시 권한은 아직 요청하지 않습니다.
 
 ## 2. 테스트 D1 데이터베이스
