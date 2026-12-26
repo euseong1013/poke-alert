@@ -353,7 +353,7 @@ export function WorkerAccountSettings({ onSessionChanged, onOpenLegal }: { onSes
                 {deliveries.map((delivery) => (
                   <li key={delivery.id} className="rounded-2xl bg-[#F8F5FB] dark:bg-[#262034] p-4 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#6B4BA5] dark:text-[#C5B0F9]">{({ product: '신상품', raffle: '추첨 · 응모', tournament: '카드 대회', official_event: '공식 이벤트' }[delivery.kind] ?? '포켓몬 카드 소식')}</span>
+                      <span className="text-xs font-semibold text-[#6B4BA5] dark:text-[#C5B0F9]">{({ product: '신상품', raffle: '추첨 · 응모', tournament: '카드 대회', official_event: '공식 이벤트' }[delivery.category || delivery.kind] ?? '포켓몬 카드 소식')}</span>
                       <span className="text-xs text-[#736983] dark:text-[#9F95B2]">{deliveryStatus(delivery.status)}</span>
                     </div>
                     <a href={delivery.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-[#241E2E] dark:text-[#F6F2FA] underline underline-offset-2">{delivery.title}</a>

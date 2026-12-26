@@ -786,6 +786,10 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(now, user.id));
+          statements.push(env.DB.prepare(
+            "UPDATE preferences SET notifications_enabled = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ?"
+          ).bind(user.id));
         }
         await env.DB.batch(statements);
         return json({ saved: true, notifications_accepted: body.accept_notifications }, 201, origin);
@@ -811,6 +815,10 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(now, user.id),
+          env.DB.prepare(
+            "UPDATE preferences SET notifications_enabled = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ?"
+          ).bind(user.id),
         ]);
         return json({ withdrawn: true, records_updated: results[0]?.meta?.changes ?? 0 }, 200, origin);
       } catch {
@@ -957,7 +965,7 @@ export default {
           : 20;
         const result = await env.DB.prepare(
           "SELECT d.id, d.status, d.attempts, d.sent_at, d.created_at, " +
-          "a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, a.published_at " +
+          "a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, a.category, a.published_at " +
           "FROM deliveries d JOIN announcements a ON a.id = d.announcement_id " +
           "WHERE d.user_id = ? ORDER BY d.created_at DESC LIMIT ?"
         ).bind(user.id, limit).all();

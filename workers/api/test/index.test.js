@@ -1071,6 +1071,9 @@ test("turning off all notifications revokes saved Web Push subscriptions", async
   );
   assert.equal(response.status, 200);
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE preferences SET notifications_enabled = ?,")
+  ));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE deliveries SET status = 'skipped'")));
 });
 
@@ -1222,7 +1225,7 @@ test("consent recording stores required agreements and only stores optional noti
   );
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), { saved: true, notifications_accepted: false });
-  assert.equal(batchCount, 5);
+  assert.equal(batchCount, 6);
   assert.ok(calls.some(call => call.sql.includes("FROM sessions")));
   assert.ok(calls.some(call =>
     call.sql.startsWith("UPDATE consent_records") &&
@@ -1233,6 +1236,9 @@ test("consent recording stores required agreements and only stores optional noti
     call.sql.includes("WHERE user_id = ? AND status = 'pending'")
   ));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE preferences SET notifications_enabled = 0")
+  ));
 });
 
 test("explicit notification consent records the configured notification version", async () => {

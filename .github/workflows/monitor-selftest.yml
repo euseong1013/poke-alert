@@ -7,13 +7,18 @@ on:
     paths:
       - 'monitor.mjs'
       - 'test/monitor.test.mjs'
+      - 'test/sync-announcements.test.mjs'
+      - 'workers/api/scripts/sync-announcements.mjs'
       - '.github/workflows/monitor-selftest.yml'
   pull_request:
     branches:
       - main
+      - feature/codex-account-selection-integration
     paths:
       - 'monitor.mjs'
       - 'test/monitor.test.mjs'
+      - 'test/sync-announcements.test.mjs'
+      - 'workers/api/scripts/sync-announcements.mjs'
       - '.github/workflows/monitor-selftest.yml'
   workflow_dispatch:
 
@@ -36,3 +41,6 @@ jobs:
 
       - name: 모니터 안전 테스트 실행
         run: node test/monitor.test.mjs
+
+      - name: Worker 공지 동기화 입력 검증
+        run: node --test test/sync-announcements.test.mjs
