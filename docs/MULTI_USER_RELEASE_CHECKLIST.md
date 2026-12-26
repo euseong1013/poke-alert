@@ -90,8 +90,11 @@
 
 ## 1-A. 최신 통합 CI 검증 기록 (2026-12-26)
 
-검증 대상 커밋: `caa261b4707b07ce96f8442cd3966daff4f310a8`
+검증 대상 커밋: `a46e7158a3a809055088b9e42009e914eba7bb16`
 
+- [x] GitHub Actions 실행 #51935567331 (push) 성공
+- [x] GitHub Actions 실행 #51935573731 (pull_request) 성공
+- [x] 두 실행 모두 위 커밋 `a46e7158a3a809055088b9e42009e914eba7bb16`을 대상으로 완료
 - [x] Worker API 및 계정 격리 테스트
 - [x] 계정 API 클라이언트 테스트
 - [x] Web Push 클라이언트·서비스 워커 테스트
