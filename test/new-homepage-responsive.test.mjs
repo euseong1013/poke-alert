@@ -100,6 +100,11 @@ test('all four announcement categories are mapped correctly in the event tab', a
   assert.equal(await page.getByText('테스트 공식 대회').count(), 0);
   await page.getByRole('tab', { name: '추첨·응모' }).click();
   assert.equal(await page.getByText('테스트 추첨').count(), 1);
+  await page.getByRole('button', { name: '진행 중' }).click();
+  assert.equal(await page.getByText('해당 조건의 일정이 없습니다').count(), 1,
+    'announcements without verified status must not be shown as active');
+  await page.getByRole('button', { name: '상태 미확인' }).click();
+  assert.equal(await page.getByText('테스트 추첨').count(), 1);
   await context.close();
 });
 
