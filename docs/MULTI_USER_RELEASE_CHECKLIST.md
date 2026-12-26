@@ -90,7 +90,14 @@
 
 ## 1-A. 최신 통합 CI 검증 기록 (2026-12-26)
 
-검증 대상 커밋: `a46e7158a3a809055088b9e42009e914eba7bb16`
+검증 대상 코드 커밋: `12c31ea33480dd22b63513c8d906739a90959484`
+
+- [x] GitHub Actions #51935926378 — 홈페이지 통합·API·빌드·Chromium PC/모바일 검사 성공
+- [x] GitHub Actions #51935926409 — 모니터 안전 테스트 및 Worker 공지 동기화 입력 검증 성공
+- [x] GitHub Actions #51935926367 — 모니터→카카오 모의 통합 및 공지 동기화 입력 검증 성공
+- [x] 대회 참가 응모 제목이 일반 추첨이 아닌 `tournament`로 분류되는 회귀 테스트 추가 및 통과
+
+- [x] Worker API 및 계정 격리 테스트
 
 - [x] GitHub Actions 실행 #51935567331 (push) 성공
 - [x] GitHub Actions 실행 #51935573731 (pull_request) 성공
