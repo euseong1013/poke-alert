@@ -2,24 +2,37 @@ name: ui-browser-tests
 
 on:
   push:
-    branches: [ui-redesign, ui-redesign-final]
+    branches: [ui-redesign, ui-redesign-final, feature/multi-user-foundation]
     paths:
       - "docs/index.html"
+      - "docs/account.html"
+      - "docs/account.css"
+      - "docs/account-page.js"
+      - "docs/account-client.js"
+      - "docs/push-client.js"
       - "docs/characters.js"
       - "docs/*.gif"
       - "docs/*.png"
       - "docs/logo.svg"
       - "test/ui.test.mjs"
+      - "test/account-page.test.mjs"
       - "package.json"
       - ".github/workflows/ui-browser-test.yml"
   pull_request:
     branches: [main]
     paths:
       - "docs/index.html"
+      - "docs/account.html"
+      - "docs/account.css"
+      - "docs/account-page.js"
+      - "docs/account-client.js"
+      - "docs/push-client.js"
       - "docs/characters.js"
       - "docs/*.gif"
       - "docs/*.png"
+      - "docs/logo.svg"
       - "test/ui.test.mjs"
+      - "test/account-page.test.mjs"
       - "package.json"
       - ".github/workflows/ui-browser-test.yml"
 
@@ -41,5 +54,10 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx playwright install --with-deps chromium
+      - name: 계정 화면 모듈 문법 검사
+        run: |
+          node --check docs/account-page.js
+          node --check docs/account-client.js
+          node --check docs/push-client.js
       - name: PC·모바일 브라우저 테스트
-        run: node --test test/ui.test.mjs
+        run: node --test test/ui.test.mjs test/account-page.test.mjs

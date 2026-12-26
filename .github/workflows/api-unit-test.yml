@@ -1,0 +1,69 @@
+name: multi-user-api-tests
+
+on:
+  push:
+    branches:
+      - feature/multi-user-foundation
+      - feature/account-bookmarks
+      - feature/account-codex-progress-clean
+    paths:
+      - 'workers/api/**'
+      - 'functions/**'
+      - 'docs/_routes.json'
+      - 'docs/_headers'
+      - 'test/pages-config.test.mjs'
+      - 'test/dispatch-push.test.mjs'
+      - 'docs/push-*.js'
+      - 'docs/account-client.js'
+      - 'test/account-client.test.mjs'
+      - 'test/push-sw.test.mjs'
+      - 'test/push-client.test.mjs'
+      - 'test/sync-announcements.test.mjs'
+      - 'wrangler.pages.example.jsonc'
+      - 'package.json'
+      - '.github/workflows/api-unit-test.yml'
+  pull_request:
+    branches:
+      - feature/multi-user-foundation
+    paths:
+      - 'workers/api/**'
+      - '.github/workflows/api-unit-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# API tests run without real Kakao credentials or external message delivery.
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: API 단위 테스트
+        run: npm run test:api
+      - name: 계정 API 클라이언트 테스트
+        run: npm run test:account
+      - name: Web Push 서비스 워커 보안 테스트
+        run: npm run test:push-sw
+      - name: Web Push 클라이언트 동의 흐름 테스트
+        run: npm run test:push-client
+      - name: Web Push 암호화·VAPID 발송 테스트
+        run: npm run test:web-push
+      - name: Web Push 예약 실행 스크립트 테스트
+        run: npm run test:push-dispatch
+      - name: 공지 동기화 안전성 테스트
+        run: npm run test:announcement-sync
+      - name: Cloudflare Pages 보안 헤더 설정 테스트
+        run: npm run test:pages-config
+      - name: D1 스키마 마이그레이션 검증
+        run: python3 workers/api/test/schema.test.py
+      - name: Web Push 브라우저 코드 구문 검사
+        run: |
+          node --check docs/push-client.js
+          node --check docs/push-sw.js
+          node --check workers/api/scripts/sync-announcements.mjs
+          node --check workers/api/scripts/dispatch-push.mjs

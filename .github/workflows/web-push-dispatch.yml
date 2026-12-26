@@ -1,0 +1,28 @@
+name: web-push-dispatch
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-push-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Web Push 발송 대기열 처리
+        run: node workers/api/scripts/dispatch-push.mjs
+        env:
+          POKE_ALERT_API_URL: ${{ secrets.POKE_ALERT_API_URL }}
+          POKE_ALERT_INGEST_SECRET: ${{ secrets.POKE_ALERT_INGEST_SECRET }}

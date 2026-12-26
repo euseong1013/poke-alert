@@ -133,7 +133,7 @@
     ".saeromi-welcome-card img{display:block;width:min(220px,58vw);height:min(190px,48vw);object-fit:contain;margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633);animation:none}",
     ".saeromi-animation-stage{position:relative;display:block;width:min(220px,58vw);height:min(190px,48vw);margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633)}",
     ".saeromi-animation-stage img{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:contain;animation:none}",
-    ".saeromi-animation-stage .saeromi-rest{z-index:0}",
+    ".saeromi-animation-stage .saeromi-rest{z-index:0;opacity:0;transition:opacity 500ms ease}",
     ".saeromi-animation-stage .saeromi-motion{z-index:1;opacity:1;transition:opacity 500ms ease}",
 
     ".saeromi-welcome-copy{min-height:58px;margin:8px auto 16px;font-size:15px;font-weight:750;line-height:1.65}",
@@ -248,14 +248,19 @@
     modal.setAttribute("aria-modal","true");
     modal.setAttribute("aria-labelledby","saeromi-welcome-title");
     modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2>'+(firstVisit?'<span class="saeromi-animation-stage"><img class="saeromi-rest" src="'+assetBase+'sprout.png?v=20261220" alt=""><img class="saeromi-motion" src="'+assetBase+'saeromi-website.gif?v=20261220" alt="새로미"></span>':'<img src="'+assetBase+'sprout.png?v=20261220" alt="새로미">')+'<p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
-    // GIF와 정지 이미지를 겹쳐 놓고 GIF만 페이드아웃해 자연스럽게 멈춘 모습으로 연결합니다.
+    // GIF 재생 중 정지 이미지는 숨기고, 전환 시 정지 이미지를 함께 페이드인합니다.
     const welcomeMotion=modal.querySelector(".saeromi-motion");
-    if(firstVisit&&welcomeMotion){
-      welcomeMotion.addEventListener("load",()=>{
+    const welcomeRest=modal.querySelector(".saeromi-rest");
+    if(firstVisit&&welcomeMotion&&welcomeRest){
+      const finishWelcomeAnimation=()=>{
         window.setTimeout(()=>{
-          if(modal.isConnected) welcomeMotion.style.opacity="0";
+          if(!modal.isConnected) return;
+          welcomeRest.style.opacity="1";
+          welcomeMotion.style.opacity="0";
         },2880);
-      },{once:true});
+      };
+      if(welcomeMotion.complete&&welcomeMotion.naturalWidth>0) finishWelcomeAnimation();
+      else welcomeMotion.addEventListener("load",finishWelcomeAnimation,{once:true});
     }
     const copy=modal.querySelector(".saeromi-welcome-copy");
     const prev=modal.querySelector(".saeromi-prev");
