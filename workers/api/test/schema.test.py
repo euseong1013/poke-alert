@@ -30,7 +30,7 @@ required = {
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
 
-# Reapplying the complete migration sequence must be safe for an already-current schema.
+# Reapplying the idempotent table/index migrations must be safe for an already-current schema. The one-time ALTER TABLE migration 0009 is intentionally excluded.
 for filename in (
     "0001_initial.sql",
     "0002_oauth_states.sql",
@@ -38,6 +38,8 @@ for filename in (
     "0004_push_subscriptions.sql",
     "0005_delivery_history_index.sql",
     "0006_bookmarks.sql",
+    "0007_codex_visits.sql",
+    "0010_codex_profiles.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 

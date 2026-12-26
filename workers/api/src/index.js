@@ -786,6 +786,10 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(now, user.id));
+          statements.push(env.DB.prepare(
+            "UPDATE preferences SET notifications_enabled = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ?"
+          ).bind(user.id));
         }
         await env.DB.batch(statements);
         return json({ saved: true, notifications_accepted: body.accept_notifications }, 201, origin);
@@ -811,6 +815,10 @@ export default {
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
             "WHERE user_id = ? AND revoked_at IS NULL"
           ).bind(now, user.id),
+          env.DB.prepare(
+            "UPDATE preferences SET notifications_enabled = 0, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE user_id = ?"
+          ).bind(user.id),
         ]);
         return json({ withdrawn: true, records_updated: results[0]?.meta?.changes ?? 0 }, 200, origin);
       } catch {
@@ -883,19 +891,31 @@ export default {
         };
         const endpointHash = await sha256(body.endpoint);
         const encrypted = await encryptPushPayload(subscription, env, user.id, endpointHash);
-        const stored = await env.DB.prepare(
-          "INSERT INTO push_subscriptions " +
-          "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv, encryption_key_version) " +
-          "SELECT ?, ?, ?, ?, ?, ? WHERE (" +
-            "SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ? " +
-            "AND revoked_at IS NULL AND endpoint_hash <> ?" +
-          ") < 10 ON CONFLICT(user_id, endpoint_hash) DO UPDATE SET " +
-          "payload_ciphertext = excluded.payload_ciphertext, payload_iv = excluded.payload_iv, " +
-          "encryption_key_version = excluded.encryption_key_version, revoked_at = NULL, " +
-          "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
-        ).bind(crypto.randomUUID(), user.id, endpointHash, encrypted.ciphertext,
-          encrypted.iv, encrypted.keyVersion, user.id, endpointHash).run();
-        if (stored.meta?.changes === 0) {
+        // A browser PushSubscription belongs to one signed-in account at a time.
+        // Transfer this endpoint away from any previous account before attaching it
+        // to the current account, in the same D1 batch as the upsert. This prevents
+        // a shared browser from continuing to receive another account's alerts.
+        const now = new Date().toISOString();
+        const statements = [
+          env.DB.prepare(
+            "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
+            "WHERE endpoint_hash = ? AND user_id <> ? AND revoked_at IS NULL"
+          ).bind(now, endpointHash, user.id),
+          env.DB.prepare(
+            "INSERT INTO push_subscriptions " +
+            "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv, encryption_key_version) " +
+            "SELECT ?, ?, ?, ?, ?, ? WHERE (" +
+              "SELECT COUNT(*) FROM push_subscriptions WHERE user_id = ? " +
+              "AND revoked_at IS NULL AND endpoint_hash <> ?" +
+            ") < 10 ON CONFLICT(user_id, endpoint_hash) DO UPDATE SET " +
+            "payload_ciphertext = excluded.payload_ciphertext, payload_iv = excluded.payload_iv, " +
+            "encryption_key_version = excluded.encryption_key_version, revoked_at = NULL, " +
+            "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+          ).bind(crypto.randomUUID(), user.id, endpointHash, encrypted.ciphertext,
+            encrypted.iv, encrypted.keyVersion, user.id, endpointHash),
+        ];
+        const stored = await env.DB.batch(statements);
+        if (stored[1]?.meta?.changes === 0) {
           return json({ error: "push_subscription_limit_reached" }, 409, origin);
         }
         return json({ saved: true }, 201, origin);
@@ -957,7 +977,7 @@ export default {
           : 20;
         const result = await env.DB.prepare(
           "SELECT d.id, d.status, d.attempts, d.sent_at, d.created_at, " +
-          "a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, a.published_at " +
+          "a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, a.category, a.published_at " +
           "FROM deliveries d JOIN announcements a ON a.id = d.announcement_id " +
           "WHERE d.user_id = ? ORDER BY d.created_at DESC LIMIT ?"
         ).bind(user.id, limit).all();

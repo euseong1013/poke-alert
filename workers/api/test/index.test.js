@@ -259,6 +259,10 @@ test("Web Push subscription requires current notification consent and stores enc
   assert.deepEqual(permission.values, ["user-1", env.NOTIFICATION_VERSION]);
   const insert = calls.find(call => call.sql.startsWith("INSERT INTO push_subscriptions"));
   assert.ok(insert);
+  const transfer = calls.find(call => call.sql.startsWith("UPDATE push_subscriptions") &&
+    call.sql.includes("endpoint_hash = ? AND user_id <> ?"));
+  assert.ok(transfer, "the endpoint must be revoked from any previous account");
+  assert.deepEqual(transfer.values.slice(1), [insert.values[2], "user-1"]);
   assert.equal(insert.values[1], "user-1");
   assert.match(insert.values[2], /^[a-f0-9]{64}$/);
   assert.match(insert.values[3], /^[A-Za-z0-9_-]+$/);
@@ -274,15 +278,10 @@ test("Web Push subscription requires current notification consent and stores enc
 test("Web Push subscription enforces the per-account active device limit atomically", async () => {
   const { env } = makeEnv();
   env.PUSH_ENCRYPTION_KEY = "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc";
-  const originalPrepare = env.DB.prepare.bind(env.DB);
-  env.DB.prepare = sql => {
-    const statement = originalPrepare(sql);
-    if (!sql.startsWith("INSERT INTO push_subscriptions")) return statement;
-    return {
-      bind(...values) { statement.bind(...values); return this; },
-      async run() { return { success: true, meta: { changes: 0 } }; },
-    };
-  };
+  env.DB.batch = async statements => statements.map((statement, index) => ({
+    success: true,
+    meta: { changes: index === 1 ? 0 : 1 },
+  }));
   const response = await worker.fetch(
     new Request("https://api.example.test/api/v1/push/subscriptions", {
       method: "POST",
@@ -1071,6 +1070,9 @@ test("turning off all notifications revokes saved Web Push subscriptions", async
   );
   assert.equal(response.status, 200);
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE preferences SET notifications_enabled = ?,")
+  ));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE deliveries SET status = 'skipped'")));
 });
 
@@ -1222,7 +1224,7 @@ test("consent recording stores required agreements and only stores optional noti
   );
   assert.equal(response.status, 201);
   assert.deepEqual(await response.json(), { saved: true, notifications_accepted: false });
-  assert.equal(batchCount, 5);
+  assert.equal(batchCount, 6);
   assert.ok(calls.some(call => call.sql.includes("FROM sessions")));
   assert.ok(calls.some(call =>
     call.sql.startsWith("UPDATE consent_records") &&
@@ -1233,6 +1235,9 @@ test("consent recording stores required agreements and only stores optional noti
     call.sql.includes("WHERE user_id = ? AND status = 'pending'")
   ));
   assert.ok(calls.some(call => call.sql.startsWith("UPDATE push_subscriptions")));
+  assert.ok(calls.some(call =>
+    call.sql.startsWith("UPDATE preferences SET notifications_enabled = 0")
+  ));
 });
 
 test("explicit notification consent records the configured notification version", async () => {

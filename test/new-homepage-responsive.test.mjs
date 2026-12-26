@@ -100,6 +100,32 @@ test('all four announcement categories are mapped correctly in the event tab', a
   assert.equal(await page.getByText('테스트 공식 대회').count(), 0);
   await page.getByRole('tab', { name: '추첨·응모' }).click();
   assert.equal(await page.getByText('테스트 추첨').count(), 1);
+  await page.getByRole('button', { name: '진행 중' }).click();
+  assert.equal(await page.getByText('해당 조건의 일정이 없습니다').count(), 1,
+    'announcements without verified status must not be shown as active');
+  await page.getByRole('button', { name: '상태 미확인' }).click();
+  assert.equal(await page.getByText('테스트 추첨').count(), 1);
+  await context.close();
+});
+
+test('account settings can be exited through the app tabs without browser back navigation', async () => {
+  const { page, context } = await openApp(390);
+  const tabs = page.locator('nav[aria-label="하단 탭 메뉴"]');
+  await tabs.getByRole('button', { name: '설정' }).click();
+  await page.getByText('카카오 계정', { exact: true }).waitFor();
+  await tabs.getByRole('button', { name: '홈' }).click();
+  await page.getByRole('heading', { name: /포켓몬 카드 신상품과/ }).waitFor();
+  assert.equal(await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '홈' }).getAttribute('aria-current'), 'page');
+  await context.close();
+});
+
+test('codex shows each character artwork once without a duplicate floating mascot', async () => {
+  const { page, context } = await openApp(390);
+  const tabs = page.locator('nav[aria-label="하단 탭 메뉴"]');
+  await tabs.getByRole('button', { name: '도감' }).click();
+  await page.getByRole('heading', { name: '캐릭터 도감' }).waitFor();
+  assert.equal(await page.locator('img[alt="새로미"]').count(), 1);
+  assert.equal(await page.locator('aside[aria-label="새로미 안내 말풍선"]').count(), 0);
   await context.close();
 });
 
