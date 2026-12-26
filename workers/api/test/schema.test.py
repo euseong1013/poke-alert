@@ -14,6 +14,7 @@ for filename in (
     "0006_bookmarks.sql",
     "0007_codex_visits.sql",
     "0009_notification_categories.sql",
+    "0010_codex_profiles.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -24,7 +25,7 @@ tables = {
 }
 required = {
     "users", "sessions", "preferences", "announcements",
-    "deliveries", "consent_records", "oauth_states", "push_subscriptions", "bookmarks", "codex_visits",
+    "deliveries", "consent_records", "oauth_states", "push_subscriptions", "bookmarks", "codex_visits", "codex_profiles",
 }
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
@@ -129,6 +130,8 @@ db.executemany(
     "INSERT INTO codex_visits (user_id, visit_date) VALUES (?, ?)",
     [("user-1", "2026-12-23"), ("user-2", "2026-12-24")],
 )
+db.execute("INSERT INTO codex_profiles (user_id, selected_character_id) VALUES (?, ?)", ("user-1", "yellow_bolt"))
+db.execute("INSERT INTO codex_profiles (user_id, selected_character_id) VALUES (?, ?)", ("user-2", "saeromi"))
 try:
     db.execute(
         "INSERT INTO deliveries (id, user_id, announcement_id) VALUES (?, ?, ?)",
@@ -206,7 +209,7 @@ assert db.execute(
 ).fetchone()[0] == "refreshed-payload"
 print("Atomic per-account Web Push device limit and existing-device refresh: PASS")
 db.execute("DELETE FROM users WHERE id = ?", ("user-1",))
-for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions", "bookmarks", "codex_visits"):
+for table in ("sessions", "preferences", "deliveries", "consent_records", "push_subscriptions", "bookmarks", "codex_visits", "codex_profiles"):
     remaining = db.execute(
         f"SELECT COUNT(*) FROM {table} WHERE user_id = ?", ("user-1",)
     ).fetchone()[0]
