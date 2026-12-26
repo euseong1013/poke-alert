@@ -77,6 +77,7 @@ const GAME_REL = { href: '/news/4/30005', title: '「Pokémon Pokopia」 DLC 출
 const KAKAO = { href: 'https://nnz.kr/abc123', title: '「포켓몬」카카오 이모티콘 출시!!', cat: '상품', date: '2026년 12월 10일' };
 const GOODS_RAFFLE = { href: '/news/4/30006', title: '포켓몬센터 굿즈 추첨 응모 안내', cat: '이벤트', date: '2026년 12월 10일' };
 const T_NEW = { href: '/news/2/30007', title: '포켓몬 카드 게임 로드 투 플레이 대회 안내', cat: '카드 게임', date: '2026년 12월 10일', isNew: true };
+const T_APPLICATION = { href: '/news/2/30009', title: '포켓몬 카드 게임 지역 대회 참가 응모 안내', cat: '카드 게임', date: '2026년 12월 10일', isNew: true };
 const E_NEW = { href: '/news/7/30008', title: '포켓몬 카드샵 송도 오픈 안내', cat: '이벤트', date: '2026년 12월 10일', isNew: true };
 
 const BASE_ITEMS = [P_OLD, N_OLD];
@@ -162,6 +163,15 @@ test('6-1. 공식 카드 대회와 공식 행사는 별도 카테고리로 수�
   eq(data.officialEvents.map(item => item.url), ['https://pokemonkorea.co.kr/news/7/30008']);
   eq(readJson(sb.state).seen[NEWS(30007)].kind, 'tournament');
   eq(readJson(sb.state).seen['https://pokemonkorea.co.kr/news/7/30008'].kind, 'official_event');
+});
+
+test('6-2. 카드 대회 참가 응모는 일반 추첨이 아닌 tournament로 분류한다', () => {
+  const sb = sandbox();
+  setFixture(sb, { items: BASE_ITEMS }); eq(run(sb).code, 0);
+  setFixture(sb, { items: [T_APPLICATION, ...BASE_ITEMS] }); eq(run(sb).code, 0);
+  eq(pend(sb.state).map(item => item.kind), ['tournament']);
+  eq(readJson(sb.data).tournaments.map(item => item.url), [NEWS(30009)]);
+  eq(readJson(sb.data).raffles, []);
 });
 
 test('7. 같은 글을 여러 번 검사해도 중복 알림이 생기지 않는다 (+같은 제목·날짜의 다른 주소)', () => {
