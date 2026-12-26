@@ -1,0 +1,39 @@
+name: New homepage integration validation
+
+on:
+  pull_request:
+    branches: [feature/notification-category-expansion]
+  push:
+    branches: [feature/new-homepage-integration]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Worker API and account-isolation tests
+        run: npm run test:api
+      - name: Account API client tests
+        run: npm run test:account
+      - name: Web Push client and service-worker tests
+        run: npm run test:push-client && npm run test:push-sw
+      - name: Web Push dispatch and announcement sync tests
+        run: npm run test:push-dispatch && npm run test:announcement-sync
+      - name: Pages configuration tests
+        run: npm run test:pages-config
+      - name: TypeScript check
+        run: npm run lint
+      - name: Build homepage into the existing Pages output folder
+        run: npm run build
+      - name: Install Chromium for responsive browser checks
+        run: npx playwright install --with-deps chromium
+      - name: Desktop and mobile browser checks
+        run: npm run test:homepage-browser

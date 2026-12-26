@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { spawn } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const origin = 'http://127.0.0.1:4173';
+let server;
+let browser;
+
+before(async () => {
+  server = spawn(process.execPath, [
+    'node_modules/vite/bin/vite.js', 'preview',
+    '--host', '127.0.0.1', '--port', '4173', '--strictPort',
+  ], { stdio: 'ignore' });
+
+  let ready = false;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      const response = await fetch(origin);
+      if (response.ok) { ready = true; break; }
+    } catch { /* preview server is still starting */ }
+    await delay(200);
+  }
+  assert.equal(ready, true, 'Vite preview server did not become ready');
+  browser = await chromium.launch({ headless: true });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.kill('SIGTERM');
+});
+
+async function openApp(width) {
+  const context = await browser.newContext({ viewport: { width, height: 900 } });
+  const page = await context.newPage();
+  await context.addInitScript(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+  await page.route('**/api/v1/session', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ authenticated: false }),
+  }));
+  await page.route('**/api/v1/announcements*', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ announcements: [
+      { id: 'a'.repeat(64), title: '테스트 신상품', url: 'https://pokemoncard.co.kr/', kind: 'product', published_at: '2026-12-25T00:00:00.000Z' },
+      { id: 'b'.repeat(64), title: '테스트 추첨', url: 'https://pokemoncard.co.kr/', kind: 'raffle', published_at: '2026-12-25T00:00:00.000Z' },
+      { id: 'c'.repeat(64), title: '테스트 공식 대회', url: 'https://pokemoncard.co.kr/', kind: 'tournament', published_at: '2026-12-25T00:00:00.000Z' },
+      { id: 'd'.repeat(64), title: '테스트 공식 이벤트', url: 'https://pokemoncard.co.kr/', kind: 'official_event', published_at: '2026-12-25T00:00:00.000Z' },
+    ] }),
+  }));
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  // Persist onboarding completion and reload so the modal's initial React state is false.
+  await page.evaluate(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /POKÉ\s*ALERT/ }).waitFor();
+  await page.waitForFunction(() => {
+    const main = document.querySelector('main');
+    return Boolean(main) && !main.textContent.includes('공식 소식을 불러오고 있어요...');
+  });
+  return { page, context };
+}
+
+test('Pages build preserves the existing monitor files and copies the homepage assets', async () => {
+  const { access } = await import('node:fs/promises');
+  for (const path of ['../docs/data.json', '../docs/_headers', '../docs/_routes.json', '../docs/poke-alert-sw.js', '../docs/assets/characters/leafni.png']) {
+    await access(new URL(path, import.meta.url));
+  }
+});
+
+test('desktop and mobile layouts expose the correct navigation without horizontal overflow', async () => {
+  for (const width of [360, 390, 768, 1024, 1440]) {
+    const { page, context } = await openApp(width);
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      document: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    }));
+    assert.ok(dimensions.document <= dimensions.viewport + 1,
+      `horizontal overflow at ${width}px: ${JSON.stringify(dimensions)}`);
+    if (width < 768) {
+      assert.equal(await page.locator('nav[aria-label="하단 탭 메뉴"]').isVisible(), true);
+      assert.equal(await page.locator('nav[aria-label="주요 메뉴"]').isVisible(), false);
+    } else {
+      assert.equal(await page.locator('nav[aria-label="하단 탭 메뉴"]').isVisible(), false);
+      assert.equal(await page.locator('nav[aria-label="주요 메뉴"]').isVisible(), true);
+    }
+    await context.close();
+  }
+});
+
+test('all four announcement categories are mapped correctly in the event tab', async () => {
+  const { page, context } = await openApp(390);
+  await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '이벤트' }).click();
+  await page.getByRole('heading', { name: '이벤트 · 추첨 일정' }).waitFor();
+  await page.getByRole('tab', { name: '공식 대회' }).click();
+  assert.equal(await page.getByText('테스트 공식 대회').count(), 1);
+  await page.getByRole('tab', { name: '공식 이벤트' }).click();
+  assert.equal(await page.getByText('테스트 공식 이벤트').count(), 1);
+  assert.equal(await page.getByText('테스트 공식 대회').count(), 0);
+  await page.getByRole('tab', { name: '추첨·응모' }).click();
+  assert.equal(await page.getByText('테스트 추첨').count(), 1);
+  await context.close();
+});
+
+test('account settings show the Worker-backed login entry when logged out', async () => {
+  const { page, context } = await openApp(1440);
+  await page.locator('nav[aria-label="주요 메뉴"]').getByRole('button', { name: '설정' }).click();
+  await page.getByText('카카오 계정', { exact: true }).waitFor();
+  await page.getByRole('button', { name: '카카오로 로그인 / 회원가입' }).waitFor();
+  await context.close();
+});

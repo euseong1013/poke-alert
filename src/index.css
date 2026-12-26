@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fredoka", "Jua", system-ui, sans-serif;
+  --font-sans: "Fredoka", "Gowun Dodum", system-ui, sans-serif;
+
+  /* Pastel POKÉ ALERT Palette Tokens */
+  --color-ivory: #fcfaf7;
+  --color-ivory-dark: #15121c;
+  --color-lavender-soft: #f2ecf9;
+  --color-lavender-mid: #7c5cbf;
+  --color-lavender-deep: #5e3ea3;
+  --color-lavender-glow: #b8a1f5;
+  --color-pink-soft: #fceef3;
+  --color-pink-mid: #d45b82;
+  --color-pink-glow: #f29db7;
+  --color-kakao: #fee500;
+  --color-kakao-ink: #191919;
+  --color-ink: #241e2e;
+  --color-ink-muted: #665d75;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #fcfaf7;
+    color: #241e2e;
+    scroll-behavior: smooth;
+  }
+
+  html.dark {
+    background-color: #15121c;
+    color: #f4f0fa;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+  }
+}
+
+/* Keep rounded Korean display font (Jua) crisp without synthetic faux-bolding */
+h1, h2, h3 {
+  font-weight: 400;
+}
+
+/* Soft compositor-only motion animations respecting reduced motion */
+@keyframes softFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes gentlePop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes haloPulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+.animate-soft-float {
+  animation: softFloat 4.2s ease-in-out infinite;
+}
+
+.animate-soft-float-delay {
+  animation: softFloat 4.8s ease-in-out 0.9s infinite;
+}
+
+.animate-gentle-pop {
+  animation: gentlePop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-halo-pulse {
+  animation: haloPulse 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-soft-float,
+  .animate-soft-float-delay,
+  .animate-gentle-pop,
+  .animate-halo-pulse {
+    animation: none;
+  }
+}
+
+/* Tactile pastel card shadows (single elevation depth) */
+.pastel-shadow {
+  box-shadow: 0 10px 30px -12px rgba(92, 68, 138, 0.12), 0 2px 8px -2px rgba(92, 68, 138, 0.05);
+}
+
+.dark .pastel-shadow {
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.55), 0 1px 0 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
