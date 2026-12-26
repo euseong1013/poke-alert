@@ -965,7 +965,7 @@ export default {
           : 20;
         const result = await env.DB.prepare(
           "SELECT d.id, d.status, d.attempts, d.sent_at, d.created_at, " +
-          "a.id AS announcement_id, a.title, a.url, a.kind, a.category, a.published_at " +
+          "a.id AS announcement_id, a.title, a.url, COALESCE(a.category, a.kind) AS kind, a.category, a.published_at " +
           "FROM deliveries d JOIN announcements a ON a.id = d.announcement_id " +
           "WHERE d.user_id = ? ORDER BY d.created_at DESC LIMIT ?"
         ).bind(user.id, limit).all();
