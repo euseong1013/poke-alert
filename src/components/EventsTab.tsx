@@ -17,8 +17,8 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 export function EventsTab({ events, characters, onSelectItem }: EventsTabProps) {
   const [filter, setFilter] = useState<EventFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(11); // 0-indexed: 11 = December 2026
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const findChar = (id: string) => characters.find((c) => c.id === id);
