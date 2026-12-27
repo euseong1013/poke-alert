@@ -89,6 +89,17 @@ test('desktop and mobile layouts expose the correct navigation without horizonta
   }
 });
 
+test('event calendar opens on the current local month', async () => {
+  const { page, context } = await openApp(390);
+  await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '이벤트' }).click();
+  const expectedMonth = await page.evaluate(() => {
+    const now = new Date();
+    return `${now.getFullYear()}년 ${now.getMonth() + 1}월`;
+  });
+  await page.getByRole('heading', { name: expectedMonth, exact: true }).waitFor();
+  await context.close();
+});
+
 test('all four announcement categories are mapped correctly in the event tab', async () => {
   const { page, context } = await openApp(390);
   await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '이벤트' }).click();
