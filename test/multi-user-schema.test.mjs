@@ -19,7 +19,8 @@ test("notification preferences are isolated per user and validate booleans", () 
   assert.match(sql, /CREATE TABLE IF NOT EXISTS notification_preferences/i);
   assert.match(sql, /user_id\s+TEXT PRIMARY KEY NOT NULL/i);
   for (const field of ["product_alerts", "raffle_alerts", "tournament_alerts", "official_event_alerts"]) {
-    assert.match(sql, new RegExp(field + String.raw\`\\s+INTEGER\\s+NOT NULL DEFAULT [01] CHECK\\s*\\(\\s*\` + field + String.raw\`\\s+IN\\s*\\(0, 1\\)\\s*\\)\`, "i"));
+    const pattern = new RegExp(field + "\\s+INTEGER\\s+NOT NULL DEFAULT [01] CHECK\\s*\\(\\s*" + field + "\\s+IN\\s*\\(0, 1\\)\\s*\\)", "i");
+    assert.match(sql, pattern);
   }
 });
 
