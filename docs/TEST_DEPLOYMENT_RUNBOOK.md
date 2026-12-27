@@ -26,6 +26,8 @@
 4. Pages 설정은 저장소 루트, 빌드 명령 `npm run build`, 출력 디렉터리 `docs`인지 확인합니다.
 5. 미리보기 주소가 테스트 도메인인지, `functions/[[path]].js` Pages Function이 포함되는지 확인합니다.
 
+> **브랜치 미리보기의 로그인/API 주의:** 현재 `wrangler.jsonc`의 `ALLOWED_ORIGINS`, `FRONTEND_URL`, `KAKAO_REDIRECT_URI`는 기본 테스트 주소 `https://poke-alert-test.pages.dev`에 맞춰져 있습니다. Cloudflare가 만든 브랜치 별칭 `https://feature-official-event-inges.poke-alert-test.pages.dev`는 별도 출처이므로, 기본 변수 그대로라면 화면 배포 성공만으로 계정 API·OAuth까지 정상이라고 볼 수 없습니다. 브랜치 미리보기에서 계정 기능을 시험하려면 보호자가 해당 Preview 환경의 허용 Origin·프론트엔드 URL·카카오 Redirect URI를 그 미리보기 주소에 맞게 별도로 대조·설정해야 합니다. 그 설정을 하지 않았다면 계정/OAuth 검증은 기본 테스트 주소에서만 진행하고, 미리보기 주소에서는 공개 화면 확인까지만 합니다.
+
 > **새 홈페이지 표시 확인:** 현재 저장소의 `docs/index.html`은 Vite 빌드 산출물과 별개인 기존 정적 파일입니다. 새 React 홈페이지는 `npm run build`가 실행되어 `docs/index.html`과 `docs/assets/`를 생성해야 표시됩니다. 따라서 빌드 명령이 비어 있는 Pages 설정이나 GitHub Pages의 기존 정적 파일 화면만 보고 새 홈페이지 통합이 완료됐다고 판단하지 않습니다. Cloudflare Pages의 빌드 명령 `npm run build`, 출력 디렉터리 `docs`를 확인한 뒤 테스트 도메인에서 실제 화면을 확인합니다.
 6. 배포 후 첫 확인은 공개 홈 화면과 정적 데이터 로드만 진행합니다. 로그인·푸시 권한은 아직 요청하지 않습니다.
 
