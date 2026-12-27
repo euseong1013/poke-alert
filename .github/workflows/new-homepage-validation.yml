@@ -2,9 +2,9 @@ name: New homepage integration validation
 
 on:
   pull_request:
-    branches: [feature/notification-category-expansion, feature/new-homepage-integration]
+    branches: [feature/notification-category-expansion, feature/new-homepage-integration, feature/codex-account-selection-integration]
   push:
-    branches: [feature/new-homepage-integration, feature/codex-account-selection-integration]
+    branches: [feature/new-homepage-integration, feature/codex-account-selection-integration, feature/official-event-ingestion]
 
 permissions:
   contents: read
@@ -29,6 +29,8 @@ jobs:
         run: npm run test:push-dispatch && npm run test:announcement-sync
       - name: Pages configuration tests
         run: npm run test:pages-config
+      - name: D1 migration sequence and account-isolation schema checks
+        run: python3 workers/api/test/schema.test.py
       - name: TypeScript check
         run: npm run lint
       - name: Build homepage into the existing Pages output folder

@@ -1,8 +1,13 @@
 import { parseSecureApiBase } from "./api-url.mjs";
 import fs from "node:fs";
 
+const enabled = process.env.POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC === "true";
 const apiUrl = process.env.POKE_ALERT_API_URL;
 const secret = process.env.POKE_ALERT_INGEST_SECRET;
+if (!enabled) {
+  console.log("API sync skipped: POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC is not true.");
+  process.exit(0);
+}
 if (!apiUrl || !secret) {
   console.log("API sync skipped: API URL or ingest secret is not configured.");
   process.exit(0);
@@ -14,17 +19,18 @@ const data = JSON.parse(fs.readFileSync(dataPath, "utf8"));
 if (data.monitor?.state !== "ok") {
   throw new Error("Monitor result is not healthy; refusing to sync.");
 }
-if (!Array.isArray(data.products) || !Array.isArray(data.raffles)) {
-  throw new Error("Monitor result is missing product or raffle arrays; refusing to deactivate existing announcements.");
+const requiredLists = ["products", "raffles", "tournaments", "officialEvents"];
+if (requiredLists.some(key => !Array.isArray(data[key]))) {
+  throw new Error("Monitor result is missing one or more announcement category arrays; refusing to deactivate existing announcements.");
 }
 
 const announcements = [
   ...(Array.isArray(data.products) ? data.products.map(item => ({
     ...item, kind: "product",
   })) : []),
-  ...(Array.isArray(data.raffles) ? data.raffles.map(item => ({
-    ...item, kind: "raffle",
-  })) : []),
+  ...data.raffles.map(item => ({ ...item, kind: "raffle" })),
+  ...data.tournaments.map(item => ({ ...item, kind: "tournament" })),
+  ...data.officialEvents.map(item => ({ ...item, kind: "official_event" })),
 ].map(item => ({
   title: item.title,
   url: item.url,
@@ -52,20 +58,3 @@ if (!response.ok) {
 const result = await response.json();
 console.log(`Announcement sync complete: ${result.synced} item(s).`);
 
-const dispatchEndpoint = new URL("/internal/v1/push/dispatch", base);
-const dispatchResponse = await fetch(dispatchEndpoint, {
-  method: "POST",
-  redirect: "error",
-  headers: {
-    "Authorization": `Bearer ${secret}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({ limit: 20 }),
-  signal: AbortSignal.timeout(30000),
-});
-if (!dispatchResponse.ok) {
-  const detail = await dispatchResponse.text();
-  throw new Error(`Web Push dispatch failed (HTTP ${dispatchResponse.status}): ${detail.slice(0, 300)}`);
-}
-const dispatch = await dispatchResponse.json();
-console.log(`Web Push queue processed: ${dispatch.processed?.claimed ?? 0} claimed, ${dispatch.processed?.sent ?? 0} sent, ${dispatch.processed?.retried ?? 0} retried.`);

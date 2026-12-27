@@ -5,9 +5,11 @@ import { pathToFileURL } from "node:url";
 export async function dispatchPushQueue({
   apiUrl,
   secret,
+  enabled = false,
   fetchImpl = fetch,
   limit = 50,
 }) {
+  if (!enabled) return { skipped: true, reason: "disabled" };
   if (!apiUrl || !secret) return { skipped: true, reason: "not_configured" };
   const base = parseSecureApiBase(apiUrl);
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
@@ -43,9 +45,10 @@ async function main() {
   const result = await dispatchPushQueue({
     apiUrl: process.env.POKE_ALERT_API_URL,
     secret: process.env.POKE_ALERT_INGEST_SECRET,
+    enabled: process.env.POKE_ALERT_ENABLE_PUSH_DISPATCH === "true",
   });
   if (result.skipped) {
-    console.log("Web Push dispatch skipped: API URL or ingest secret is not configured.");
+    console.log(`Web Push dispatch skipped: ${result.reason === "disabled" ? "explicit opt-in is not enabled." : "API URL or ingest secret is not configured."}`);
     return;
   }
   const p = result.processed;

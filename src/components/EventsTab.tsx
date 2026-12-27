@@ -10,15 +10,15 @@ interface EventsTabProps {
 }
 
 type EventFilter = 'all' | 'raffle' | 'tournament' | 'official_event' | 'store';
-type StatusFilter = 'all' | 'active' | 'ended';
+type StatusFilter = 'all' | 'active' | 'ended' | 'info';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export function EventsTab({ events, characters, onSelectItem }: EventsTabProps) {
   const [filter, setFilter] = useState<EventFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [calYear, setCalYear] = useState(2026);
-  const [calMonth, setCalMonth] = useState(11); // 0-indexed: 11 = December 2026
+  const [calYear, setCalYear] = useState(() => new Date().getFullYear());
+  const [calMonth, setCalMonth] = useState(() => new Date().getMonth());
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   const findChar = (id: string) => characters.find((c) => c.id === id);
@@ -52,8 +52,9 @@ export function EventsTab({ events, characters, onSelectItem }: EventsTabProps) 
     return events.filter((ev) => {
       if (selectedDate && ev.calendarDate !== selectedDate) return false;
       if (filter !== 'all' && ev.category !== filter) return false;
-      if (statusFilter === 'active' && ev.status === 'ended') return false;
+      if (statusFilter === 'active' && ev.status !== 'active') return false;
       if (statusFilter === 'ended' && ev.status !== 'ended') return false;
+      if (statusFilter === 'info' && ev.status !== 'info') return false;
       return true;
     });
   }, [events, filter, statusFilter, selectedDate]);
@@ -212,8 +213,9 @@ export function EventsTab({ events, characters, onSelectItem }: EventsTabProps) 
             <div className="inline-flex items-center gap-1 p-1 rounded-2xl bg-[#EFEAF5] dark:bg-[#221D2D]">
               {[
                 { id: 'all' as StatusFilter, label: '전체' },
-                { id: 'active' as StatusFilter, label: '안내 중' },
-                { id: 'ended' as StatusFilter, label: '지난 공지' },
+                { id: 'active' as StatusFilter, label: '진행 중' },
+                { id: 'ended' as StatusFilter, label: '종료' },
+                { id: 'info' as StatusFilter, label: '상태 미확인' },
               ].map((st) => (
                 <button
                   key={st.id}

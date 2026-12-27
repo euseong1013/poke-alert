@@ -399,7 +399,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FCFAF7] dark:bg-[#15121C] text-[#241E2E] dark:text-[#F4F0FA] transition-colors">
       {/* Top-right floating mascot speech bubble */}
-      {showBubble && activeMascot && (
+      {showBubble && activeTab !== 'codex' && activeMascot && (
         <FloatingMascotBubble
           character={activeMascot}
           visitCount={visitCount}

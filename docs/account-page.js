@@ -88,7 +88,7 @@ function showConsent(notificationRenewal = false) {
   );
   const terms = check("이용약관에 동의합니다. (필수)", false, true);
   const privacy = check("개인정보 처리방침에 동의합니다. (필수)", false, true);
-  const notifications = check("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)", false, false);
+  const notifications = check("신상품·추첨·대회·공식 이벤트 알림 수신에 동의합니다. (선택)", false, false);
   const termsLink = element("a", "", "이용약관 초안 보기");
   termsLink.href = "./TERMS_DRAFT.md";
   const privacyLink = element("a", "", "개인정보 처리방침 초안 보기");
@@ -116,15 +116,24 @@ function showAccount(preferences, deliveries, consents) {
   const all = check("전체 알림 받기", Boolean(preferences.notifications_enabled));
   const products = check("카드 신상품 소식", Boolean(preferences.product_enabled));
   const raffles = check("추첨·응모 소식", Boolean(preferences.raffle_enabled));
-  settings.append(all.label, products.label, raffles.label);
+  const tournaments = check("카드 대회 소식", Boolean(preferences.tournament_enabled));
+  const officialEvents = check("포켓몬 공식 이벤트 소식", Boolean(preferences.official_event_enabled));
+  settings.append(all.label, products.label, raffles.label, tournaments.label, officialEvents.label);
   all.input.addEventListener("change", () => {
-    if (!all.input.checked) { products.input.checked = false; raffles.input.checked = false; }
+    if (!all.input.checked) {
+      products.input.checked = false;
+      raffles.input.checked = false;
+      tournaments.input.checked = false;
+      officialEvents.input.checked = false;
+    }
   });
   settings.append(button("알림 설정 저장", async () => {
     await updatePreferences({
       notifications_enabled: all.input.checked,
       product_enabled: products.input.checked,
-      raffle_enabled: raffles.input.checked
+      raffle_enabled: raffles.input.checked,
+      tournament_enabled: tournaments.input.checked,
+      official_event_enabled: officialEvents.input.checked
     });
     await loadAccount();
     setStatus("알림 설정을 저장했어요.");
@@ -168,7 +177,7 @@ function showAccount(preferences, deliveries, consents) {
     for (const item of deliveries.slice(0, 20)) {
       const row = element("li", "", item.title || "제목 없는 소식");
       const dateLabel = formatDeliveryDate(item.sent_at || item.created_at);
-      const detail = [item.kind === "raffle" ? "추첨·응모" : "신상품", deliveryStatusLabel(item.status), dateLabel].filter(Boolean).join(" · ");
+      const detail = [({ product: "신상품", raffle: "추첨·응모", tournament: "카드 대회", official_event: "공식 이벤트" }[item.category || item.kind] || "기타 소식"), deliveryStatusLabel(item.status), dateLabel].filter(Boolean).join(" · ");
       row.append(element("div", "muted", detail));
       list.append(row);
     }

@@ -48,7 +48,7 @@ before(async () => {
           return;
         }
         res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ preferences: state.preferences || { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0 } }));
+        res.end(JSON.stringify({ preferences: state.preferences || { notifications_enabled: 1, product_enabled: 1, raffle_enabled: 0, tournament_enabled: 0, official_event_enabled: 0 } }));
         return;
       }
       if (path === "/api/v1/consents" && method === "GET") {
@@ -154,7 +154,7 @@ test("필수 동의 전에는 설정을 조회하지 않고 필수 동의 후 �
   assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
   await page.getByRole("button", { name: "알림 수신 동의 다시 확인" }).click();
   await page.getByRole("heading", { name: "최신 동의 확인" }).waitFor();
-  assert.equal(await page.getByLabel("상품 및 추첨·응모 알림 수신에 동의합니다. (선택)").isChecked(), false);
+  assert.equal(await page.getByLabel("신상품·추첨·대회·공식 이벤트 알림 수신에 동의합니다. (선택)").isChecked(), false);
   await context.close();
 });
 
@@ -185,6 +185,35 @@ test("알림 권한은 화면 진입이나 서버 확인만으로 요청하지 �
   await page.getByRole("heading", { name: "알림 설정" }).waitFor();
   assert.equal(await page.evaluate(() => window.__permissionCalls), 0);
   assert.equal(await page.getByRole("button", { name: "2단계 · 브라우저 알림 켜기" }).isDisabled(), true);
+  await context.close();
+});
+
+
+test("계정 설정에서 대회와 공식 이벤트 알림을 각각 저장한다", async () => {
+  state = {
+    authenticated: true,
+    consented: true,
+    preferences: {
+      notifications_enabled: 1,
+      product_enabled: 1,
+      raffle_enabled: 0,
+      tournament_enabled: 0,
+      official_event_enabled: 0
+    }
+  };
+  const { page, context } = await openAccount();
+  await page.getByRole("heading", { name: "알림 설정" }).waitFor();
+  await page.getByLabel("카드 대회 소식").check();
+  await page.getByLabel("포켓몬 공식 이벤트 소식").check();
+  await page.getByRole("button", { name: "알림 설정 저장" }).click();
+  await page.getByRole("status").filter({ hasText: "알림 설정을 저장했어요." }).waitFor();
+  assert.deepEqual(state.preferences, {
+    notifications_enabled: true,
+    product_enabled: true,
+    raffle_enabled: false,
+    tournament_enabled: true,
+    official_event_enabled: true
+  });
   await context.close();
 });
 

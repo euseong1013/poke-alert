@@ -6,14 +6,24 @@ const counts = {
   claimed: 3, sent: 2, retried: 1, failed: 0, skipped: 0, expired_subscriptions: 0,
 };
 
-test("scheduled dispatch safely skips when secrets are not configured", async () => {
-  const result = await dispatchPushQueue({ apiUrl: "", secret: "" });
+test("scheduled dispatch stays disabled unless explicitly enabled", async () => {
+  const result = await dispatchPushQueue({
+    enabled: false,
+    apiUrl: "https://poke-alert.example.test",
+    secret: "test-secret",
+  });
+  assert.deepEqual(result, { skipped: true, reason: "disabled" });
+});
+
+test("scheduled dispatch skips when secrets are not configured after opt-in", async () => {
+  const result = await dispatchPushQueue({ enabled: true, apiUrl: "", secret: "" });
   assert.deepEqual(result, { skipped: true, reason: "not_configured" });
 });
 
 test("scheduled dispatch calls only the HTTPS internal endpoint and reports counts", async () => {
   let request;
   const result = await dispatchPushQueue({
+    enabled: true,
     apiUrl: "https://poke-alert.example.test",
     secret: "test-secret",
     fetchImpl: async (url, options) => {
@@ -45,7 +55,7 @@ test("scheduled dispatch rejects insecure or credential-bearing API URLs", async
     "https://poke-alert.example.test/nested/api",
   ]) {
     await assert.rejects(
-      dispatchPushQueue({ apiUrl, secret: "test-secret", fetchImpl: async () => {
+      dispatchPushQueue({ enabled: true, apiUrl, secret: "test-secret", fetchImpl: async () => {
         throw new Error("network must not be called");
       } }),
       /HTTPS URL/,
@@ -55,11 +65,12 @@ test("scheduled dispatch rejects insecure or credential-bearing API URLs", async
 
 test("scheduled dispatch rejects invalid limits and malformed server results", async () => {
   await assert.rejects(
-    dispatchPushQueue({ apiUrl: "https://poke-alert.example.test", secret: "x", limit: 51 }),
+    dispatchPushQueue({ enabled: true, apiUrl: "https://poke-alert.example.test", secret: "x", limit: 51 }),
     /limit/,
   );
   await assert.rejects(
     dispatchPushQueue({
+      enabled: true,
       apiUrl: "https://poke-alert.example.test",
       secret: "x",
       fetchImpl: async () => new Response(JSON.stringify({ processed: { sent: "many" } }), { status: 200 }),
@@ -71,6 +82,7 @@ test("scheduled dispatch rejects invalid limits and malformed server results", a
 test("scheduled dispatch reports a safe error for failed API responses", async () => {
   await assert.rejects(
     dispatchPushQueue({
+      enabled: true,
       apiUrl: "https://poke-alert.example.test",
       secret: "x",
       fetchImpl: async () => new Response("private upstream details", { status: 503 }),

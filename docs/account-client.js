@@ -64,7 +64,7 @@ export function updatePreferences(preferences) {
   if (!preferences || typeof preferences !== "object" || Array.isArray(preferences)) {
     throw new TypeError("Preferences must be an object");
   }
-  const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled"];
+  const allowed = ["notifications_enabled", "product_enabled", "raffle_enabled", "tournament_enabled", "official_event_enabled"];
   const keys = Object.keys(preferences);
   if (!keys.length || keys.some(key => !allowed.includes(key)) ||
       keys.some(key => typeof preferences[key] !== "boolean")) {

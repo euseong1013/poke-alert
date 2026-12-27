@@ -63,9 +63,9 @@ test("세션·설정·동의 조회는 같은 출처 쿠키와 캐시 금지를 
 
 test("알림 설정은 허용된 boolean 필드만 전송한다", async () => {
   mockFetch({ preferences: { notifications_enabled: 0, product_enabled: 1, raffle_enabled: 1 } });
-  await updatePreferences({ notifications_enabled: false });
+  await updatePreferences({ notifications_enabled: false, tournament_enabled: true, official_event_enabled: true });
   assert.equal(calls[0].options.method, "POST");
-  assert.deepEqual(JSON.parse(calls[0].options.body), { notifications_enabled: false });
+  assert.deepEqual(JSON.parse(calls[0].options.body), { notifications_enabled: false, tournament_enabled: true, official_event_enabled: true });
   assert.equal(calls[0].options.headers["Content-Type"], "application/json");
   assert.throws(() => updatePreferences({ admin: true }), TypeError);
   assert.throws(() => updatePreferences({ product_enabled: "yes" }), TypeError);

@@ -7,6 +7,8 @@ on:
       - 'kakao-send.mjs'
       - 'test/monitor-kakao.integration.test.mjs'
       - 'test/kakao-send.mock.mjs'
+      - 'test/sync-announcements.test.mjs'
+      - 'workers/api/scripts/sync-announcements.mjs'
       - '.github/workflows/monitor-kakao-integration.yml'
   workflow_dispatch:
 
@@ -26,3 +28,6 @@ jobs:
 
       - name: 모니터 → 카카오 발송 통합 테스트 (가짜 데이터·가짜 응답)
         run: node --test test/monitor-kakao.integration.test.mjs
+
+      - name: Worker 공지 동기화 입력 검증
+        run: node --test test/sync-announcements.test.mjs

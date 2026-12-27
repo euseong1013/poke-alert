@@ -79,17 +79,6 @@ export function CodexTab({
       {currentMascot && (
         <section className="rounded-3xl bg-gradient-to-r from-[#ECF7EE] via-[#FFFFFF] to-[#F7F1FC] dark:from-[#1F2A23] dark:via-[#1E1A28] dark:to-[#251E33] p-5 sm:p-6 pastel-shadow flex flex-col sm:flex-row items-center sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <div
-              className="w-20 h-20 rounded-2xl flex items-center justify-center shrink-0 animate-soft-float"
-              style={{ backgroundColor: currentMascot.softBgLight }}
-            >
-              <img
-                src={currentMascot.image}
-                alt={currentMascot.name}
-                referrerPolicy="no-referrer"
-                className="w-16 h-16 object-contain"
-              />
-            </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[#5E3EA3] dark:text-[#C5B0F9]">
                 현재 안내 캐릭터 · {currentMascot.isDefaultGuide ? '기본 안내' : currentMascot.role}
