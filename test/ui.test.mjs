@@ -24,6 +24,12 @@ before(async () => {
       res.end(JSON.stringify(accountFixture));
       return;
     }
+    if (req.url === "/api/account/delete" && req.method === "POST") {
+      accountFixture = { ok: true, authenticated: false, loginEnabled: false };
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, accountDeleted: true }));
+      return;
+    }
     if (req.url === "/api/preferences") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       res.end(JSON.stringify(preferencesFixture));
@@ -329,5 +335,24 @@ test("로그인한 계정은 서버 방문 기록과 선택 캐릭터를 도감�
   await page.locator('[data-character="노란 번개"]').click();
   const request = await selectionRequest;
   assert.deepEqual(JSON.parse(request.postData()), { characterId: "yellow-lightning" });
+  await context.close();
+});
+
+
+test("로그인 계정에서 삭제 확인 후 계정 삭제 API를 호출한다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-delete").waitFor({ state: "visible" });
+  page.on("dialog", dialog => dialog.accept());
+  const deletion = page.waitForRequest(request =>
+    request.url().endsWith("/api/account/delete") && request.method() === "POST"
+  );
+  await page.locator("#account-delete").click();
+  await deletion;
+  await page.locator("#account-login").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#account-delete").isVisible(), false);
+  assert.match(await page.locator("#account-status").innerText(), /계정 기능은 보호자 검토/);
   await context.close();
 });
