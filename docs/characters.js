@@ -132,9 +132,7 @@
     ".saeromi-welcome-card h2{margin:0;color:#57934b;font-size:clamp(25px,6vw,34px);font-weight:950}",
     ".saeromi-welcome-card img{display:block;width:min(220px,58vw);height:min(190px,48vw);object-fit:contain;margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633);animation:none}",
     ".saeromi-animation-stage{position:relative;display:block;width:min(220px,58vw);height:min(190px,48vw);margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633)}",
-    ".saeromi-animation-stage img{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:contain;animation:none}",
-    ".saeromi-animation-stage .saeromi-rest{z-index:0}",
-    ".saeromi-animation-stage .saeromi-motion{z-index:1;opacity:1;transition:opacity 500ms ease}",
+    ".saeromi-animation-stage img{display:block;width:100%;height:100%;margin:0;object-fit:contain;animation:none}",
 
     ".saeromi-welcome-copy{min-height:58px;margin:8px auto 16px;font-size:15px;font-weight:750;line-height:1.65}",
     ".saeromi-welcome-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}",
@@ -247,13 +245,13 @@
     modal.setAttribute("role","dialog");
     modal.setAttribute("aria-modal","true");
     modal.setAttribute("aria-labelledby","saeromi-welcome-title");
-    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2>'+(firstVisit?'<span class="saeromi-animation-stage"><img class="saeromi-rest" src="'+assetBase+'sprout.png?v=20261220" alt=""><img class="saeromi-motion" src="'+assetBase+'saeromi-website.gif?v=20261220" alt="새로미"></span>':'<img src="'+assetBase+'sprout.png?v=20261220" alt="새로미">')+'<p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
-    // GIF와 정지 이미지를 겹쳐 놓고 GIF만 페이드아웃해 자연스럽게 멈춘 모습으로 연결합니다.
+    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2>'+(firstVisit?'<span class="saeromi-animation-stage"><img class="saeromi-motion" src="'+assetBase+'saeromi-website.gif?v=20261220" alt="새로미"></span>':'<img src="'+assetBase+'sprout.png?v=20261220" alt="새로미">')+'<p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
+    // GIF가 끝난 뒤 같은 이미지 요소를 정지 그림으로 바꿔 중복 캐릭터가 보이지 않게 합니다.
     const welcomeMotion=modal.querySelector(".saeromi-motion");
     if(firstVisit&&welcomeMotion){
       welcomeMotion.addEventListener("load",()=>{
         window.setTimeout(()=>{
-          if(modal.isConnected) welcomeMotion.style.opacity="0";
+          if(modal.isConnected) welcomeMotion.src=assetBase+"sprout.png?v=20261220";
         },2880);
       },{once:true});
     }
