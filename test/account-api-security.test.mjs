@@ -84,3 +84,18 @@ test("account gate migrations default new users to pending guardian review", asy
   assert.match(migration, /guardian_approved INTEGER NOT NULL DEFAULT 0/);
   assert.match(rateLimit, /guardian_approval_attempts/);
 });
+
+
+test("Web Push APIs validate subscriptions and bind ownership to the signed account", async () => {
+  const source = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
+  assert.match(source, /async function registerPushSubscription\(request, env\)/);
+  assert.match(source, /async function removePushSubscription\(request, env\)/);
+  assert.match(source, /currentReadyAccount\(request, env\)/);
+  assert.match(source, /PUSH_ENDPOINT_ALREADY_IN_USE/);
+  assert.match(source, /decodeBase64UrlLength\(value\.p256dh\) !== 65/);
+  assert.match(source, /decodeBase64UrlLength\(value\.auth\) !== 16/);
+  assert.match(source, /endpoint\.protocol !== "https:"/);
+  assert.match(source, /WHERE endpoint = \? AND user_id = \?/);
+  assert.match(source, /api\/push\/subscriptions/);
+  assert.doesNotMatch(source, /body\.value\.user_id|body\.value\.userId/);
+});
