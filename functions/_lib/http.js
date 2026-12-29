@@ -55,7 +55,7 @@ export async function readJson(request, maxBytes = 4096) {
   const declared = Number(request.headers.get("content-length") || 0);
   if (declared > maxBytes) return { error: "BODY_TOO_LARGE" };
   const raw = await request.text();
-  if (raw.length > maxBytes) return { error: "BODY_TOO_LARGE" };
+  if (new TextEncoder().encode(raw).byteLength > maxBytes) return { error: "BODY_TOO_LARGE" };
   try {
     const value = JSON.parse(raw);
     if (!value || typeof value !== "object" || Array.isArray(value)) return { error: "INVALID_BODY" };
