@@ -8,12 +8,18 @@ const html = await readFile(new URL("../docs/index.html", import.meta.url), "utf
 const charactersJs = await readFile(new URL("../docs/characters.js", import.meta.url), "utf8");
 const tinyGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 let fixture;
+let accountFixture = { ok: true, authenticated: false, loginEnabled: false };
 let server;
 let browser;
 let origin;
 
 before(async () => {
   server = http.createServer((req, res) => {
+    if (req.url === "/api/me") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(accountFixture));
+      return;
+    }
     if (req.url.startsWith("/docs/data.json")) {
       if (fixture === "network-error") {
         res.writeHead(503, { "content-type": "application/json" });
@@ -232,3 +238,43 @@ test("새 캐릭터 해금 시 축하 화면을 한 번만 표시한다", async 
   assert.equal(await page.locator(".unlock-celebration").count(), 0);
   await context.close();
 });
+
+
+test("계정 설정은 서버가 로그인 기능을 허용할 때만 카카오 로그인 버튼을 표시한다", async () => {
+  accountFixture = { ok: true, authenticated: false, loginEnabled: false };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-status").waitFor();
+  assert.match(await page.locator("#account-status").innerText(), /보호자 검토/);
+  assert.equal(await page.locator("#account-login").isVisible(), false);
+  assert.equal(await page.locator("#guardian-approval-form").isVisible(), false);
+  await context.close();
+});
+
+test("보호자 승인 대기 계정에는 로그인 버튼 대신 보호자 확인 입력을 표시한다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "guardian_approval_required", guardianApproved: false };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#guardian-approval-form").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#account-login").isVisible(), false);
+  assert.equal(await page.locator("#account-logout").isVisible(), true);
+  assert.match(await page.locator("#account-status").innerText(), /보호자 승인 전/);
+  await context.close();
+});
+
+test("동의가 완료된 계정에는 계정별 알림 관심 분야를 불러온다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  const { page, context } = await openPage(sampleData());
+  await page.route("**/api/preferences", route => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({ ok: true, preferences: { product_alerts: 1, raffle_alerts: 0, tournament_alerts: 1, official_event_alerts: 0 } })
+  }));
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-preferences-row").waitFor({ state: "visible" });
+  assert.equal(await page.locator('[data-account-pref="product_alerts"]').isChecked(), true);
+  assert.equal(await page.locator('[data-account-pref="raffle_alerts"]').isChecked(), false);
+  assert.equal(await page.locator('[data-account-pref="tournament_alerts"]').isChecked(), true);
+  await context.close();
+});
+
