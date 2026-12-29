@@ -26,6 +26,8 @@ function authEnabled(env) {
   return env.ACCOUNT_AUTH_ENABLED === "true" &&
     !!env.KAKAO_REST_API_KEY &&
     !!env.SESSION_SECRET && env.SESSION_SECRET.length >= 32 &&
+    env.ACCOUNT_POLICIES_APPROVED === "true" &&
+    !!env.TERMS_POLICY_VERSION && !!env.PRIVACY_POLICY_VERSION &&
     !!env.DB && !!appOrigin(env);
 }
 
