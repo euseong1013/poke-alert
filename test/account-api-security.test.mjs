@@ -172,6 +172,26 @@ test("VAPID rejects malformed uncompressed P-256 public points", async () => {
   );
 });
 
+test("VAPID rejects a valid-shaped but mismatched public/private key pair", async () => {
+  const publicPair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+  );
+  const privatePair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+  );
+  const publicRaw = new Uint8Array(await crypto.subtle.exportKey("raw", publicPair.publicKey));
+  const privateJwk = await crypto.subtle.exportKey("jwk", privatePair.privateKey);
+  const env = {
+    VAPID_PUBLIC_KEY: testB64Url(publicRaw),
+    VAPID_PRIVATE_KEY: privateJwk.d,
+    VAPID_SUBJECT: "mailto:alerts@example.org"
+  };
+  await assert.rejects(
+    () => createVapidAuthorization("https://fcm.googleapis.com/fcm/send/test", env, 1000),
+    /INVALID_VAPID_KEYS/
+  );
+});
+
 test("VAPID authorization is a verifiable ES256 JWT scoped to the push endpoint", async () => {
   const pair = await crypto.subtle.generateKey(
     { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
