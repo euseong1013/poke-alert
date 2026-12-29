@@ -1,7 +1,9 @@
 # POKÉ ALERT account API setup (draft)
 
 This branch adds Cloudflare Pages Functions for Kakao OAuth and account-owned data.
-It is deliberately **not launch-ready**. Account login remains disabled unless the
+It is deliberately **not launch-ready**. The shared guardian approval code is only
+a development gate; it does **not** establish a legal guardian's identity or
+replace legally valid parental consent / age-verification procedures. Account login remains disabled unless the
 operator explicitly configures the required server-side variables and completes
 guardian, privacy, and service-policy review.
 
@@ -34,7 +36,9 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
 2. Configure the D1 binding and apply all migrations.
 3. Configure Kakao OAuth redirect URI as
    `APP_ORIGIN/api/auth/kakao/callback`.
-4. Set a parent-held approval code and test the guardian approval gate.
+4. Do not treat the parent-held approval code as identity verification. Before
+   any real account is enabled, implement and verify a lawful guardian identity
+   and consent process appropriate to the operator, users, and applicable law.
 5. Publish and review the service terms and privacy notice; only then set the
    policy approval flag and policy versions.
 6. Test two separate accounts, cross-account denial, consent-version handling,
