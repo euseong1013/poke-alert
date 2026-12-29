@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 
 const html = await readFile(new URL("../docs/index.html", import.meta.url), "utf8");
 const charactersJs = await readFile(new URL("../docs/characters.js", import.meta.url), "utf8");
+const serviceWorkerJs = await readFile(new URL("../docs/service-worker.js", import.meta.url), "utf8");
 const tinyGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 let fixture;
 let accountFixture = { ok: true, authenticated: false, loginEnabled: false };
@@ -19,6 +20,16 @@ let origin;
 
 before(async () => {
   server = http.createServer((req, res) => {
+    if (req.url === "/api/push/public-key") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, publicKey: "B".repeat(87) }));
+      return;
+    }
+    if (req.url === "/service-worker.js") {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "service-worker-allowed": "/" });
+      res.end(serviceWorkerJs);
+      return;
+    }
     if (req.url === "/api/me") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       res.end(JSON.stringify(accountFixture));
@@ -338,6 +349,18 @@ test("로그인한 계정은 서버 방문 기록과 선택 캐릭터를 도감�
   await context.close();
 });
 
+
+
+test("로그인한 사용자는 푸시 알림 설정 버튼을 볼 수 있다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-preferences-row").waitFor({ state: "visible" });
+  await page.locator("#push-subscription-toggle").waitFor({ state: "visible" });
+  assert.match(await page.locator("#push-subscription-toggle").innerText(), /푸시 알림 켜기|푸시 알림 끄기/);
+  await context.close();
+});
 
 test("로그인 계정에서 삭제 확인 후 계정 삭제 API를 호출한다", async () => {
   accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
