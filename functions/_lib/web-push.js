@@ -1,10 +1,9 @@
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
 
 function bytesToBase64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 function base64UrlToBytes(value) {
@@ -16,8 +15,7 @@ function base64UrlToBytes(value) {
 }
 
 function concatBytes(...parts) {
-  const size = parts.reduce((sum, part) => sum + part.length, 0);
-  const output = new Uint8Array(size);
+  const output = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
   let offset = 0;
   for (const part of parts) { output.set(part, offset); offset += part.length; }
   return output;
@@ -52,8 +50,8 @@ function validateVapid(env) {
 export async function createVapidAuthorization(endpoint, env, nowSeconds = Math.floor(Date.now() / 1000)) {
   const { publicKey, privateKey } = validateVapid(env);
   const audience = new URL(endpoint).origin;
-  const header = bytesToBase64Url(encoder.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
-  const payload = bytesToBase64Url(encoder.encode(JSON.stringify({
+  const header = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({
     aud: audience, exp: nowSeconds + 12 * 60 * 60, sub: env.VAPID_SUBJECT
   })));
   const unsigned = header + "." + payload;
@@ -64,13 +62,13 @@ export async function createVapidAuthorization(endpoint, env, nowSeconds = Math.
     kty: "EC", crv: "P-256", x, y, d, ext: true, key_ops: ["sign"]
   }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const signature = new Uint8Array(await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" }, signingKey, encoder.encode(unsigned)
+    { name: "ECDSA", hash: "SHA-256" }, signingKey, new TextEncoder().encode(unsigned)
   ));
   if (signature.length !== 64) throw new Error("Unexpected ES256 signature format");
   return "vapid t=" + unsigned + "." + bytesToBase64Url(signature) + ", k=" + env.VAPID_PUBLIC_KEY;
 }
 
-export async function encryptWebPushPayload(subscription, plaintext, random = crypto.getRandomValues.bind(crypto)) {
+export async function encryptWebPushPayload(subscription, plaintext) {
   const receiverPublic = base64UrlToBytes(subscription.p256dh);
   const authSecret = base64UrlToBytes(subscription.auth);
   if (receiverPublic.length !== 65 || receiverPublic[0] !== 4 || authSecret.length !== 16) {
@@ -87,20 +85,18 @@ export async function encryptWebPushPayload(subscription, plaintext, random = cr
     { name: "ECDH", public: receiverKey }, senderKeys.privateKey, 256
   ));
   const keyInfo = concatBytes(
-    encoder.encode("WebPush: info\\0"), receiverPublic, senderPublic
+    new TextEncoder().encode("WebPush: info\0"), receiverPublic, senderPublic
   );
   const inputKeyMaterial = await hkdf(sharedSecret, authSecret, keyInfo, 32);
-  const salt = new Uint8Array(16);
-  random(salt);
-  const cek = await hkdf(inputKeyMaterial, salt, encoder.encode("Content-Encoding: aes128gcm\\0"), 16);
-  const nonce = await hkdf(inputKeyMaterial, salt, encoder.encode("Content-Encoding: nonce\\0"), 12);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(inputKeyMaterial, salt, new TextEncoder().encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await hkdf(inputKeyMaterial, salt, new TextEncoder().encode("Content-Encoding: nonce\0"), 12);
   const contentKey = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["encrypt"]);
-  const message = concatBytes(encoder.encode(plaintext), new Uint8Array([2]));
+  const message = concatBytes(new TextEncoder().encode(plaintext), new Uint8Array([2]));
   const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: nonce, tagLength: 128 }, contentKey, message
   ));
-  const recordSize = 4096;
-  return concatBytes(salt, uint32be(recordSize), new Uint8Array([senderPublic.length]), senderPublic, ciphertext);
+  return concatBytes(salt, uint32be(4096), new Uint8Array([senderPublic.length]), senderPublic, ciphertext);
 }
 
 export async function sendWebPushNotification(subscription, payload, env, fetcher = fetch) {
@@ -109,7 +105,7 @@ export async function sendWebPushNotification(subscription, payload, env, fetche
     throw new Error("INVALID_PUSH_ENDPOINT");
   }
   const plaintext = JSON.stringify(payload);
-  if (encoder.encode(plaintext).length > 3000) throw new Error("PUSH_PAYLOAD_TOO_LARGE");
+  if (new TextEncoder().encode(plaintext).length > 3000) throw new Error("PUSH_PAYLOAD_TOO_LARGE");
   const body = await encryptWebPushPayload(subscription, plaintext);
   const authorization = await createVapidAuthorization(subscription.endpoint, env);
   return fetcher(subscription.endpoint, {
