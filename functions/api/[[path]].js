@@ -1,0 +1,273 @@
+import { json, redirect, readJson, sameOrigin, setCookie, clearCookie, cookieValue } from "../_lib/http.js";
+import { signSession, verifySession, sessionFromRequest, sessionCookie, clearSessionCookie, constantTimeEqual, getAccount, accountReadiness, todayInSeoul } from "../_lib/auth.js";
+
+const CHARACTERS = [
+  ["saeromi", 1], ["yellow-lightning", 2], ["yellow-bell", 3],
+  ["white-cat", 4], ["white-rabbit", 5], ["black-monster", 6],
+  ["brown-round", 7], ["gray-stone", 8], ["purple-dragon", 11]
+];
+const OAUTH_STATE_COOKIE = "pa_oauth_state";
+const OAUTH_STATE_SECONDS = 600;
+
+function appOrigin(env) {
+  try {
+    const url = new URL(env.APP_ORIGIN || "");
+    if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash) return null;
+    return url.origin;
+  } catch { return null; }
+}
+
+function apiError(code, status = 400, extra = {}) {
+  return json({ ok: false, error: code, ...extra }, status);
+}
+
+function authEnabled(env) {
+  return env.ACCOUNT_AUTH_ENABLED === "true" &&
+    !!env.KAKAO_REST_API_KEY &&
+    !!env.SESSION_SECRET && env.SESSION_SECRET.length >= 32 &&
+    !!env.DB && !!appOrigin(env);
+}
+
+async function currentReadyAccount(request, env) {
+  const user = await getAccount(request, env);
+  if (!user) return { response: apiError("AUTH_REQUIRED", 401) };
+  const readiness = await accountReadiness(user, env);
+  if (!readiness.ready) return { user, response: apiError(readiness.reason, 403) };
+  return { user };
+}
+
+async function startKakaoLogin(request, env) {
+  if (!authEnabled(env)) return apiError("ACCOUNT_LOGIN_NOT_CONFIGURED", 503);
+  const origin = appOrigin(env);
+  const stateBytes = crypto.getRandomValues(new Uint8Array(32));
+  const state = Array.from(stateBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  const redirectUri = origin + "/api/auth/kakao/callback";
+  const authorize = new URL("https://kauth.kakao.com/oauth/authorize");
+  authorize.searchParams.set("client_id", env.KAKAO_REST_API_KEY);
+  authorize.searchParams.set("redirect_uri", redirectUri);
+  authorize.searchParams.set("response_type", "code");
+  authorize.searchParams.set("state", state);
+  return redirect(authorize.toString(), 302, {
+    "set-cookie": setCookie(OAUTH_STATE_COOKIE, state, OAUTH_STATE_SECONDS)
+  });
+}
+
+async function kakaoCallback(request, env) {
+  const origin = appOrigin(env);
+  if (!authEnabled(env) || !origin) return apiError("ACCOUNT_LOGIN_NOT_CONFIGURED", 503);
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code") || "";
+  const state = url.searchParams.get("state") || "";
+  const savedState = cookieValue(request, OAUTH_STATE_COOKIE);
+  const clearState = clearCookie(OAUTH_STATE_COOKIE);
+  if (!code || code.length > 2048 || !state || !constantTimeEqual(state, savedState || "")) {
+    return redirect(origin + "/?auth_error=oauth_state", 302, { "set-cookie": clearState });
+  }
+
+  const redirectUri = origin + "/api/auth/kakao/callback";
+  const tokenBody = new URLSearchParams({
+    grant_type: "authorization_code",
+    client_id: env.KAKAO_REST_API_KEY,
+    redirect_uri: redirectUri,
+    code
+  });
+  if (env.KAKAO_CLIENT_SECRET) tokenBody.set("client_secret", env.KAKAO_CLIENT_SECRET);
+
+  let tokenResponse;
+  try {
+    tokenResponse = await fetch("https://kauth.kakao.com/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded;charset=utf-8" },
+      body: tokenBody
+    });
+  } catch {
+    return redirect(origin + "/?auth_error=provider_unavailable", 302, { "set-cookie": clearState });
+  }
+  if (!tokenResponse.ok) return redirect(origin + "/?auth_error=provider_token", 302, { "set-cookie": clearState });
+  const tokenData = await tokenResponse.json().catch(() => null);
+  if (!tokenData || typeof tokenData.access_token !== "string") {
+    return redirect(origin + "/?auth_error=provider_token", 302, { "set-cookie": clearState });
+  }
+
+  let profileResponse;
+  try {
+    profileResponse = await fetch("https://kapi.kakao.com/v2/user/me", {
+      headers: { authorization: "Bearer " + tokenData.access_token }
+    });
+  } catch {
+    return redirect(origin + "/?auth_error=provider_unavailable", 302, { "set-cookie": clearState });
+  }
+  const profile = profileResponse.ok ? await profileResponse.json().catch(() => null) : null;
+  if (!profile || (typeof profile.id !== "string" && typeof profile.id !== "number")) {
+    return redirect(origin + "/?auth_error=provider_profile", 302, { "set-cookie": clearState });
+  }
+
+  const subject = String(profile.id);
+  const userId = crypto.randomUUID();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO users (id, auth_provider, auth_subject) VALUES (?, 'kakao', ?) ON CONFLICT(auth_provider, auth_subject) DO UPDATE SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+    ).bind(userId, subject).run();
+    const user = await env.DB.prepare(
+      "SELECT id, guardian_approved FROM users WHERE auth_provider = 'kakao' AND auth_subject = ? LIMIT 1"
+    ).bind(subject).first();
+    if (!user) throw new Error("User upsert did not return an account");
+    const sessionToken = await signSession(user.id, env.SESSION_SECRET);
+    const location = Number(user.guardian_approved) === 1
+      ? origin + "/?account=consent"
+      : origin + "/?account=guardian";
+    return redirect(location, 302, {
+      "set-cookie": [clearState, sessionCookie(sessionToken)].join(", ")
+    });
+  } catch {
+    return redirect(origin + "/?auth_error=account_storage", 302, { "set-cookie": clearState });
+  }
+}
+
+async function requireSameOrigin(request) {
+  return sameOrigin(request) ? null : apiError("ORIGIN_NOT_ALLOWED", 403);
+}
+
+async function getMe(request, env) {
+  const user = await getAccount(request, env);
+  if (!user) return json({ ok: true, authenticated: false });
+  const readiness = await accountReadiness(user, env);
+  return json({
+    ok: true,
+    authenticated: true,
+    status: readiness.ready ? "ready" : readiness.reason.toLowerCase(),
+    guardianApproved: Number(user.guardian_approved) === 1
+  });
+}
+
+async function approveGuardian(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  if (!env.GUARDIAN_APPROVAL_CODE || env.GUARDIAN_APPROVAL_CODE.length < 24) {
+    return apiError("GUARDIAN_APPROVAL_NOT_CONFIGURED", 503);
+  }
+  const user = await getAccount(request, env);
+  if (!user) return apiError("AUTH_REQUIRED", 401);
+  if (Number(user.guardian_approved) === 1) return json({ ok: true, guardianApproved: true });
+  const body = await readJson(request);
+  if (body.error) return apiError(body.error, 400);
+  const code = typeof body.value.code === "string" ? body.value.code : "";
+  if (!constantTimeEqual(code, env.GUARDIAN_APPROVAL_CODE)) return apiError("GUARDIAN_APPROVAL_INVALID", 403);
+  await env.DB.prepare(
+    "UPDATE users SET guardian_approved = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?"
+  ).bind(user.id).run();
+  return json({ ok: true, guardianApproved: true });
+}
+
+async function saveConsents(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const user = await getAccount(request, env);
+  if (!user) return apiError("AUTH_REQUIRED", 401);
+  if (Number(user.guardian_approved) !== 1) return apiError("GUARDIAN_APPROVAL_REQUIRED", 403);
+  if (env.ACCOUNT_POLICIES_APPROVED !== "true" || !env.TERMS_POLICY_VERSION || !env.PRIVACY_POLICY_VERSION) {
+    return apiError("POLICY_REVIEW_REQUIRED", 503);
+  }
+  const body = await readJson(request);
+  if (body.error) return apiError(body.error, 400);
+  if (body.value.terms !== true || body.value.privacy !== true) return apiError("REQUIRED_CONSENT_MISSING", 400);
+  const statements = [
+    env.DB.prepare("INSERT INTO user_consents (user_id, consent_type, policy_version, granted) VALUES (?, 'terms', ?, 1) ON CONFLICT(user_id, consent_type, policy_version) DO UPDATE SET granted = 1, decided_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(user.id, env.TERMS_POLICY_VERSION),
+    env.DB.prepare("INSERT INTO user_consents (user_id, consent_type, policy_version, granted) VALUES (?, 'privacy', ?, 1) ON CONFLICT(user_id, consent_type, policy_version) DO UPDATE SET granted = 1, decided_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')").bind(user.id, env.PRIVACY_POLICY_VERSION)
+  ];
+  await env.DB.batch(statements);
+  return json({ ok: true, consentSaved: true });
+}
+
+async function getPreferences(request, env) {
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const row = await env.DB.prepare("SELECT product_alerts, raffle_alerts, tournament_alerts, official_event_alerts FROM notification_preferences WHERE user_id = ?").bind(access.user.id).first();
+  return json({
+    ok: true,
+    preferences: row || { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 }
+  });
+}
+
+async function putPreferences(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const body = await readJson(request);
+  if (body.error) return apiError(body.error, 400);
+  const keys = ["product_alerts", "raffle_alerts", "tournament_alerts", "official_event_alerts"];
+  if (keys.some(key => typeof body.value[key] !== "boolean")) return apiError("INVALID_PREFERENCES", 400);
+  await env.DB.prepare(
+    "INSERT INTO notification_preferences (user_id, product_alerts, raffle_alerts, tournament_alerts, official_event_alerts) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET product_alerts = excluded.product_alerts, raffle_alerts = excluded.raffle_alerts, tournament_alerts = excluded.tournament_alerts, official_event_alerts = excluded.official_event_alerts, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+  ).bind(access.user.id, ...keys.map(key => body.value[key] ? 1 : 0)).run();
+  return json({ ok: true });
+}
+
+async function recordVisit(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const date = todayInSeoul();
+  await env.DB.prepare("INSERT OR IGNORE INTO collection_visits (user_id, visit_date) VALUES (?, ?)").bind(access.user.id, date).run();
+  const countRow = await env.DB.prepare("SELECT COUNT(*) AS count FROM collection_visits WHERE user_id = ?").bind(access.user.id).first();
+  const count = Number(countRow?.count || 0);
+  const eligible = CHARACTERS.filter(([, unlockAt]) => unlockAt <= count);
+  for (let index = 0; index < eligible.length; index++) {
+    const [characterId] = eligible[index];
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO user_collection (user_id, character_id, selected) VALUES (?, ?, ?)"
+    ).bind(access.user.id, characterId, index === 0 ? 1 : 0).run();
+  }
+  return json({ ok: true, visitCount: count, unlockedCharacterIds: eligible.map(([id]) => id) });
+}
+
+async function getCollection(request, env) {
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const rows = await env.DB.prepare("SELECT character_id, unlocked_at, selected FROM user_collection WHERE user_id = ? ORDER BY unlocked_at, character_id").bind(access.user.id).all();
+  const visits = await env.DB.prepare("SELECT COUNT(*) AS count FROM collection_visits WHERE user_id = ?").bind(access.user.id).first();
+  return json({ ok: true, visitCount: Number(visits?.count || 0), characters: rows.results || [] });
+}
+
+async function selectCollectionCharacter(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const body = await readJson(request);
+  if (body.error) return apiError(body.error, 400);
+  const characterId = body.value.characterId;
+  if (typeof characterId !== "string" || !CHARACTERS.some(([id]) => id === characterId)) return apiError("INVALID_CHARACTER", 400);
+  const unlocked = await env.DB.prepare("SELECT 1 AS ok FROM user_collection WHERE user_id = ? AND character_id = ? LIMIT 1").bind(access.user.id, characterId).first();
+  if (!unlocked) return apiError("CHARACTER_LOCKED", 403);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE user_collection SET selected = 0 WHERE user_id = ?").bind(access.user.id),
+    env.DB.prepare("UPDATE user_collection SET selected = 1 WHERE user_id = ? AND character_id = ?").bind(access.user.id, characterId)
+  ]);
+  return json({ ok: true, selectedCharacterId: characterId });
+}
+
+async function logout(request) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  return json({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
+}
+
+export async function onRequest({ request, env }) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  if (request.method === "GET" && path === "/api/auth/kakao/start") return startKakaoLogin(request, env);
+  if (request.method === "GET" && path === "/api/auth/kakao/callback") return kakaoCallback(request, env);
+  if (request.method === "POST" && path === "/api/auth/logout") return logout(request);
+  if (request.method === "GET" && path === "/api/me") return getMe(request, env);
+  if (request.method === "POST" && path === "/api/guardian/approve") return approveGuardian(request, env);
+  if (request.method === "POST" && path === "/api/consents") return saveConsents(request, env);
+  if (request.method === "GET" && path === "/api/preferences") return getPreferences(request, env);
+  if (request.method === "PUT" && path === "/api/preferences") return putPreferences(request, env);
+  if (request.method === "POST" && path === "/api/visits") return recordVisit(request, env);
+  if (request.method === "GET" && path === "/api/collection") return getCollection(request, env);
+  if (request.method === "PUT" && path === "/api/collection") return selectCollectionCharacter(request, env);
+  return apiError("NOT_FOUND", 404);
+}
