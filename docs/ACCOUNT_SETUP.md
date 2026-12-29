@@ -11,7 +11,7 @@ guardian, privacy, and service-policy review.
 - Add a Cloudflare Pages D1 binding named `DB` pointing to the existing
   `poke-alert-test-db` database.
 - Apply migrations in order: `0001_multi_user.sql`, `0002_user_collection.sql`,
-  then `0003_guardian_account_gate.sql`.
+  then `0003_guardian_account_gate.sql` and `0004_guardian_approval_rate_limit.sql`.
 
 ## Server-side variables / secrets
 
@@ -47,7 +47,8 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
 - `GET /api/auth/kakao/callback` — exchange the code server-side; never expose
   Kakao access tokens to browser JavaScript.
 - `GET /api/me` — report authentication and account-readiness state.
-- `POST /api/guardian/approve` — parent-held approval code; server-side only.
+- `POST /api/guardian/approve` — parent-held approval code; server-side only,
+  limited to five attempts per user per 15-minute window.
 - `POST /api/consents` — versioned required terms/privacy consent.
 - `GET/PUT /api/preferences` — account-scoped notification preferences.
 - `POST /api/visits` — record one visit per Seoul calendar day and unlock only
