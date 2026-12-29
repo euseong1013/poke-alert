@@ -32,7 +32,7 @@ async function hkdf(ikm, salt, info, length) {
   ));
 }
 
-function validateVapid(env) {
+async function validateVapid(env) {
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY || !env.VAPID_SUBJECT) {
     throw new Error("VAPID_NOT_CONFIGURED");
   }
@@ -44,11 +44,33 @@ function validateVapid(env) {
   if (publicKey.length !== 65 || publicKey[0] !== 4 || privateKey.length !== 32) {
     throw new Error("INVALID_VAPID_KEYS");
   }
+  // Ensure the configured private scalar actually belongs to the configured
+  // public point. Otherwise providers reject every signed authorization.
+  const x = bytesToBase64Url(publicKey.slice(1, 33));
+  const y = bytesToBase64Url(publicKey.slice(33, 65));
+  const d = bytesToBase64Url(privateKey);
+  try {
+    const signingKey = await crypto.subtle.importKey("jwk", {
+      kty: "EC", crv: "P-256", x, y, d, ext: true, key_ops: ["sign"]
+    }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+    const verifyKey = await crypto.subtle.importKey(
+      "raw", publicKey, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]
+    );
+    const challenge = encoder.encode("POKE-ALERT-VAPID-KEY-PAIR-CHECK");
+    const signature = await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" }, signingKey, challenge
+    );
+    if (!await crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" }, verifyKey, signature, challenge
+    )) throw new Error("mismatch");
+  } catch {
+    throw new Error("INVALID_VAPID_KEYS");
+  }
   return { publicKey, privateKey };
 }
 
 export async function createVapidAuthorization(endpoint, env, nowSeconds = Math.floor(Date.now() / 1000)) {
-  const { publicKey, privateKey } = validateVapid(env);
+  const { publicKey, privateKey } = await validateVapid(env);
   const audience = new URL(endpoint).origin;
   const header = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
   const payload = bytesToBase64Url(new TextEncoder().encode(JSON.stringify({
