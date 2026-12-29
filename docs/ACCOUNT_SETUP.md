@@ -13,7 +13,7 @@ guardian, privacy, and service-policy review.
 - Add a Cloudflare Pages D1 binding named `DB` pointing to the existing
   `poke-alert-test-db` database.
 - Apply migrations in order: `0001_multi_user.sql`, `0002_user_collection.sql`,
-  then `0003_guardian_account_gate.sql`, `0004_guardian_approval_rate_limit.sql`, and `0005_web_push_subscriptions.sql`.
+  then `0003_guardian_account_gate.sql`, `0004_guardian_approval_rate_limit.sql`, `0005_web_push_subscriptions.sql`, and `0006_push_delivery_ledger.sql`.
 
 ## Server-side variables / secrets
 
@@ -35,6 +35,8 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
 - `VAPID_SUBJECT`: a monitored `mailto:` contact or HTTPS contact URL.
 - `PUSH_DISPATCH_SECRET`: random secret of at least 32 characters; store only
   as a Cloudflare secret and in the trusted dispatching workflow's secret store.
+- GitHub Actions secret `PUSH_API_ORIGIN`: the Cloudflare Pages HTTPS origin.
+- GitHub Actions secret `PUSH_DISPATCH_SECRET`: the same dispatch secret as Cloudflare.
 
 ## Activation order
 
@@ -112,6 +114,7 @@ browser JavaScript or commit it. Example JSON:
 
 ```json
 {
+  "eventId": "new|https://pokemonkorea.co.kr/news/example|",
   "kind": "product",
   "title": "새 카드 상품 소식",
   "body": "공식 홈페이지에 새 소식이 등록됐어요.",
@@ -123,3 +126,9 @@ The endpoint is server-to-server only and accepts same-origin destination URLs.
 It processes at most 500 matching subscriptions per request. This endpoint is
 not yet wired to the existing monitor workflow; no live notifications are
 sent until a trusted workflow is configured and verified.
+
+The monitor workflow now invokes `push-send.mjs` before the existing Kakao
+sender. If the two GitHub Actions secrets are absent, the push step safely
+skips; it does not affect Kakao delivery. A D1 delivery ledger records a
+per-event, per-device result so already successful deliveries are skipped on
+subsequent monitor runs. Failed and stale in-progress deliveries can be retried.
