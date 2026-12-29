@@ -320,8 +320,8 @@ test("로그인한 계정은 서버 방문 기록과 선택 캐릭터를 도감�
   const { page, context } = await openPage(sampleData());
   await page.locator('[data-tab="collection"]').click();
   await page.getByText("3 / 9마리 해금").waitFor();
-  const bell = page.locator('[data-character="노란 종"]');
-  assert.equal(await bell.getAttribute("aria-pressed"), "true");
+  const bell = page.locator('[data-character="노란 종"][aria-pressed="true"]');
+  await bell.waitFor({ state: "visible" });
   assert.equal(await page.locator('[data-character="하얀 고양이"]').isDisabled(), true);
   const selectionRequest = page.waitForRequest(request =>
     request.url().endsWith("/api/collection") && request.method() === "PUT"
