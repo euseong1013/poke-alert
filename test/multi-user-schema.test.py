@@ -114,6 +114,32 @@ class MultiUserSchemaTests(unittest.TestCase):
             self.db.execute("SELECT user_id FROM push_subscriptions").fetchall(), [("u2",)]
         )
 
+    def test_push_delivery_ledger_is_idempotent_and_cascades(self):
+        self.db.execute(
+            "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh_key, auth_key) VALUES ('push-u1', 'u1', 'https://fcm.googleapis.com/fcm/send/u1', 'A', 'B')"
+        )
+        self.db.execute(
+            "INSERT INTO push_events (event_key, kind, title, body, destination_url) VALUES ('new|event-1', 'product', '새 상품', '새 소식', 'https://example.test/')"
+        )
+        self.db.execute(
+            "INSERT OR IGNORE INTO push_deliveries (event_key, subscription_id) VALUES ('new|event-1', 'push-u1')"
+        )
+        self.db.execute(
+            "INSERT OR IGNORE INTO push_deliveries (event_key, subscription_id) VALUES ('new|event-1', 'push-u1')"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT COUNT(*) FROM push_deliveries WHERE event_key='new|event-1'").fetchone()[0], 1
+        )
+        self.db.execute(
+            "UPDATE push_deliveries SET status='sent' WHERE event_key='new|event-1' AND subscription_id='push-u1'"
+        )
+        self.assertEqual(
+            self.db.execute("SELECT status FROM push_deliveries").fetchone()[0], "sent"
+        )
+        self.db.execute("DELETE FROM push_subscriptions WHERE id='push-u1'")
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM push_deliveries").fetchone()[0], 0)
+        self.assertEqual(self.db.execute("SELECT COUNT(*) FROM push_events").fetchone()[0], 1)
+
     def test_delete_cascades_only_the_owners_data(self):
         self.db.executemany(
             "INSERT INTO notification_preferences (user_id) VALUES (?)", [("u1",), ("u2",)]
