@@ -8,13 +8,15 @@
     "checkedAt": "2026-12-22T07:55:39.071Z",
     "lastSentAt": "2026-12-22T07:55:39.071Z"
   },
-  "products": [
+  "products": [],
+  "raffles": [],
+  "schedule": [],
+  "tournaments": [
     {
       "title": "MEGA 확장팩 「파동시커」 발매 기념 토너먼트 개최!",
       "url": "https://www.pokemonkorea.co.kr/M7_tournament",
       "date": "2026년 12월 22일"
     }
   ],
-  "raffles": [],
-  "schedule": []
+  "officialEvents": []
 }
