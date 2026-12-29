@@ -38,7 +38,7 @@ async function main() {
   const pending = state.pending.filter(item =>
     item && typeof item === "object" &&
     ["new", "changed"].includes(item.type) &&
-    ["product", "raffle"].includes(item.kind) &&
+    ["product", "raffle", "tournament", "official_event"].includes(item.kind) &&
     typeof item.url === "string" && /^https?:\/\//.test(item.url) &&
     typeof item.title === "string" && item.title.trim()
   );
@@ -46,8 +46,9 @@ async function main() {
   let sent = 0, failed = 0;
   for (const item of pending) {
     const eventId = item.type + "|" + item.url + "|" + (item.to || "");
-    const kind = item.kind === "product" ? "product" : "raffle";
-    const title = item.type === "changed" ? "카드 소식이 수정됐어요" : "새 카드 소식이 등록됐어요";
+    const kind = item.kind;
+    const labels = { product: "카드 신상품", raffle: "카드 추첨·응모", tournament: "포켓몬 카드 대회", official_event: "포켓몬 공식 이벤트" };
+    const title = item.type === "changed" ? `${labels[kind]} 소식이 수정됐어요` : `${labels[kind]} 소식이 등록됐어요`;
     const date = clean(item.date || item.to || "", 40);
     const body = clean(item.title, 170) + (date ? " · " + date : "");
     try {
