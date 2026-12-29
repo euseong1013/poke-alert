@@ -105,7 +105,7 @@ import { createVapidAuthorization, encryptWebPushPayload } from "../functions/_l
 function testB64Url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 
 async function testHkdf(ikm, salt, info, length) {
@@ -137,12 +137,12 @@ test("Web Push aes128gcm payload uses a valid record header and decrypts", async
   const shared = new Uint8Array(await crypto.subtle.deriveBits(
     { name: "ECDH", public: senderKey }, receiver.privateKey, 256
   ));
-  const keyInfo = new TextEncoder().encode("WebPush: info\\0");
+  const keyInfo = new TextEncoder().encode("WebPush: info\0");
   const info = new Uint8Array(keyInfo.length + receiverPublic.length + senderPublic.length);
   info.set(keyInfo); info.set(receiverPublic, keyInfo.length); info.set(senderPublic, keyInfo.length + receiverPublic.length);
   const ikm = await testHkdf(shared, auth, info, 32);
-  const cek = await testHkdf(ikm, salt, new TextEncoder().encode("Content-Encoding: aes128gcm\\0"), 16);
-  const nonce = await testHkdf(ikm, salt, new TextEncoder().encode("Content-Encoding: nonce\\0"), 12);
+  const cek = await testHkdf(ikm, salt, new TextEncoder().encode("Content-Encoding: aes128gcm\0"), 16);
+  const nonce = await testHkdf(ikm, salt, new TextEncoder().encode("Content-Encoding: nonce\0"), 12);
   const key = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["decrypt"]);
   const decoded = new Uint8Array(await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: nonce, tagLength: 128 }, key, encrypted.slice(86)
