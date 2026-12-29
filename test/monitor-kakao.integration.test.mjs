@@ -65,7 +65,8 @@ test('가짜 신제품·추첨이 monitor에서 생성되어 sender의 가짜 �
       ...process.env,
       MONITOR_FIXTURE: fixture,
       MONITOR_STATE: statePath,
-      MONITOR_DATA: dataPath
+      MONITOR_DATA: dataPath,
+      MONITOR_NOW: "2026-12-20T12:00:00.000Z"
     };
     delete baseEnv.GITHUB_ACTIONS;
     delete baseEnv.GH_TOKEN;
