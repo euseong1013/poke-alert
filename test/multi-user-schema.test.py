@@ -20,6 +20,27 @@ class MultiUserSchemaTests(unittest.TestCase):
     def tearDown(self):
         self.db.close()
 
+    def test_guardian_approval_defaults_to_pending_and_is_user_scoped(self):
+        self.assertEqual(
+            self.db.execute("SELECT id, guardian_approved FROM users ORDER BY id").fetchall(),
+            [("u1", 0), ("u2", 0)],
+        )
+        self.db.execute("UPDATE users SET guardian_approved = 1 WHERE id='u1'")
+        self.assertEqual(
+            self.db.execute("SELECT id, guardian_approved FROM users ORDER BY id").fetchall(),
+            [("u1", 1), ("u2", 0)],
+        )
+
+    def test_guardian_approval_attempts_are_account_scoped(self):
+        self.db.executemany(
+            "INSERT INTO guardian_approval_attempts (user_id, window_started_at, attempts) VALUES (?, '2026-12-29T00:00:00Z', ?)",
+            [("u1", 3), ("u2", 1)],
+        )
+        self.assertEqual(
+            self.db.execute("SELECT user_id, attempts FROM guardian_approval_attempts ORDER BY user_id").fetchall(),
+            [("u1", 3), ("u2", 1)],
+        )
+
     def test_provider_identity_is_unique(self):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute(
@@ -76,9 +97,16 @@ class MultiUserSchemaTests(unittest.TestCase):
         self.db.executemany(
             "INSERT INTO notification_preferences (user_id) VALUES (?)", [("u1",), ("u2",)]
         )
+        self.db.executemany(
+            "INSERT INTO guardian_approval_attempts (user_id, window_started_at, attempts) VALUES (?, '2026-12-29T00:00:00Z', 1)",
+            [("u1",), ("u2",)],
+        )
         self.db.execute("DELETE FROM users WHERE id='u1'")
         self.assertEqual(
             self.db.execute("SELECT user_id FROM notification_preferences").fetchall(), [("u2",)]
+        )
+        self.assertEqual(
+            self.db.execute("SELECT user_id FROM guardian_approval_attempts").fetchall(), [("u2",)]
         )
 
 
