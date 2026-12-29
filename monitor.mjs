@@ -310,8 +310,8 @@ async function raffleEndDateOf(url, rules) {
 function eventDetailsFromHtml(html) {
   const body = text(html);
   const field = (label, nextLabels) => {
-    const next = nextLabels.join('|');
-    const re = new RegExp(label + String.raw`\\s*\\|\\s*(.*?)(?=\\s+(?:${next})\\s*\\||$)`, 'i');
+    const next = nextLabels.map(x => `(?:${x})`).join('|');
+    const re = new RegExp(`(?:${label})\\s*\\|\\s*(.*?)(?=\\s+(?:${next})\\s*\\||$)`, 'i');
     const match = body.match(re);
     if (!match) return null;
     const value = match[1].replace(/\\s+/g, ' ').trim();
