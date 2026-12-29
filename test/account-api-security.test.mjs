@@ -63,6 +63,8 @@ test("API derives ownership from the verified session and rate-limits guardian a
   assert.match(source, /api\/account\/delete/);
   assert.match(source, /DELETE FROM users WHERE id = \?/);
   assert.match(source, /GUARDIAN_APPROVAL_RATE_LIMITED/);
+  assert.match(source, /async function currentReadyAccount\(request, env\) \{\s*if \(!authEnabled\(env\)\)/);
+  assert.match(source, /async function getMe\(request, env\) \{\s*if \(!authEnabled\(env\)\)/);
   assert.doesNotMatch(source, /body\.value\.user_id|body\.value\.userId/);
   assert.match(source, /WHERE user_id = \?/);
 });
