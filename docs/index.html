@@ -679,6 +679,15 @@ body[data-page="home"] #page-view-heading{display:none!important}
 }
 
 </style>
+<style>
+#guardian-approval-form,#account-consent-form{display:grid;gap:10px;margin-top:12px}
+#guardian-approval-form input,#account-consent-form input[type="checkbox"],#account-preferences-row input[type="checkbox"]{accent-color:#bd5878}
+#guardian-approval-form input[type="password"]{width:100%;padding:11px 12px;border:1px solid #e7dce8;border-radius:12px;font:inherit}
+#account-consent-form label,#account-preferences-row label{display:block;padding:5px 0;font-size:13px}
+#account-error{display:block;color:#b42318;margin-top:8px}
+#account-preferences-row{display:grid;gap:8px}
+#account-preferences-row[hidden],#guardian-approval-form[hidden],#account-consent-form[hidden]{display:none!important}
+</style>
 </head>
 
 <body>
@@ -783,6 +792,36 @@ body[data-page="home"] #page-view-heading{display:none!important}
 
 
 <section class="settings-card" id="settings-panel" hidden>
+  <h2>계정 및 기기 동기화</h2>
+  <div class="settings-row" id="account-auth-row">
+    <strong>카카오 계정 연결</strong>
+    <small id="account-status" role="status" aria-live="polite">계정 연결 상태를 확인하고 있어요.</small>
+    <div class="setting-options">
+      <button type="button" class="setting-choice" id="account-login" hidden>카카오로 로그인</button>
+      <button type="button" class="setting-choice" id="account-logout" hidden>로그아웃</button>
+    </div>
+    <form id="guardian-approval-form" hidden>
+      <small>보호자와 함께 확인한 뒤, 보호자가 직접 승인 코드를 입력해 주세요.</small>
+      <input id="guardian-approval-code" type="password" autocomplete="off" maxlength="128" placeholder="보호자 승인 코드" aria-label="보호자 승인 코드">
+      <button type="submit" class="setting-choice">보호자 승인 확인</button>
+    </form>
+    <form id="account-consent-form" hidden>
+      <small>보호자가 최종 검토한 문서를 읽은 뒤 필수 동의를 선택해 주세요.</small>
+      <label><input type="checkbox" id="terms-consent"> <a class="settings-link" href="/terms.html" target="_blank" rel="noopener noreferrer">서비스 이용약관</a>에 동의합니다.</label>
+      <label><input type="checkbox" id="privacy-consent"> <a class="settings-link" href="/privacy.html" target="_blank" rel="noopener noreferrer">개인정보 처리 안내</a>를 확인하고 동의합니다.</label>
+      <button type="submit" class="setting-choice">동의 저장</button>
+    </form>
+    <small id="account-error" role="alert" hidden></small>
+  </div>
+  <div class="settings-row" id="account-preferences-row" hidden>
+    <strong>내 알림 관심 분야</strong>
+    <small>선택한 항목은 로그인한 계정에 저장돼요. 실제 알림 발송 연결은 별도 작업이 필요해요.</small>
+    <label><input type="checkbox" data-account-pref="product_alerts"> 카드 신상품</label>
+    <label><input type="checkbox" data-account-pref="raffle_alerts"> 카드 추첨·응모</label>
+    <label><input type="checkbox" data-account-pref="tournament_alerts"> 포켓몬 카드 대회</label>
+    <label><input type="checkbox" data-account-pref="official_event_alerts"> 공식 이벤트</label>
+    <button type="button" class="setting-choice" id="account-preferences-save">관심 분야 저장</button>
+  </div>
   <h2>화면 설정</h2>
   <div class="settings-row"><strong>테마 선택</strong><small>원하는 화면 모드를 선택해 주세요.</small>
     <div class="setting-options" role="group" aria-label="화면 테마">
@@ -1201,6 +1240,93 @@ document.addEventListener("DOMContentLoaded",()=>{
     try{interval.value=localStorage.getItem("poke-alert-speech-interval")||"10";}catch(_){}
     interval.addEventListener("change",()=>window.dispatchEvent(new CustomEvent("poke-alert-speech-interval",{detail:interval.value})));
   }
+  const accountStatus=$("account-status");
+  const accountLogin=$("account-login");
+  const accountLogout=$("account-logout");
+  const guardianForm=$("guardian-approval-form");
+  const consentForm=$("account-consent-form");
+  const accountError=$("account-error");
+  const accountPreferences=$("account-preferences-row");
+  const accountMessage=message=>{
+    if(!accountError)return;
+    accountError.textContent=message||"";
+    accountError.hidden=!message;
+  };
+  async function accountRequest(path,options={}){
+    const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});
+    const data=await response.json().catch(()=>({ok:false,error:"INVALID_RESPONSE"}));
+    if(!response.ok)throw new Error(data.error||"REQUEST_FAILED");
+    return data;
+  }
+  async function refreshAccount(){
+    if(!accountStatus)return;
+    try{
+      const data=await accountRequest("/api/me");
+      accountMessage("");
+      guardianForm.hidden=true;
+      consentForm.hidden=true;
+      accountPreferences.hidden=true;
+      accountLogout.hidden=!data.authenticated;
+      accountLogin.hidden=!!data.authenticated||!data.loginEnabled;
+      if(!data.authenticated){
+        accountStatus.textContent=data.loginEnabled
+          ?"카카오 계정으로 로그인할 수 있어요."
+          :"계정 기능은 보호자 검토와 서버 설정이 끝날 때까지 잠겨 있어요.";
+        return;
+      }
+      if(data.status==="guardian_approval_required"){
+        accountStatus.textContent="로그인 확인 완료. 보호자 승인 전에는 계정 데이터를 저장하거나 불러오지 않아요.";
+        guardianForm.hidden=false;
+      }else if(data.status==="policy_review_required"){
+        accountStatus.textContent="보호자 승인 확인 완료. 서비스 약관과 개인정보 처리 안내를 최종 검토 중이에요.";
+      }else if(data.status==="consent_required"){
+        accountStatus.textContent="보호자가 검토한 약관과 개인정보 처리 안내를 읽고 필수 동의를 진행해 주세요.";
+        consentForm.hidden=false;
+      }else if(data.status==="ready"){
+        accountStatus.textContent="계정 연결 완료. 알림 관심 분야를 이 계정에 저장할 수 있어요.";
+        accountPreferences.hidden=false;
+        const prefs=await accountRequest("/api/preferences");
+        document.querySelectorAll("[data-account-pref]").forEach(input=>{
+          input.checked=Number(prefs.preferences[input.dataset.accountPref])===1;
+        });
+      }else{
+        accountStatus.textContent="계정 상태를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.";
+      }
+    }catch(error){
+      accountStatus.textContent="계정 연결 상태를 불러오지 못했어요.";
+      accountMessage("서버 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+    }
+  }
+  accountLogin?.addEventListener("click",()=>{location.href="/api/auth/kakao/start";});
+  accountLogout?.addEventListener("click",async()=>{
+    try{await accountRequest("/api/auth/logout",{method:"POST"});await refreshAccount();}
+    catch(_){accountMessage("로그아웃에 실패했어요. 다시 시도해 주세요.");}
+  });
+  guardianForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const code=$("guardian-approval-code").value;
+    try{
+      await accountRequest("/api/guardian/approve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code})});
+      $("guardian-approval-code").value="";
+      await refreshAccount();
+    }catch(error){accountMessage(error.message==="GUARDIAN_APPROVAL_INVALID"?"보호자 승인 코드를 확인해 주세요.":"보호자 승인 확인에 실패했어요.");}
+  });
+  consentForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    try{
+      await accountRequest("/api/consents",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({terms:$("terms-consent").checked,privacy:$("privacy-consent").checked})});
+      await refreshAccount();
+    }catch(error){accountMessage(error.message==="REQUIRED_CONSENT_MISSING"?"필수 동의 항목을 모두 확인해 주세요.":"동의 저장에 실패했어요. 보호자 검토 상태를 확인해 주세요.");}
+  });
+  $("account-preferences-save")?.addEventListener("click",async()=>{
+    const preferences={};
+    document.querySelectorAll("[data-account-pref]").forEach(input=>preferences[input.dataset.accountPref]=input.checked);
+    try{
+      await accountRequest("/api/preferences",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(preferences)});
+      accountMessage("관심 분야를 계정에 저장했어요.");
+    }catch(_){accountMessage("관심 분야를 저장하지 못했어요. 다시 시도해 주세요.");}
+  });
+  refreshAccount();
   showTab("home");
 });
 </script>
