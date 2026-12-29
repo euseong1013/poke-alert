@@ -11,6 +11,8 @@ on:
       - "docs/logo.svg"
       - "test/ui.test.mjs"
       - "package.json"
+      - "migrations/**"
+      - "test/multi-user-schema.test.py"
       - ".github/workflows/ui-browser-test.yml"
   pull_request:
     branches: [main]
