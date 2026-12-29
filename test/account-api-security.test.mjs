@@ -207,3 +207,8 @@ test("push dispatch is server-secret protected and only sends to selected prefer
   assert.match(dispatcher, /PUSH_API_ORIGIN/);
   assert.match(dispatcher, /PUSH_DISPATCH_SECRET/);
 });
+
+test("Cloudflare Pages API module parses and exports its request handler", async () => {
+  const api = await import("../functions/api/[[path]].js");
+  assert.equal(typeof api.onRequest, "function");
+});
