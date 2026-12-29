@@ -190,3 +190,14 @@ previous known-good deployment from Cloudflare Pages deployment history. Keep
 account authentication and policy approval disabled while investigating.
 If any real account data has been collected, do not simply delete the database:
 first follow the reviewed incident, retention, and user-notification process.
+
+
+## Structured event details
+
+For tournament and official-event news, the monitor now reads the already-fetched
+official detail page and stores only explicitly labeled values when present:
+`eventDate`, `venue`, `registration`, and `fee`. Missing or unrecognized
+values are omitted; the monitor does not infer a date, venue, registration
+window, or fee from a title or neighboring article. The source URL remains the
+authoritative reference. This parser is intentionally conservative and may
+leave fields blank when the official page uses a different layout.
