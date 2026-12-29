@@ -314,7 +314,7 @@ function eventDetailsFromHtml(html) {
     const re = new RegExp(`(?:${label})\\s*\\|\\s*(.*?)(?=\\s+(?:${next})\\s*\\||$)`, 'i');
     const match = body.match(re);
     if (!match) return null;
-    const value = match[1].replace(/\\s+/g, ' ').trim();
+    const value = match[1].replace(/\s+/g, ' ').trim();
     return value && value.length <= 240 ? value : null;
   };
   const labels = ['대회명','참가 대상','일정','장소','인원','참가 방법','참가비','접수 기간','신청 기간','응모 기간'];
