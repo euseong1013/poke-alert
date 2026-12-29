@@ -19,7 +19,7 @@ guardian, privacy, and service-policy review.
 
 Set these only in Cloudflare Pages project settings; never put values in Git:
 
-- `ACCOUNT_AUTH_ENABLED`: keep `false` until the service is reviewed.
+- `ACCOUNT_AUTH_ENABLED`: keep `false` until the service is reviewed. The API also refuses Kakao OAuth unless `ACCOUNT_POLICIES_APPROVED=true` and both policy-version variables are present, so enabling this flag alone cannot start collecting account identities.
 - `KAKAO_REST_API_KEY`: Kakao application's REST API key.
 - `KAKAO_CLIENT_SECRET`: Kakao client secret, if enabled in Kakao Developers.
 - `SESSION_SECRET`: random secret with at least 32 characters.
