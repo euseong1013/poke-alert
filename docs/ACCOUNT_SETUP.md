@@ -66,3 +66,22 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
 All writes derive the account ID from a signed HttpOnly session. Client-supplied
 user IDs are ignored. Data endpoints remain blocked until guardian approval and
 both required policy consents are present.
+
+## Web Push subscription API status
+
+The account-scoped subscription API is implemented in this draft branch:
+
+- `POST /api/push/subscriptions` stores the browser endpoint and public
+  subscription keys for the signed-in, fully approved account.
+- `DELETE /api/push/subscriptions` removes only an endpoint owned by the
+  signed-in account.
+- Ownership is derived from the signed HttpOnly session; clients cannot submit
+  a `user_id`. HTTPS endpoints and subscription-key formats are validated.
+- An endpoint already owned by another account is rejected, and subscriptions
+  are removed automatically when their account is deleted.
+
+This is subscription registration/storage only. VAPID key management, push
+encryption and sending, expired-endpoint cleanup, service-worker/browser
+permission UI, and real-device delivery tests remain outstanding. Keep public
+account access disabled until guardian/legal review and deployment checks are
+complete. Any VAPID private key must be stored only as a Cloudflare secret.
