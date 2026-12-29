@@ -20,4 +20,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Test D1-compatible schema and account isolation constraints
-        run: python -m unittest test.multi-user-schema.test -v
+        run: python test/multi-user-schema.test.py -v
