@@ -11,6 +11,8 @@ test("signed sessions accept only untampered, unexpired user claims", async () =
   assert.equal(await verifySession(token + "x", secret, 1001), null);
   assert.equal(await verifySession(token, secret, 1000 + 604800), null);
   assert.equal(await verifySession(token, "b".repeat(48), 1001), null);
+  const futureToken = await signSession("user-123", secret, 5000);
+  assert.equal(await verifySession(futureToken, secret, 1001), null);
 });
 
 test("session signing refuses short secrets", async () => {
