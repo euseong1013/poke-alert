@@ -1013,7 +1013,7 @@ function fillList(id,items,emptyText,category) {
     }
 
     const tag = document.createElement("span");
-    tag.className = category === "raffle" || category === "official_event"
+    tag.className = ["raffle", "official_event"].includes(item.category || category)
       ? "category-tag yellow-tag"
       : "category-tag";
     const labels = { product: "신상품", raffle: "추첨·응모", tournament: "카드 대회", official_event: "공식 이벤트" };
