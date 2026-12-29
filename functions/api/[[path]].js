@@ -261,12 +261,22 @@ async function logout(request) {
   return json({ ok: true }, 200, { "set-cookie": clearSessionCookie() });
 }
 
+async function deleteAccount(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const user = await getAccount(request, env);
+  if (!user) return apiError("AUTH_REQUIRED", 401);
+  await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id).run();
+  return json({ ok: true, accountDeleted: true }, 200, { "set-cookie": clearSessionCookie() });
+}
+
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   if (request.method === "GET" && path === "/api/auth/kakao/start") return startKakaoLogin(request, env);
   if (request.method === "GET" && path === "/api/auth/kakao/callback") return kakaoCallback(request, env);
   if (request.method === "POST" && path === "/api/auth/logout") return logout(request);
+  if (request.method === "POST" && path === "/api/account/delete") return deleteAccount(request, env);
   if (request.method === "GET" && path === "/api/me") return getMe(request, env);
   if (request.method === "POST" && path === "/api/guardian/approve") return approveGuardian(request, env);
   if (request.method === "POST" && path === "/api/consents") return saveConsents(request, env);
