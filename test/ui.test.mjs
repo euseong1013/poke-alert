@@ -147,7 +147,7 @@ test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다",
 test("빈 목록은 안내 문구로 표시하고 일정 패널은 숨긴다", async () => {
   const { page, context } = await openPage(sampleData({ products: [], raffles: [], schedule: [] }));
   assert.match(await page.locator("#products").innerText(), /아직 감지된 신상품이 없어요/);
-  assert.match(await page.locator("#raffles").innerText(), /아직 감지된 추첨 이벤트가 없어요/);
+  assert.match(await page.locator("#raffles").innerText(), /아직 감지된 이벤트나 대회가 없어요/);
   assert.equal(await page.locator("#schedulePanel").isVisible(), false);
   await context.close();
 });
