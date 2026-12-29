@@ -13,15 +13,16 @@ export function json(data, status = 200, extraHeaders = {}) {
 }
 
 export function redirect(url, status = 302, extraHeaders = {}) {
-  return new Response(null, {
-    status,
-    headers: {
-      location: url,
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      ...extraHeaders
-    }
+  const headers = new Headers({
+    location: url,
+    "cache-control": "no-store",
+    "referrer-policy": "no-referrer"
   });
+  for (const [key, value] of Object.entries(extraHeaders)) {
+    if (Array.isArray(value)) value.forEach(item => headers.append(key, item));
+    else headers.set(key, value);
+  }
+  return new Response(null, { status, headers });
 }
 
 export function cookieValue(request, name) {
