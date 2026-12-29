@@ -101,7 +101,11 @@ export async function encryptWebPushPayload(subscription, plaintext) {
 
 export async function sendWebPushNotification(subscription, payload, env, fetcher = fetch) {
   const endpoint = new URL(subscription.endpoint);
-  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password) {
+  const host = endpoint.hostname.toLowerCase();
+  const allowedHost = host === "fcm.googleapis.com" || host === "web.push.apple.com" ||
+    host.endsWith(".push.services.mozilla.com") || host.endsWith(".notify.windows.com") ||
+    host.endsWith(".push.apple.com");
+  if (endpoint.protocol !== "https:" || !allowedHost || endpoint.username || endpoint.password) {
     throw new Error("INVALID_PUSH_ENDPOINT");
   }
   const plaintext = JSON.stringify(payload);
