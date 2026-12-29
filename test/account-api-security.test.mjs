@@ -197,4 +197,13 @@ test("push dispatch is server-secret protected and only sends to selected prefer
   assert.match(source, /response\.status === 404 \|\| response\.status === 410/);
   assert.match(source, /api\/push\/dispatch/);
   assert.match(source, /parsed\.origin !== appOrigin\(env\)/);
+  assert.match(source, /INSERT OR IGNORE INTO push_events/);
+  assert.match(source, /INSERT OR IGNORE INTO push_deliveries/);
+  assert.match(source, /status IN \('pending','failed'\)/);
+  assert.match(source, /PUSH_EVENT_ID_CONFLICT/);
+  assert.match(source, /created_at < strftime/);
+  const dispatcher = await readFile(new URL("../push-send.mjs", import.meta.url), "utf8");
+  assert.match(dispatcher, /eventId/);
+  assert.match(dispatcher, /PUSH_API_ORIGIN/);
+  assert.match(dispatcher, /PUSH_DISPATCH_SECRET/);
 });
