@@ -1,5 +1,6 @@
 import { json, redirect, readJson, sameOrigin, setCookie, clearCookie, cookieValue } from "../_lib/http.js";
 import { signSession, verifySession, sessionFromRequest, sessionCookie, clearSessionCookie, constantTimeEqual, getAccount, accountReadiness, todayInSeoul } from "../_lib/auth.js";
+import { sendWebPushNotification } from "../_lib/web-push.js";
 
 const CHARACTERS = [
   ["saeromi", 1], ["yellow-lightning", 2], ["yellow-bell", 3],
@@ -337,6 +338,84 @@ async function removePushSubscription(request, env) {
   return json({ ok: true, subscriptionRemoved: Number(result.meta?.changes || 0) > 0 });
 }
 
+
+const PUSH_PREFERENCE_COLUMNS = Object.freeze({
+  product: { column: "product_alerts", defaultValue: 1 },
+  raffle: { column: "raffle_alerts", defaultValue: 1 },
+  tournament: { column: "tournament_alerts", defaultValue: 0 },
+  official_event: { column: "official_event_alerts", defaultValue: 0 }
+});
+
+async function dispatchPushNotifications(request, env) {
+  if (!env.PUSH_DISPATCH_SECRET || env.PUSH_DISPATCH_SECRET.length < 32) {
+    return apiError("PUSH_DISPATCH_NOT_CONFIGURED", 503);
+  }
+  const authorization = request.headers.get("authorization") || "";
+  const supplied = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+  if (!constantTimeEqual(supplied, env.PUSH_DISPATCH_SECRET)) return apiError("UNAUTHORIZED", 401);
+  if (!env.DB || !appOrigin(env)) return apiError("PUSH_SERVICE_NOT_CONFIGURED", 503);
+
+  const body = await readJson(request, 8192);
+  if (body.error) return apiError(body.error, 400);
+  const value = body.value;
+  const preference = PUSH_PREFERENCE_COLUMNS[value.kind];
+  if (!preference) return apiError("INVALID_PUSH_KIND", 400);
+  if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 80 ||
+      typeof value.body !== "string" || !value.body.trim() || value.body.length > 240) {
+    return apiError("INVALID_PUSH_CONTENT", 400);
+  }
+  let targetUrl = appOrigin(env) + "/";
+  if (value.url !== undefined) {
+    try {
+      const parsed = new URL(value.url);
+      if (parsed.origin !== appOrigin(env) || parsed.username || parsed.password) return apiError("INVALID_PUSH_URL", 400);
+      targetUrl = parsed.toString();
+    } catch { return apiError("INVALID_PUSH_URL", 400); }
+  }
+
+  let rows;
+  try {
+    rows = await env.DB.prepare(
+      "SELECT ps.id, ps.user_id, ps.endpoint, ps.p256dh_key, ps.auth_key " +
+      "FROM push_subscriptions ps LEFT JOIN notification_preferences np ON np.user_id = ps.user_id " +
+      "WHERE COALESCE(np." + preference.column + ", " + preference.defaultValue + ") = 1 LIMIT 500"
+    ).all();
+  } catch {
+    return apiError("PUSH_STORAGE_UNAVAILABLE", 503);
+  }
+
+  const summary = { attempted: 0, sent: 0, expired: 0, failed: 0 };
+  for (const subscription of rows.results || []) {
+    summary.attempted++;
+    try {
+      const response = await sendWebPushNotification({
+        endpoint: subscription.endpoint,
+        p256dh: subscription.p256dh_key,
+        auth: subscription.auth_key
+      }, {
+        title: value.title.trim(),
+        body: value.body.trim(),
+        url: targetUrl,
+        tag: "poke-alert-" + crypto.randomUUID()
+      }, env);
+      if (response.ok) {
+        summary.sent++;
+        await env.DB.prepare(
+          "UPDATE push_subscriptions SET last_success_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?"
+        ).bind(subscription.id).run();
+      } else if (response.status === 404 || response.status === 410) {
+        summary.expired++;
+        await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(subscription.id).run();
+      } else {
+        summary.failed++;
+      }
+    } catch {
+      summary.failed++;
+    }
+  }
+  return json({ ok: true, ...summary });
+}
+
 async function logout(request) {
   const originError = await requireSameOrigin(request);
   if (originError) return originError;
@@ -361,6 +440,7 @@ export async function onRequest({ request, env }) {
   if (request.method === "POST" && path === "/api/account/delete") return deleteAccount(request, env);
   if (request.method === "POST" && path === "/api/push/subscriptions") return registerPushSubscription(request, env);
   if (request.method === "DELETE" && path === "/api/push/subscriptions") return removePushSubscription(request, env);
+  if (request.method === "POST" && path === "/api/push/dispatch") return dispatchPushNotifications(request, env);
   if (request.method === "GET" && path === "/api/me") return getMe(request, env);
   if (request.method === "POST" && path === "/api/guardian/approve") return approveGuardian(request, env);
   if (request.method === "POST" && path === "/api/consents") return saveConsents(request, env);
