@@ -275,7 +275,11 @@ function validPushSubscription(value) {
   if (typeof value.endpoint !== "string" || value.endpoint.length > 2048) return false;
   try {
     const endpoint = new URL(value.endpoint);
-    if (endpoint.protocol !== "https:" || !endpoint.hostname || endpoint.username || endpoint.password) return false;
+    const host = endpoint.hostname.toLowerCase();
+    const allowedHost = host === "fcm.googleapis.com" || host === "web.push.apple.com" ||
+      host.endsWith(".push.services.mozilla.com") || host.endsWith(".notify.windows.com") ||
+      host.endsWith(".push.apple.com");
+    if (endpoint.protocol !== "https:" || !allowedHost || endpoint.username || endpoint.password) return false;
   } catch { return false; }
   if (decodeBase64UrlLength(value.p256dh) !== 65) return false;
   if (decodeBase64UrlLength(value.auth) !== 16) return false;
