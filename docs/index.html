@@ -773,7 +773,7 @@ body[data-page="home"] #page-view-heading{display:none!important}
 
   <section class="panel" id="raffles-panel">
     <div class="panel-heading yellow">
-      <h2>최근 추첨 이벤트</h2>
+      <h2>최근 이벤트 · 대회</h2>
       <span>EVENT</span>
     </div>
     <div class="panel-content">
@@ -1013,10 +1013,11 @@ function fillList(id,items,emptyText,category) {
     }
 
     const tag = document.createElement("span");
-    tag.className = category === "raffle"
+    tag.className = category === "raffle" || category === "official_event"
       ? "category-tag yellow-tag"
       : "category-tag";
-    tag.textContent = category === "raffle" ? "추첨 이벤트" : "신상품";
+    const labels = { product: "신상품", raffle: "추첨·응모", tournament: "카드 대회", official_event: "공식 이벤트" };
+    tag.textContent = labels[item.category] || labels[category] || "공식 소식";
 
     li.appendChild(tag);
     ul.appendChild(li);
@@ -1128,8 +1129,12 @@ function render(data) {
   fillList("products",data.products,
     "아직 감지된 신상품이 없어요.","product");
 
-  fillList("raffles",data.raffles,
-    "아직 감지된 추첨 이벤트가 없어요.","raffle");
+  fillList("raffles",[
+    ...(Array.isArray(data.raffles) ? data.raffles.map(item => ({ ...item, _kind: "raffle" })) : []),
+    ...(Array.isArray(data.tournaments) ? data.tournaments.map(item => ({ ...item, _kind: "tournament" })) : []),
+    ...(Array.isArray(data.officialEvents) ? data.officialEvents.map(item => ({ ...item, _kind: "official_event" })) : [])
+  ].map(item => ({ ...item, category: item._kind })),
+    "아직 감지된 이벤트나 대회가 없어요.","event");
 
   const releaseSchedule = Array.isArray(data.products)
     ? data.products
