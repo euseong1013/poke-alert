@@ -101,9 +101,9 @@ The draft now includes:
   endpoints are restricted to known browser push provider hostnames.
 
 This is a tested code path, not proof of delivery to a real browser. The
-service-worker registration/permission UI, trusted workflow integration,
-Cloudflare secret configuration, D1 migration application, and real-device
-delivery tests remain outstanding. Keep public account access disabled until
+service-worker registration/permission UI and monitor workflow bridge are
+implemented. Cloudflare secret configuration, D1 migration application, and
+real-device delivery tests remain outstanding. Keep public account access disabled until
 guardian/legal review and deployment checks are complete.
 
 ## Protected push dispatch contract
