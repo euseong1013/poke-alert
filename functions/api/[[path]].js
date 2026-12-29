@@ -371,8 +371,8 @@ async function dispatchPushNotifications(request, env) {
   const body = await readJson(request, 8192);
   if (body.error) return apiError(body.error, 400);
   const value = body.value;
+  if (typeof value.kind !== "string" || !Object.hasOwn(PUSH_PREFERENCE_COLUMNS, value.kind)) return apiError("INVALID_PUSH_KIND", 400);
   const preference = PUSH_PREFERENCE_COLUMNS[value.kind];
-  if (!preference) return apiError("INVALID_PUSH_KIND", 400);
   if (typeof value.eventId !== "string" || !value.eventId.trim() ||
       value.eventId.length > 4096 || /[\u0000-\u001f\u007f]/.test(value.eventId)) {
     return apiError("INVALID_PUSH_EVENT_ID", 400);
