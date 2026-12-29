@@ -350,6 +350,15 @@ const PUSH_PREFERENCE_COLUMNS = Object.freeze({
   official_event: { column: "official_event_alerts", defaultValue: 0 }
 });
 
+function getPushPublicKey(env) {
+  if (!env.VAPID_PUBLIC_KEY) return apiError("PUSH_NOT_CONFIGURED", 503);
+  try {
+    const key = decodeBase64UrlLength(env.VAPID_PUBLIC_KEY) === 65 ? env.VAPID_PUBLIC_KEY : "";
+    if (!key) return apiError("PUSH_NOT_CONFIGURED", 503);
+    return json({ ok: true, publicKey: key });
+  } catch { return apiError("PUSH_NOT_CONFIGURED", 503); }
+}
+
 async function dispatchPushNotifications(request, env) {
   if (!env.PUSH_DISPATCH_SECRET || env.PUSH_DISPATCH_SECRET.length < 32) {
     return apiError("PUSH_DISPATCH_NOT_CONFIGURED", 503);
@@ -444,6 +453,7 @@ export async function onRequest({ request, env }) {
   if (request.method === "POST" && path === "/api/account/delete") return deleteAccount(request, env);
   if (request.method === "POST" && path === "/api/push/subscriptions") return registerPushSubscription(request, env);
   if (request.method === "DELETE" && path === "/api/push/subscriptions") return removePushSubscription(request, env);
+  if (request.method === "GET" && path === "/api/push/public-key") return getPushPublicKey(env);
   if (request.method === "POST" && path === "/api/push/dispatch") return dispatchPushNotifications(request, env);
   if (request.method === "GET" && path === "/api/me") return getMe(request, env);
   if (request.method === "POST" && path === "/api/guardian/approve") return approveGuardian(request, env);
