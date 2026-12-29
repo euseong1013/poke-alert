@@ -92,7 +92,7 @@ test("Web Push APIs validate subscriptions and bind ownership to the signed acco
   assert.match(source, /async function removePushSubscription\(request, env\)/);
   assert.match(source, /currentReadyAccount\(request, env\)/);
   assert.match(source, /PUSH_ENDPOINT_ALREADY_IN_USE/);
-  assert.match(source, /decodeBase64UrlLength\(value\.p256dh\) !== 65/);
+  assert.match(source, /validUncompressedP256Key\(value\.p256dh\)/);
   assert.match(source, /decodeBase64UrlLength\(value\.auth\) !== 16/);
   assert.match(source, /endpoint\.protocol !== "https:"/);
   assert.match(source, /WHERE endpoint = \? AND user_id = \?/);
@@ -149,6 +149,27 @@ test("Web Push aes128gcm payload uses a valid record header and decrypts", async
   ));
   assert.equal(new TextDecoder().decode(decoded.slice(0, -1)), plain);
   assert.equal(decoded.at(-1), 2);
+});
+
+test("VAPID rejects malformed uncompressed P-256 public points", async () => {
+  const invalidPublic = new Uint8Array(65);
+  invalidPublic[0] = 3;
+  const env = {
+    VAPID_PUBLIC_KEY: testB64Url(invalidPublic),
+    VAPID_PRIVATE_KEY: testB64Url(new Uint8Array(32).fill(1)),
+    VAPID_SUBJECT: "mailto:alerts@example.org"
+  };
+  await assert.rejects(
+    () => createVapidAuthorization("https://fcm.googleapis.com/fcm/send/test", env, 1000),
+    /INVALID_VAPID_KEYS/
+  );
+  await assert.rejects(
+    () => encryptWebPushPayload({
+      p256dh: testB64Url(invalidPublic),
+      auth: testB64Url(new Uint8Array(16))
+    }, "{}"),
+    /INVALID_SUBSCRIPTION_KEYS/
+  );
 });
 
 test("VAPID authorization is a verifiable ES256 JWT scoped to the push endpoint", async () => {
