@@ -138,3 +138,55 @@ successful deliveries are skipped on subsequent monitor runs. Failed and
 stale in-progress deliveries can be retried. This is a tested code path, not
 proof of delivery to a real browser; Cloudflare secrets, D1 migrations, and
 real-device delivery tests remain outstanding.
+
+## Deployment safety checklist (operator + parent/guardian)
+
+Before connecting production data, verify the Pages project is the intended
+preview project and that its production branch is the reviewed feature branch.
+A successful Pages build only proves that static assets and Functions bundle;
+it does not prove that the API can reach D1 or that OAuth / push delivery works.
+
+### D1 binding and migration verification
+
+1. In the Cloudflare Pages project, open **Settings → Functions → D1 database
+   bindings** and add the binding name `DB` for the intended test database.
+2. Confirm the binding is present for the environment being tested (Preview
+   and Production are separate environments). Do not attach a personal or
+   unrelated database.
+3. From a trusted local terminal with Wrangler authenticated to the correct
+   Cloudflare account, inspect migration status before applying anything:
+   `npx wrangler d1 migrations list poke-alert-test-db --remote`.
+4. Review the migration files in this repository and the target database name
+   before applying them. Apply only to the test database first:
+   `npx wrangler d1 migrations apply poke-alert-test-db --remote`.
+5. Re-run the migration list and verify all six migrations are recorded. Do not
+   use `--remote` against a production database until the parent/operator has
+   explicitly approved the target and a backup/restore plan exists.
+
+The migration command is intentionally documented, not executed by this
+repository workflow. A repository preview build cannot apply D1 migrations.
+
+### Safe preview verification
+
+- Keep `ACCOUNT_AUTH_ENABLED=false` and
+  `ACCOUNT_POLICIES_APPROVED=false` in both Preview and Production.
+- Do not add Kakao, session, VAPID, or dispatch secrets until the operator has
+  verified the project, origin, and secret ownership with a parent/guardian.
+- With login disabled, check that the homepage and public news JSON load and
+  that account endpoints report a disabled/not-ready state.
+- After a parent-approved legal and privacy review, test using two controlled
+  test accounts. Confirm account A cannot read, change, or delete account B's
+  preferences, collection, consent, or push subscriptions.
+- Test push delivery only with a device/account owned by the operator and
+  remove the test subscription afterward.
+- Keep the pull request in draft until the above checks and all automated
+  checks are complete. Do not merge or announce a public launch based only on
+  a green preview build.
+
+### Rollback
+
+If a preview behaves unexpectedly, disable the Pages deployment or restore the
+previous known-good deployment from Cloudflare Pages deployment history. Keep
+account authentication and policy approval disabled while investigating.
+If any real account data has been collected, do not simply delete the database:
+first follow the reviewed incident, retention, and user-notification process.
