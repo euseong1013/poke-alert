@@ -101,12 +101,33 @@ class MultiUserSchemaTests(unittest.TestCase):
             "INSERT INTO guardian_approval_attempts (user_id, window_started_at, attempts) VALUES (?, '2026-12-29T00:00:00Z', 1)",
             [("u1",), ("u2",)],
         )
+        self.db.executemany(
+            "INSERT INTO user_consents (user_id, consent_type, policy_version, granted) VALUES (?, 'terms', 'v1', 1)",
+            [("u1",), ("u2",)],
+        )
+        self.db.executemany(
+            "INSERT INTO collection_visits (user_id, visit_date) VALUES (?, '2026-12-28')",
+            [("u1",), ("u2",)],
+        )
+        self.db.executemany(
+            "INSERT INTO user_collection (user_id, character_id, selected) VALUES (?, 'saeromi', 1)",
+            [("u1",), ("u2",)],
+        )
         self.db.execute("DELETE FROM users WHERE id='u1'")
         self.assertEqual(
             self.db.execute("SELECT user_id FROM notification_preferences").fetchall(), [("u2",)]
         )
         self.assertEqual(
             self.db.execute("SELECT user_id FROM guardian_approval_attempts").fetchall(), [("u2",)]
+        )
+        self.assertEqual(
+            self.db.execute("SELECT user_id FROM user_consents").fetchall(), [("u2",)]
+        )
+        self.assertEqual(
+            self.db.execute("SELECT user_id FROM collection_visits").fetchall(), [("u2",)]
+        )
+        self.assertEqual(
+            self.db.execute("SELECT user_id FROM user_collection").fetchall(), [("u2",)]
         )
 
 
