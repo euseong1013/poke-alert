@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Test D1-compatible schema and account isolation constraints
         run: python test/multi-user-schema.test.py -v
       - name: Test account API security
