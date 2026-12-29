@@ -306,11 +306,32 @@ async function raffleEndDateOf(url, rules) {
   }
 }
 
-async function modifiedOf(url) {
+// 공식 상세 페이지의 명시적 항목만 읽습니다. 날짜·장소 등을 추측하거나 제목에서 만들어내지 않습니다.
+function eventDetailsFromHtml(html) {
+  const body = text(html);
+  const field = (label, nextLabels) => {
+    const next = nextLabels.join('|');
+    const re = new RegExp(label + String.raw`\\s*\\|\\s*(.*?)(?=\\s+(?:${next})\\s*\\||$)`, 'i');
+    const match = body.match(re);
+    if (!match) return null;
+    const value = match[1].replace(/\\s+/g, ' ').trim();
+    return value && value.length <= 240 ? value : null;
+  };
+  const labels = ['대회명','참가 대상','일정','장소','인원','참가 방법','참가비','접수 기간','신청 기간','응모 기간'];
+  const eventDate = field('일정', labels.filter(x => x !== '일정'));
+  const venue = field('장소', labels.filter(x => x !== '장소'));
+  const registration = field('참가 방법|접수 기간|신청 기간|응모 기간', labels.filter(x => !['참가 방법','접수 기간','신청 기간','응모 기간'].includes(x)));
+  const fee = field('참가비', labels.filter(x => x !== '참가비'));
+  return Object.fromEntries(Object.entries({ eventDate, venue, registration, fee }).filter(([, value]) => value));
+}
+
+async function detailInfoOf(url) {
   try {
-    const m = text(await getPage(url)).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
-    return m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
-  } catch { return null; }
+    const html = await getPage(url);
+    const m = text(html).match(/수정일\\s*(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일/);
+    const modified = m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
+    return { modified, eventDetails: eventDetailsFromHtml(html) };
+  } catch { return { modified: null, eventDetails: {} }; }
 }
 
 async function main() {
@@ -339,7 +360,7 @@ async function main() {
 
     const baseline = Object.keys(work.seen).length === 0; // 첫 실행은 기준선만 저장하고 알림은 만들지 않음
     const seenContent = new Set(Object.values(work.seen).map(v => `${v.title}|${v.date}`));
-    let detail = 0;
+    let detail = 0;\n    const eventDetailsByUrl = new Map();
     let noticeOnly = 0; // 감지만 하고 알림에서 제외한 새 일반 공지 수
     for (const it of items) {
       const kind = kindOf(it.title, it.category);
@@ -350,7 +371,7 @@ async function main() {
       if (!sameElsewhere && ALERT_KINDS.has(kind) && /pokemonkorea\.co\.kr\/news\//.test(it.url) && detail < 6 && allowedBy(rules, it.url)) {
         if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
         detail++;
-        modified = (await modifiedOf(it.url)) ?? modified;
+        const detailInfo = await detailInfoOf(it.url);\n        modified = detailInfo.modified ?? modified;\n        if (['tournament', 'official_event'].includes(kind) && Object.keys(detailInfo.eventDetails).length) eventDetailsByUrl.set(it.url, detailInfo.eventDetails);
       }
       if (!old) {
         work.seen[it.url] = { title: it.title, kind, date: it.date, modified, firstSeen: now };
@@ -417,7 +438,7 @@ async function main() {
         }
         const raffleEndDate = k === 'raffle' ? raffleEndDates.get(i.url) : null;
         if (raffleEndDate && raffleEndDate < now.slice(0, 10)) continue;
-        const item = { title: i.title, url: i.url, date: i.date };
+        const item = { title: i.title, url: i.url, date: i.date };\n        if (['tournament', 'official_event'].includes(k) && eventDetailsByUrl.has(i.url)) Object.assign(item, eventDetailsByUrl.get(i.url));
         if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
         if (k === 'raffle' && raffleEndDate) item.endDate = raffleEndDate;
         list.push(item);
