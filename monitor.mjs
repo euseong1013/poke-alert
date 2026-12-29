@@ -360,7 +360,8 @@ async function main() {
 
     const baseline = Object.keys(work.seen).length === 0; // 첫 실행은 기준선만 저장하고 알림은 만들지 않음
     const seenContent = new Set(Object.values(work.seen).map(v => `${v.title}|${v.date}`));
-    let detail = 0;\n    const eventDetailsByUrl = new Map();
+    let detail = 0;
+    const eventDetailsByUrl = new Map();
     let noticeOnly = 0; // 감지만 하고 알림에서 제외한 새 일반 공지 수
     for (const it of items) {
       const kind = kindOf(it.title, it.category);
@@ -371,7 +372,9 @@ async function main() {
       if (!sameElsewhere && ALERT_KINDS.has(kind) && /pokemonkorea\.co\.kr\/news\//.test(it.url) && detail < 6 && allowedBy(rules, it.url)) {
         if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
         detail++;
-        const detailInfo = await detailInfoOf(it.url);\n        modified = detailInfo.modified ?? modified;\n        if (['tournament', 'official_event'].includes(kind) && Object.keys(detailInfo.eventDetails).length) eventDetailsByUrl.set(it.url, detailInfo.eventDetails);
+        const detailInfo = await detailInfoOf(it.url);
+        modified = detailInfo.modified ?? modified;
+        if (['tournament', 'official_event'].includes(kind) && Object.keys(detailInfo.eventDetails).length) eventDetailsByUrl.set(it.url, detailInfo.eventDetails);
       }
       if (!old) {
         work.seen[it.url] = { title: it.title, kind, date: it.date, modified, firstSeen: now };
