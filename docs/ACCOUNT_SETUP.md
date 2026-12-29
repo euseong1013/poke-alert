@@ -13,7 +13,7 @@ guardian, privacy, and service-policy review.
 - Add a Cloudflare Pages D1 binding named `DB` pointing to the existing
   `poke-alert-test-db` database.
 - Apply migrations in order: `0001_multi_user.sql`, `0002_user_collection.sql`,
-  then `0003_guardian_account_gate.sql` and `0004_guardian_approval_rate_limit.sql`.
+  then `0003_guardian_account_gate.sql`, `0004_guardian_approval_rate_limit.sql`, and `0005_web_push_subscriptions.sql`.
 
 ## Server-side variables / secrets
 
