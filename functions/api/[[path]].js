@@ -259,6 +259,84 @@ async function selectCollectionCharacter(request, env) {
   return json({ ok: true, selectedCharacterId: characterId });
 }
 
+
+function decodeBase64UrlLength(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) return -1;
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+    return atob(padded).length;
+  } catch { return -1; }
+}
+
+function validPushSubscription(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  if (typeof value.endpoint !== "string" || value.endpoint.length > 2048) return false;
+  try {
+    const endpoint = new URL(value.endpoint);
+    if (endpoint.protocol !== "https:" || !endpoint.hostname || endpoint.username || endpoint.password) return false;
+  } catch { return false; }
+  if (decodeBase64UrlLength(value.p256dh) !== 65) return false;
+  if (decodeBase64UrlLength(value.auth) !== 16) return false;
+  return value.contentEncoding === undefined || value.contentEncoding === "aes128gcm";
+}
+
+async function registerPushSubscription(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const body = await readJson(request, 4096);
+  if (body.error) return apiError(body.error, 400);
+  if (!validPushSubscription(body.value)) return apiError("INVALID_PUSH_SUBSCRIPTION", 400);
+
+  const { endpoint, p256dh, auth } = body.value;
+  const existing = await env.DB.prepare(
+    "SELECT id, user_id FROM push_subscriptions WHERE endpoint = ? LIMIT 1"
+  ).bind(endpoint).first();
+  if (existing && existing.user_id !== access.user.id) {
+    return apiError("PUSH_ENDPOINT_ALREADY_IN_USE", 409);
+  }
+  if (existing) {
+    await env.DB.prepare(
+      "UPDATE push_subscriptions SET p256dh_key = ?, auth_key = ?, content_encoding = 'aes128gcm', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND user_id = ?"
+    ).bind(p256dh, auth, existing.id, access.user.id).run();
+    return json({ ok: true, subscriptionSaved: true });
+  }
+
+  try {
+    await env.DB.prepare(
+      "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh_key, auth_key, content_encoding) VALUES (?, ?, ?, ?, ?, 'aes128gcm')"
+    ).bind(crypto.randomUUID(), access.user.id, endpoint, p256dh, auth).run();
+  } catch {
+    // A concurrent request may have claimed the globally unique endpoint.
+    const raced = await env.DB.prepare(
+      "SELECT id, user_id FROM push_subscriptions WHERE endpoint = ? LIMIT 1"
+    ).bind(endpoint).first();
+    if (!raced || raced.user_id !== access.user.id) return apiError("PUSH_ENDPOINT_ALREADY_IN_USE", 409);
+    await env.DB.prepare(
+      "UPDATE push_subscriptions SET p256dh_key = ?, auth_key = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND user_id = ?"
+    ).bind(p256dh, auth, raced.id, access.user.id).run();
+  }
+  return json({ ok: true, subscriptionSaved: true });
+}
+
+async function removePushSubscription(request, env) {
+  const originError = await requireSameOrigin(request);
+  if (originError) return originError;
+  const access = await currentReadyAccount(request, env);
+  if (access.response) return access.response;
+  const body = await readJson(request, 4096);
+  if (body.error) return apiError(body.error, 400);
+  if (typeof body.value.endpoint !== "string" || body.value.endpoint.length > 2048) {
+    return apiError("INVALID_PUSH_ENDPOINT", 400);
+  }
+  const result = await env.DB.prepare(
+    "DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?"
+  ).bind(body.value.endpoint, access.user.id).run();
+  return json({ ok: true, subscriptionRemoved: Number(result.meta?.changes || 0) > 0 });
+}
+
 async function logout(request) {
   const originError = await requireSameOrigin(request);
   if (originError) return originError;
@@ -281,6 +359,8 @@ export async function onRequest({ request, env }) {
   if (request.method === "GET" && path === "/api/auth/kakao/callback") return kakaoCallback(request, env);
   if (request.method === "POST" && path === "/api/auth/logout") return logout(request);
   if (request.method === "POST" && path === "/api/account/delete") return deleteAccount(request, env);
+  if (request.method === "POST" && path === "/api/push/subscriptions") return registerPushSubscription(request, env);
+  if (request.method === "DELETE" && path === "/api/push/subscriptions") return removePushSubscription(request, env);
   if (request.method === "GET" && path === "/api/me") return getMe(request, env);
   if (request.method === "POST" && path === "/api/guardian/approve") return approveGuardian(request, env);
   if (request.method === "POST" && path === "/api/consents") return saveConsents(request, env);
