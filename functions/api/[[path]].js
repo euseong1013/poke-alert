@@ -270,6 +270,16 @@ function decodeBase64UrlLength(value) {
   } catch { return -1; }
 }
 
+function validUncompressedP256Key(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) return false;
+  try {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+    const binary = atob(padded);
+    return binary.length === 65 && binary.charCodeAt(0) === 4;
+  } catch { return false; }
+}
+
 function validPushSubscription(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   if (typeof value.endpoint !== "string" || value.endpoint.length > 2048) return false;
@@ -281,7 +291,7 @@ function validPushSubscription(value) {
       host.endsWith(".push.apple.com");
     if (endpoint.protocol !== "https:" || !allowedHost || endpoint.username || endpoint.password) return false;
   } catch { return false; }
-  if (decodeBase64UrlLength(value.p256dh) !== 65) return false;
+  if (!validUncompressedP256Key(value.p256dh)) return false;
   if (decodeBase64UrlLength(value.auth) !== 16) return false;
   return value.contentEncoding === undefined || value.contentEncoding === "aes128gcm";
 }
@@ -353,7 +363,7 @@ const PUSH_PREFERENCE_COLUMNS = Object.freeze({
 function getPushPublicKey(env) {
   if (!env.VAPID_PUBLIC_KEY) return apiError("PUSH_NOT_CONFIGURED", 503);
   try {
-    const key = decodeBase64UrlLength(env.VAPID_PUBLIC_KEY) === 65 ? env.VAPID_PUBLIC_KEY : "";
+    const key = validUncompressedP256Key(env.VAPID_PUBLIC_KEY) ? env.VAPID_PUBLIC_KEY : "";
     if (!key) return apiError("PUSH_NOT_CONFIGURED", 503);
     return json({ ok: true, publicKey: key });
   } catch { return apiError("PUSH_NOT_CONFIGURED", 503); }
