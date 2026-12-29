@@ -58,6 +58,8 @@ test("API derives ownership from the verified session and rate-limits guardian a
   const source = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
   assert.match(source, /getAccount\(request, env\)/);
   assert.match(source, /guardian_approval_attempts/);
+  assert.match(source, /api\\/account\\/delete/);
+  assert.match(source, /DELETE FROM users WHERE id = \\?/);
   assert.match(source, /GUARDIAN_APPROVAL_RATE_LIMITED/);
   assert.doesNotMatch(source, /body\.value\.user_id|body\.value\.userId/);
   assert.match(source, /WHERE user_id = \?/);
