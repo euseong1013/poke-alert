@@ -381,3 +381,33 @@ test("로그인 계정에서 삭제 확인 후 계정 삭제 API를 호출한다
   assert.equal(await page.locator("#account-login").isVisible(), false);
   await context.close();
 });
+
+
+test("설정 화면에서 하단 메뉴로 홈과 다른 화면으로 바로 이동할 수 있다", async () => {
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  assert.equal(await page.locator("#settings-panel").isVisible(), true);
+  await page.locator('[data-tab="home"]').click();
+  assert.equal(await page.locator("#settings-panel").isVisible(), false);
+  assert.equal(await page.locator("#home-poster").isVisible(), true);
+  assert.equal(await page.locator('[data-tab="home"]').getAttribute("aria-current"), "page");
+  await page.locator('[data-tab="collection"]').click();
+  assert.equal(await page.locator(".collection-panel").isVisible(), true);
+  assert.equal(await page.locator('[data-tab="collection"]').getAttribute("aria-current"), "page");
+  await context.close();
+});
+
+test("화이트·다크 테마 선택을 적용하고 다시 방문해도 유지한다", async () => {
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator('[data-theme-choice="dark"]').click();
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "dark");
+  assert.equal(await page.locator('[data-theme-choice="dark"]').getAttribute("aria-pressed"), "true");
+  await page.reload();
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "dark");
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator('[data-theme-choice="light"]').click();
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "light");
+  assert.equal(await page.locator('[data-theme-choice="light"]').getAttribute("aria-pressed"), "true");
+  await context.close();
+});
