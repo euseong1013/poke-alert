@@ -99,3 +99,102 @@ test("Web Push APIs validate subscriptions and bind ownership to the signed acco
   assert.match(source, /api\/push\/subscriptions/);
   assert.doesNotMatch(source, /body\.value\.user_id|body\.value\.userId/);
 });
+
+import { createVapidAuthorization, encryptWebPushPayload } from "../functions/_lib/web-push.js";
+
+function testB64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+
+async function testHkdf(ikm, salt, info, length) {
+  const key = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "HKDF", hash: "SHA-256", salt, info }, key, length * 8
+  ));
+}
+
+test("Web Push aes128gcm payload uses a valid record header and decrypts", async () => {
+  const receiver = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]
+  );
+  const receiverPublic = new Uint8Array(await crypto.subtle.exportKey("raw", receiver.publicKey));
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  const subscription = { p256dh: testB64Url(receiverPublic), auth: testB64Url(auth) };
+  const plain = JSON.stringify({ title: "POKÉ ALERT", body: "새 소식이 있어요" });
+  const encrypted = await encryptWebPushPayload(subscription, plain);
+
+  assert.equal(encrypted.length > 16 + 4 + 1 + 65 + 16, true);
+  const salt = encrypted.slice(0, 16);
+  assert.equal(new DataView(encrypted.buffer, encrypted.byteOffset + 16, 4).getUint32(0), 4096);
+  assert.equal(encrypted[20], 65);
+  const senderPublic = encrypted.slice(21, 86);
+  assert.equal(senderPublic[0], 4);
+  const senderKey = await crypto.subtle.importKey(
+    "raw", senderPublic, { name: "ECDH", namedCurve: "P-256" }, false, []
+  );
+  const shared = new Uint8Array(await crypto.subtle.deriveBits(
+    { name: "ECDH", public: senderKey }, receiver.privateKey, 256
+  ));
+  const keyInfo = new TextEncoder().encode("WebPush: info\\0");
+  const info = new Uint8Array(keyInfo.length + receiverPublic.length + senderPublic.length);
+  info.set(keyInfo); info.set(receiverPublic, keyInfo.length); info.set(senderPublic, keyInfo.length + receiverPublic.length);
+  const ikm = await testHkdf(shared, auth, info, 32);
+  const cek = await testHkdf(ikm, salt, new TextEncoder().encode("Content-Encoding: aes128gcm\\0"), 16);
+  const nonce = await testHkdf(ikm, salt, new TextEncoder().encode("Content-Encoding: nonce\\0"), 12);
+  const key = await crypto.subtle.importKey("raw", cek, { name: "AES-GCM" }, false, ["decrypt"]);
+  const decoded = new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: nonce, tagLength: 128 }, key, encrypted.slice(86)
+  ));
+  assert.equal(new TextDecoder().decode(decoded.slice(0, -1)), plain);
+  assert.equal(decoded.at(-1), 2);
+});
+
+test("VAPID authorization is a verifiable ES256 JWT scoped to the push endpoint", async () => {
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+  );
+  const privateJwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+  const publicRaw = new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+  const env = {
+    VAPID_PUBLIC_KEY: testB64Url(publicRaw),
+    VAPID_PRIVATE_KEY: privateJwk.d,
+    VAPID_SUBJECT: "mailto:alerts@example.org"
+  };
+  const authorization = await createVapidAuthorization(
+    "https://fcm.googleapis.com/fcm/send/test", env, 1000
+  );
+  const token = authorization.slice("vapid t=".length).split(",")[0];
+  const parts = token.split(".");
+  assert.equal(parts.length, 3);
+  const decode = part => JSON.parse(new TextDecoder().decode(
+    Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - part.length % 4) % 4)), c => c.charCodeAt(0))
+  ));
+  const header = decode(parts[0]);
+  const payload = decode(parts[1]);
+  assert.equal(header.alg, "ES256");
+  assert.equal(payload.aud, "https://fcm.googleapis.com");
+  assert.equal(payload.exp, 1000 + 12 * 60 * 60);
+  assert.equal(payload.sub, "mailto:alerts@example.org");
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - parts[2].length % 4) % 4)), c => c.charCodeAt(0));
+  assert.equal(signature.length, 64);
+  assert.equal(await crypto.subtle.verify(
+    { name: "ECDSA", hash: "SHA-256" }, pair.publicKey, signature,
+    new TextEncoder().encode(parts[0] + "." + parts[1])
+  ), true);
+});
+
+test("push dispatch is server-secret protected and only sends to selected preference groups", async () => {
+  const source = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
+  assert.match(source, /async function dispatchPushNotifications\(request, env\)/);
+  assert.match(source, /PUSH_DISPATCH_SECRET/);
+  assert.match(source, /constantTimeEqual\(supplied, env\.PUSH_DISPATCH_SECRET\)/);
+  assert.match(source, /product_alerts/);
+  assert.match(source, /raffle_alerts/);
+  assert.match(source, /tournament_alerts/);
+  assert.match(source, /official_event_alerts/);
+  assert.match(source, /response\.status === 404 \|\| response\.status === 410/);
+  assert.match(source, /api\/push\/dispatch/);
+  assert.match(source, /parsed\.origin !== appOrigin\(env\)/);
+});
