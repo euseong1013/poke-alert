@@ -662,6 +662,32 @@ test('32. 응모 마감일이 지난 추첨은 숨기고, 진행 중이거나 �
   ok(!raffles.some(x => x.url === NEWS(52001)), '마감된 응모는 숨겨야 함');
 });
 
+test('33. 카드 대회와 공식 이벤트를 신상품으로 오분류하지 않고 각각 감지·표시 데이터로 저장한다', () => {
+  const sb = sandbox();
+  const tournament = {
+    href: '/news/2/53001',
+    title: 'MEGA 확장팩 「파동시커」 발매 기념 토너먼트 개최!',
+    cat: '카드 게임',
+    date: '2026년 12월 22일'
+  };
+  const officialEvent = {
+    href: '/news/6/53002',
+    title: '포켓몬 공식 겨울 페스티벌 개최 안내',
+    cat: '이벤트',
+    date: '2026년 12월 22일'
+  };
+  setFixture(sb, { items: BASE_ITEMS });
+  eq(run(sb).code, 0);
+  setFixture(sb, { items: [tournament, officialEvent, ...BASE_ITEMS] });
+  eq(run(sb).code, 0);
+  const state = readJson(sb.state);
+  eq(state.pending.map(item => item.kind).sort(), ['official_event', 'tournament']);
+  const data = readJson(sb.data);
+  eq(data.tournaments.map(item => item.title), [tournament.title]);
+  eq(data.officialEvents.map(item => item.title), [officialEvent.title]);
+  ok(!data.products.some(item => item.title === tournament.title), '발매 기념 토너먼트는 신상품에 들어가면 안 됨');
+});
+
 // ── 실행 ────────────────────────────────────────────────
 let failed = 0, skipped = 0;
 for (const t of tests) {
