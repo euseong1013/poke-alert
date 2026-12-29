@@ -373,6 +373,10 @@ async function dispatchPushNotifications(request, env) {
   const value = body.value;
   const preference = PUSH_PREFERENCE_COLUMNS[value.kind];
   if (!preference) return apiError("INVALID_PUSH_KIND", 400);
+  if (typeof value.eventId !== "string" || !value.eventId.trim() ||
+      value.eventId.length > 4096 || /[\u0000-\u001f\u007f]/.test(value.eventId)) {
+    return apiError("INVALID_PUSH_EVENT_ID", 400);
+  }
   if (typeof value.title !== "string" || !value.title.trim() || value.title.length > 80 ||
       typeof value.body !== "string" || !value.body.trim() || value.body.length > 240) {
     return apiError("INVALID_PUSH_CONTENT", 400);
@@ -386,6 +390,22 @@ async function dispatchPushNotifications(request, env) {
     } catch { return apiError("INVALID_PUSH_URL", 400); }
   }
 
+  try {
+    await env.DB.prepare("DELETE FROM push_events WHERE created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 days')").run();
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO push_events (event_key, kind, title, body, destination_url) VALUES (?, ?, ?, ?, ?)"
+    ).bind(value.eventId, value.kind, value.title.trim(), value.body.trim(), targetUrl).run();
+    const stored = await env.DB.prepare(
+      "SELECT kind, title, body, destination_url FROM push_events WHERE event_key = ? LIMIT 1"
+    ).bind(value.eventId).first();
+    if (!stored || stored.kind !== value.kind || stored.title !== value.title.trim() ||
+        stored.body !== value.body.trim() || stored.destination_url !== targetUrl) {
+      return apiError("PUSH_EVENT_ID_CONFLICT", 409);
+    }
+  } catch {
+    return apiError("PUSH_STORAGE_UNAVAILABLE", 503);
+  }
+
   let rows;
   try {
     rows = await env.DB.prepare(
@@ -397,30 +417,54 @@ async function dispatchPushNotifications(request, env) {
     return apiError("PUSH_STORAGE_UNAVAILABLE", 503);
   }
 
-  const summary = { attempted: 0, sent: 0, expired: 0, failed: 0 };
+  const summary = { attempted: 0, sent: 0, expired: 0, failed: 0, skipped: 0 };
   for (const subscription of rows.results || []) {
-    summary.attempted++;
     try {
-      const response = await sendWebPushNotification({
-        endpoint: subscription.endpoint,
-        p256dh: subscription.p256dh_key,
-        auth: subscription.auth_key
-      }, {
-        title: value.title.trim(),
-        body: value.body.trim(),
-        url: targetUrl,
-        tag: "poke-alert-" + crypto.randomUUID()
-      }, env);
-      if (response.ok) {
-        summary.sent++;
-        await env.DB.prepare(
-          "UPDATE push_subscriptions SET last_success_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?"
-        ).bind(subscription.id).run();
-      } else if (response.status === 404 || response.status === 410) {
-        summary.expired++;
-        await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(subscription.id).run();
-      } else {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO push_deliveries (event_key, subscription_id, status) VALUES (?, ?, 'pending')"
+      ).bind(value.eventId, subscription.id).run();
+      const claim = await env.DB.prepare(
+        "UPDATE push_deliveries SET status = 'sending', attempted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') " +
+        "WHERE event_key = ? AND subscription_id = ? AND (status IN ('pending','failed') OR (status = 'sending' AND updated_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-2 minutes'))) RETURNING status"
+      ).bind(value.eventId, subscription.id).first();
+      if (!claim) {
+        summary.skipped++;
+        continue;
+      }
+      summary.attempted++;
+      try {
+        const response = await sendWebPushNotification({
+          endpoint: subscription.endpoint,
+          p256dh: subscription.p256dh_key,
+          auth: subscription.auth_key
+        }, {
+          title: value.title.trim(),
+          body: value.body.trim(),
+          url: targetUrl,
+          tag: "poke-alert-" + value.eventId.slice(0, 80)
+        }, env);
+        if (response.ok) {
+          summary.sent++;
+          await env.DB.prepare(
+            "UPDATE push_deliveries SET status = 'sent', sent_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE event_key = ? AND subscription_id = ?"
+          ).bind(value.eventId, subscription.id).run();
+          await env.DB.prepare(
+            "UPDATE push_subscriptions SET last_success_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?"
+          ).bind(subscription.id).run();
+        } else if (response.status === 404 || response.status === 410) {
+          summary.expired++;
+          await env.DB.prepare("DELETE FROM push_subscriptions WHERE id = ?").bind(subscription.id).run();
+        } else {
+          summary.failed++;
+          await env.DB.prepare(
+            "UPDATE push_deliveries SET status = 'failed', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE event_key = ? AND subscription_id = ?"
+          ).bind(value.eventId, subscription.id).run();
+        }
+      } catch {
         summary.failed++;
+        await env.DB.prepare(
+          "UPDATE push_deliveries SET status = 'failed', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE event_key = ? AND subscription_id = ?"
+        ).bind(value.eventId, subscription.id).run();
       }
     } catch {
       summary.failed++;
