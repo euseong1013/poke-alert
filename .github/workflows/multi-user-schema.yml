@@ -4,7 +4,9 @@ on:
   pull_request:
     paths:
       - "migrations/**"
+      - "functions/**"
       - "test/multi-user-schema.test.py"
+      - "test/account-api-security.test.mjs"
       - ".github/workflows/multi-user-schema.yml"
   workflow_dispatch:
 
@@ -21,3 +23,5 @@ jobs:
           python-version: "3.12"
       - name: Test D1-compatible schema and account isolation constraints
         run: python test/multi-user-schema.test.py -v
+      - name: Test account API security
+        run: node --test test/account-api-security.test.mjs
