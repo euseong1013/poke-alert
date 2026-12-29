@@ -1012,6 +1012,17 @@ function fillList(id,items,emptyText,category) {
       li.appendChild(releaseDate);
     }
 
+    if (["tournament", "official_event"].includes(item.category || category)) {
+      for (const [key, label] of [["eventDate", "일정"], ["venue", "장소"], ["registration", "참가·신청"], ["fee", "참가비"]]) {
+        const value = typeof item[key] === "string" ? item[key].trim() : "";
+        if (!value) continue;
+        const detail = document.createElement("div");
+        detail.className = "notice-date event-detail";
+        detail.textContent = `${label}: ${value}`;
+        li.appendChild(detail);
+      }
+    }
+
     const tag = document.createElement("span");
     tag.className = ["raffle", "official_event"].includes(item.category || category)
       ? "category-tag yellow-tag"
