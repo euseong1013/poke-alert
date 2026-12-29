@@ -93,6 +93,27 @@ class MultiUserSchemaTests(unittest.TestCase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("INSERT INTO collection_visits (user_id, visit_date) VALUES ('missing', '2026-12-29')")
 
+    def test_push_subscriptions_are_account_scoped_and_cascade_on_delete(self):
+        self.db.executemany(
+            "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh_key, auth_key) VALUES (?, ?, ?, ?, ?)",
+            [
+                ("push-u1", "u1", "https://push.example/u1", "A" * 87, "B" * 22),
+                ("push-u2", "u2", "https://push.example/u2", "C" * 87, "D" * 22),
+            ],
+        )
+        self.assertEqual(
+            self.db.execute("SELECT user_id, endpoint FROM push_subscriptions ORDER BY user_id").fetchall(),
+            [("u1", "https://push.example/u1"), ("u2", "https://push.example/u2")],
+        )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh_key, auth_key) VALUES ('push-u3', 'u2', 'https://push.example/u1', 'E', 'F')"
+            )
+        self.db.execute("DELETE FROM users WHERE id='u1'")
+        self.assertEqual(
+            self.db.execute("SELECT user_id FROM push_subscriptions").fetchall(), [("u2",)]
+        )
+
     def test_delete_cascades_only_the_owners_data(self):
         self.db.executemany(
             "INSERT INTO notification_preferences (user_id) VALUES (?)", [("u1",), ("u2",)]
