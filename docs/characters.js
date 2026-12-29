@@ -359,8 +359,9 @@
       if(selectedCharacter)selectCharacter(selectedCharacter);
     }catch(_){}
   }
-  panel.querySelectorAll(".collection-character:not(:disabled)").forEach(card=>{
+  panel.querySelectorAll(".collection-character").forEach(card=>{
     card.addEventListener("click",()=>{
+      if(card.disabled)return;
       const character=characters.find(item=>item.name===card.dataset.character);
       if(character) selectCharacter(character);
     });
