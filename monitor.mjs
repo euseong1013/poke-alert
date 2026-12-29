@@ -441,7 +441,8 @@ async function main() {
         }
         const raffleEndDate = k === 'raffle' ? raffleEndDates.get(i.url) : null;
         if (raffleEndDate && raffleEndDate < now.slice(0, 10)) continue;
-        const item = { title: i.title, url: i.url, date: i.date };\n        if (['tournament', 'official_event'].includes(k) && eventDetailsByUrl.has(i.url)) Object.assign(item, eventDetailsByUrl.get(i.url));
+        const item = { title: i.title, url: i.url, date: i.date };
+        if (['tournament', 'official_event'].includes(k) && eventDetailsByUrl.has(i.url)) Object.assign(item, eventDetailsByUrl.get(i.url));
         if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
         if (k === 'raffle' && raffleEndDate) item.endDate = raffleEndDate;
         list.push(item);
