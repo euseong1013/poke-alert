@@ -123,12 +123,15 @@ browser JavaScript or commit it. Example JSON:
 ```
 
 The endpoint is server-to-server only and accepts same-origin destination URLs.
-It processes at most 500 matching subscriptions per request. The existing
-GitHub Actions monitor workflow invokes `push-send.mjs` before the Kakao sender
-for newly detected or changed card-product and raffle items. The bridge safely
-skips when its GitHub Actions secrets are absent. Tournament and official-event
-preferences are supported by the dispatch API, but their source-monitoring and
-category-specific sender pipeline are not implemented yet.
+It processes at most 500 matching subscriptions per request. The GitHub Actions monitor workflow invokes `push-send.mjs` before the Kakao sender
+for newly detected or changed card products, card raffles, card-game tournaments,
+and official-event news. The monitor classifies card-game tournament titles before
+checking release keywords, so a title such as a release-celebration tournament is
+not mistakenly displayed as a new product. Non-card raffle notices remain excluded
+from the official-event category. The bridge safely skips when its GitHub Actions
+secrets are absent. Classification is based on the official site's news category
+and title keywords; it does not yet extract verified event schedules, venues,
+registration windows, or fees from detail pages.
 
 A D1 delivery ledger records a per-event, per-device result so already
 successful deliveries are skipped on subsequent monitor runs. Failed and
