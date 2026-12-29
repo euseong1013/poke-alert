@@ -351,8 +351,10 @@ test("로그인 계정에서 삭제 확인 후 계정 삭제 API를 호출한다
   );
   await page.locator("#account-delete").click();
   await deletion;
-  await page.locator("#account-login").waitFor({ state: "hidden" });
+  await page.waitForFunction(() =>
+    document.querySelector("#account-status")?.textContent.includes("계정 기능은 보호자 검토")
+  );
   assert.equal(await page.locator("#account-delete").isVisible(), false);
-  assert.match(await page.locator("#account-status").innerText(), /계정 기능은 보호자 검토/);
+  assert.equal(await page.locator("#account-login").isVisible(), false);
   await context.close();
 });
