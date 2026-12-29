@@ -57,6 +57,9 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
 - `GET /api/auth/kakao/callback` — exchange the code server-side; never expose
   Kakao access tokens to browser JavaScript.
 - `GET /api/me` — report authentication and account-readiness state.
+- `GET /api/push/public-key` — return the public VAPID key for browser subscription.
+- `POST/DELETE /api/push/subscriptions` — register or remove the current account's device endpoint.
+- `POST /api/push/dispatch` — server-secret-protected dispatch for a selected alert category.
 - `POST /api/guardian/approve` — parent-held approval code; server-side only,
   limited to five attempts per user per 15-minute window.
 - `POST /api/consents` — versioned required terms/privacy consent.
