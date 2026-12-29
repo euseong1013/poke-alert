@@ -29,6 +29,7 @@ function authEnabled(env) {
 }
 
 async function currentReadyAccount(request, env) {
+  if (!authEnabled(env)) return { response: apiError("ACCOUNT_LOGIN_NOT_CONFIGURED", 503) };
   const user = await getAccount(request, env);
   if (!user) return { response: apiError("AUTH_REQUIRED", 401) };
   const readiness = await accountReadiness(user, env);
@@ -129,6 +130,7 @@ async function requireSameOrigin(request) {
 }
 
 async function getMe(request, env) {
+  if (!authEnabled(env)) return json({ ok: true, authenticated: false, loginEnabled: false });
   const user = await getAccount(request, env);
   if (!user) return json({ ok: true, authenticated: false, loginEnabled: authEnabled(env) });
   const readiness = await accountReadiness(user, env);
@@ -142,6 +144,7 @@ async function getMe(request, env) {
 }
 
 async function approveGuardian(request, env) {
+  if (!authEnabled(env)) return apiError("ACCOUNT_LOGIN_NOT_CONFIGURED", 503);
   const originError = await requireSameOrigin(request);
   if (originError) return originError;
   if (!env.GUARDIAN_APPROVAL_CODE || env.GUARDIAN_APPROVAL_CODE.length < 24) {
@@ -166,6 +169,7 @@ async function approveGuardian(request, env) {
 }
 
 async function saveConsents(request, env) {
+  if (!authEnabled(env)) return apiError("ACCOUNT_LOGIN_NOT_CONFIGURED", 503);
   const originError = await requireSameOrigin(request);
   if (originError) return originError;
   const user = await getAccount(request, env);
