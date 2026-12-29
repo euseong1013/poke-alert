@@ -29,6 +29,12 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
   notice have been reviewed and approved by a parent/guardian.
 - `TERMS_POLICY_VERSION` and `PRIVACY_POLICY_VERSION`: set only after the
   corresponding final policy documents are published and reviewed.
+- `VAPID_PUBLIC_KEY`: base64url-encoded uncompressed P-256 public key.
+- `VAPID_PRIVATE_KEY`: base64url-encoded 32-byte P-256 private scalar; store as a
+  Cloudflare secret and never commit it.
+- `VAPID_SUBJECT`: a monitored `mailto:` contact or HTTPS contact URL.
+- `PUSH_DISPATCH_SECRET`: random secret of at least 32 characters; store only
+  as a Cloudflare secret and in the trusted dispatching workflow's secret store.
 
 ## Activation order
 
@@ -80,8 +86,37 @@ The account-scoped subscription API is implemented in this draft branch:
 - An endpoint already owned by another account is rejected, and subscriptions
   are removed automatically when their account is deleted.
 
-This is subscription registration/storage only. VAPID key management, push
-encryption and sending, expired-endpoint cleanup, service-worker/browser
-permission UI, and real-device delivery tests remain outstanding. Keep public
-account access disabled until guardian/legal review and deployment checks are
-complete. Any VAPID private key must be stored only as a Cloudflare secret.
+The draft now includes:
+- VAPID ES256 authorization and RFC 8291 `aes128gcm` payload encryption.
+- `POST /api/push/dispatch`, protected by a server-only bearer secret. It accepts
+  `kind` (`product`, `raffle`, `tournament`, or `official_event`), a short
+  title/body, and an optional same-origin URL; it sends only to accounts whose
+  matching notification preference is enabled.
+- Expired push endpoints (HTTP 404/410) are removed automatically. Push
+  endpoints are restricted to known browser push provider hostnames.
+
+This is a tested code path, not proof of delivery to a real browser. The
+service-worker registration/permission UI, trusted workflow integration,
+Cloudflare secret configuration, D1 migration application, and real-device
+delivery tests remain outstanding. Keep public account access disabled until
+guardian/legal review and deployment checks are complete.
+
+## Protected push dispatch contract
+
+A trusted server-side workflow can call `POST /api/push/dispatch` with
+`Authorization: Bearer <PUSH_DISPATCH_SECRET>`. Never expose this secret to
+browser JavaScript or commit it. Example JSON:
+
+```json
+{
+  "kind": "product",
+  "title": "새 카드 상품 소식",
+  "body": "공식 홈페이지에 새 소식이 등록됐어요.",
+  "url": "https://your-pages-origin.example/"
+}
+```
+
+The endpoint is server-to-server only and accepts same-origin destination URLs.
+It processes at most 500 matching subscriptions per request. This endpoint is
+not yet wired to the existing monitor workflow; no live notifications are
+sent until a trusted workflow is configured and verified.
