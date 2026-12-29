@@ -9,6 +9,7 @@ const charactersJs = await readFile(new URL("../docs/characters.js", import.meta
 const tinyGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 let fixture;
 let accountFixture = { ok: true, authenticated: false, loginEnabled: false };
+let preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
 let server;
 let browser;
 let origin;
@@ -18,6 +19,11 @@ before(async () => {
     if (req.url === "/api/me") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       res.end(JSON.stringify(accountFixture));
+      return;
+    }
+    if (req.url === "/api/preferences") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(preferencesFixture));
       return;
     }
     if (req.url.startsWith("/docs/data.json")) {
@@ -264,12 +270,8 @@ test("보호자 승인 대기 계정에는 로그인 버튼 대신 보호자 확
 
 test("동의가 완료된 계정에는 계정별 알림 관심 분야를 불러온다", async () => {
   accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 0, tournament_alerts: 1, official_event_alerts: 0 } };
   const { page, context } = await openPage(sampleData());
-  await page.route("**/api/preferences", route => route.fulfill({
-    status: 200,
-    contentType: "application/json",
-    body: JSON.stringify({ ok: true, preferences: { product_alerts: 1, raffle_alerts: 0, tournament_alerts: 1, official_event_alerts: 0 } })
-  }));
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#account-preferences-row").waitFor({ state: "visible" });
   assert.equal(await page.locator('[data-account-pref="product_alerts"]').isChecked(), true);
