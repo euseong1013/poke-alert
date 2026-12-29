@@ -1342,7 +1342,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   function bytesToUrlSafe(bytes){
     let binary="";
     for(const byte of bytes)binary+=String.fromCharCode(byte);
-    return btoa(binary).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+    return btoa(binary).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
   }
   function urlSafeToBytes(value){
     const normalized=value.replace(/-/g,"+").replace(/_/g,"/");
