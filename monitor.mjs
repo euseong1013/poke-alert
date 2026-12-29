@@ -271,6 +271,7 @@ const kindOf = (title, category = '') => {
   if (card && /토너먼트|대회|리그|배틀|선발전/.test(title)) return 'tournament';
   if (card && /추첨|응모|래플|당첨/.test(title)) return 'raffle';
   if (card && /발매|출시|예약|판매|확장팩|덱 세트|카드 세트/.test(title)) return 'product';
+  if (category === '이벤트' && /추첨|응모|래플|당첨/.test(title)) return 'notice';
   if (category === '이벤트') return 'official_event';
   return 'notice';
 };
