@@ -55,6 +55,9 @@ Set these only in Cloudflare Pages project settings; never put values in Git:
   server-calculated characters.
 - `GET/PUT /api/collection` — account-scoped collection and selection.
 - `POST /api/auth/logout` — clear the HttpOnly session cookie.
+- `POST /api/account/delete` — delete the signed-in account and all account-owned
+  rows through database foreign-key cascades; Kakao app permissions must also
+  be revoked separately in Kakao account settings.
 
 All writes derive the account ID from a signed HttpOnly session. Client-supplied
 user IDs are ignored. Data endpoints remain blocked until guardian approval and
