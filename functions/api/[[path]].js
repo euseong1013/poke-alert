@@ -12,7 +12,7 @@ const OAUTH_STATE_SECONDS = 600;
 function appOrigin(env) {
   try {
     const url = new URL(env.APP_ORIGIN || "");
-    if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash) return null;
+    if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash || url.username || url.password) return null;
     return url.origin;
   } catch { return null; }
 }
@@ -117,7 +117,7 @@ async function kakaoCallback(request, env) {
       ? origin + "/?account=consent"
       : origin + "/?account=guardian";
     return redirect(location, 302, {
-      "set-cookie": [clearState, sessionCookie(sessionToken)].join(", ")
+      "set-cookie": [clearState, sessionCookie(sessionToken)]
     });
   } catch {
     return redirect(origin + "/?auth_error=account_storage", 302, { "set-cookie": clearState });
@@ -130,13 +130,14 @@ async function requireSameOrigin(request) {
 
 async function getMe(request, env) {
   const user = await getAccount(request, env);
-  if (!user) return json({ ok: true, authenticated: false });
+  if (!user) return json({ ok: true, authenticated: false, loginEnabled: authEnabled(env) });
   const readiness = await accountReadiness(user, env);
   return json({
     ok: true,
     authenticated: true,
     status: readiness.ready ? "ready" : readiness.reason.toLowerCase(),
-    guardianApproved: Number(user.guardian_approved) === 1
+    guardianApproved: Number(user.guardian_approved) === 1,
+    loginEnabled: authEnabled(env)
   });
 }
 
@@ -149,10 +150,15 @@ async function approveGuardian(request, env) {
   const user = await getAccount(request, env);
   if (!user) return apiError("AUTH_REQUIRED", 401);
   if (Number(user.guardian_approved) === 1) return json({ ok: true, guardianApproved: true });
+  const attempts = await env.DB.prepare(
+    "INSERT INTO guardian_approval_attempts (user_id, window_started_at, attempts) VALUES (?, strftime('%Y-%m-%dT%H:%M:%fZ','now'), 1) ON CONFLICT(user_id) DO UPDATE SET attempts = CASE WHEN window_started_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes') THEN 1 ELSE attempts + 1 END, window_started_at = CASE WHEN window_started_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-15 minutes') THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') ELSE window_started_at END RETURNING attempts"
+  ).bind(user.id).first();
+  if (Number(attempts?.attempts || 0) > 5) return apiError("GUARDIAN_APPROVAL_RATE_LIMITED", 429);
   const body = await readJson(request);
   if (body.error) return apiError(body.error, 400);
   const code = typeof body.value.code === "string" ? body.value.code : "";
   if (!constantTimeEqual(code, env.GUARDIAN_APPROVAL_CODE)) return apiError("GUARDIAN_APPROVAL_INVALID", 403);
+  await env.DB.prepare("DELETE FROM guardian_approval_attempts WHERE user_id = ?").bind(user.id).run();
   await env.DB.prepare(
     "UPDATE users SET guardian_approved = 1, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?"
   ).bind(user.id).run();
