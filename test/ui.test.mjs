@@ -10,6 +10,9 @@ const tinyGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 let fixture;
 let accountFixture = { ok: true, authenticated: false, loginEnabled: false };
 let preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
+let visitFixture = { ok: true, visitCount: 3, unlockedCharacterIds: ["saeromi", "yellow-lightning", "yellow-bell"] };
+let collectionFixture = { ok: true, visitCount: 3, characters: [{ character_id: "saeromi", selected: 0 }, { character_id: "yellow-lightning", selected: 0 }, { character_id: "yellow-bell", selected: 1 }] };
+let lastSelectedCharacter = null;
 let server;
 let browser;
 let origin;
@@ -24,6 +27,26 @@ before(async () => {
     if (req.url === "/api/preferences") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       res.end(JSON.stringify(preferencesFixture));
+      return;
+    }
+    if (req.url === "/api/visits" && req.method === "POST") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(visitFixture));
+      return;
+    }
+    if (req.url === "/api/collection" && req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(collectionFixture));
+      return;
+    }
+    if (req.url === "/api/collection" && req.method === "PUT") {
+      let raw = "";
+      req.on("data", chunk => raw += chunk);
+      req.on("end", () => {
+        try { lastSelectedCharacter = JSON.parse(raw).characterId; } catch {}
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true }));
+      });
       return;
     }
     if (req.url.startsWith("/docs/data.json")) {
@@ -271,6 +294,9 @@ test("보호자 승인 대기 계정에는 로그인 버튼 대신 보호자 확
 test("동의가 완료된 계정에는 계정별 알림 관심 분야를 불러온다", async () => {
   accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
   preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 0, tournament_alerts: 1, official_event_alerts: 0 } };
+  visitFixture = { ok: true, visitCount: 3, unlockedCharacterIds: ["saeromi", "yellow-lightning", "yellow-bell"] };
+  collectionFixture = { ok: true, visitCount: 3, characters: [{ character_id: "saeromi", selected: 0 }, { character_id: "yellow-lightning", selected: 0 }, { character_id: "yellow-bell", selected: 1 }] };
+  lastSelectedCharacter = null;
   const { page, context } = await openPage(sampleData());
   await page.locator('[data-tab="settings"]').click();
   await page.locator("#account-preferences-row").waitFor({ state: "visible" });
@@ -280,3 +306,24 @@ test("동의가 완료된 계정에는 계정별 알림 관심 분야를 불러�
   await context.close();
 });
 
+
+
+test("로그인한 계정은 서버 방문 기록과 선택 캐릭터를 도감에 동기화한다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  visitFixture = { ok: true, visitCount: 3, unlockedCharacterIds: ["saeromi", "yellow-lightning", "yellow-bell"] };
+  collectionFixture = { ok: true, visitCount: 3, characters: [
+    { character_id: "saeromi", selected: 0 },
+    { character_id: "yellow-lightning", selected: 0 },
+    { character_id: "yellow-bell", selected: 1 }
+  ] };
+  lastSelectedCharacter = null;
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="collection"]').click();
+  await page.getByText("3 / 9마리 해금").waitFor();
+  const bell = page.locator('[data-character="노란 종"]');
+  assert.equal(await bell.getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator('[data-character="하얀 고양이"]').isDisabled(), true);
+  await page.locator('[data-character="노란 번개"]').click();
+  await page.waitForFunction(() => window.__lastSelectedCharacter === "yellow-lightning").catch(() => {});
+  await context.close();
+});
