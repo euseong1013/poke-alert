@@ -799,6 +799,7 @@ body[data-page="home"] #page-view-heading{display:none!important}
     <div class="setting-options">
       <button type="button" class="setting-choice" id="account-login" hidden>카카오로 로그인</button>
       <button type="button" class="setting-choice" id="account-logout" hidden>로그아웃</button>
+      <button type="button" class="setting-choice" id="account-delete" hidden>계정 삭제</button>
     </div>
     <form id="guardian-approval-form" hidden>
       <small>보호자와 함께 확인하는 개발용 잠금 단계입니다. 승인 코드 입력만으로 법정대리인 본인 확인이나 법적 동의가 완료되는 것은 아니며, 정식 운영 전 별도의 적법한 확인 절차가 필요합니다.</small>
@@ -1243,6 +1244,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   const accountStatus=$("account-status");
   const accountLogin=$("account-login");
   const accountLogout=$("account-logout");
+  const accountDelete=$("account-delete");
   const guardianForm=$("guardian-approval-form");
   const consentForm=$("account-consent-form");
   const accountError=$("account-error");
@@ -1267,6 +1269,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       consentForm.hidden=true;
       accountPreferences.hidden=true;
       accountLogout.hidden=!data.authenticated;
+      accountDelete.hidden=!data.authenticated;
       accountLogin.hidden=!!data.authenticated||!data.loginEnabled;
       if(!data.authenticated){
         accountStatus.textContent=data.loginEnabled
@@ -1301,6 +1304,14 @@ document.addEventListener("DOMContentLoaded",()=>{
   accountLogout?.addEventListener("click",async()=>{
     try{await accountRequest("/api/auth/logout",{method:"POST"});await refreshAccount();}
     catch(_){accountMessage("로그아웃에 실패했어요. 다시 시도해 주세요.");}
+  });
+  accountDelete?.addEventListener("click",async()=>{
+    if(!window.confirm("POKÉ ALERT 계정을 삭제할까요? 이 계정의 도감, 방문 기록, 알림 설정과 동의 기록이 삭제됩니다. 카카오 계정 자체는 삭제되지 않으며, 카카오 연결 권한은 별도로 해제해야 해요."))return;
+    try{
+      await accountRequest("/api/account/delete",{method:"POST"});
+      accountMessage("POKÉ ALERT 계정 데이터가 삭제됐어요. 카카오 연결 권한은 카카오 계정 설정에서 별도로 해제해 주세요.");
+      await refreshAccount();
+    }catch(_){accountMessage("계정을 삭제하지 못했어요. 다시 시도해 주세요.");}
   });
   guardianForm?.addEventListener("submit",async event=>{
     event.preventDefault();
