@@ -323,7 +323,11 @@ test("로그인한 계정은 서버 방문 기록과 선택 캐릭터를 도감�
   const bell = page.locator('[data-character="노란 종"]');
   assert.equal(await bell.getAttribute("aria-pressed"), "true");
   assert.equal(await page.locator('[data-character="하얀 고양이"]').isDisabled(), true);
+  const selectionRequest = page.waitForRequest(request =>
+    request.url().endsWith("/api/collection") && request.method() === "PUT"
+  );
   await page.locator('[data-character="노란 번개"]').click();
-  await page.waitForFunction(() => window.__lastSelectedCharacter === "yellow-lightning").catch(() => {});
+  const request = await selectionRequest;
+  assert.deepEqual(JSON.parse(request.postData()), { characterId: "yellow-lightning" });
   await context.close();
 });
