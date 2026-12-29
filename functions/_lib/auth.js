@@ -39,7 +39,10 @@ export async function verifySession(token, secret, nowSeconds = Math.floor(Date.
     const valid = await crypto.subtle.verify("HMAC", await hmacKey(secret), fromBase64Url(parts[1]), encoder.encode(parts[0]));
     if (!valid) return null;
     const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[0])));
-    if (payload.iss !== "poke-alert" || typeof payload.sub !== "string" || !payload.sub || !Number.isInteger(payload.exp) || payload.exp <= nowSeconds) return null;
+    if (payload.iss !== "poke-alert" || typeof payload.sub !== "string" || !payload.sub ||
+        !Number.isInteger(payload.iat) || payload.iat > nowSeconds + 60 ||
+        !Number.isInteger(payload.exp) || payload.exp <= nowSeconds ||
+        payload.exp <= payload.iat || payload.exp - payload.iat > SESSION_SECONDS) return null;
     return { userId: payload.sub, expiresAt: payload.exp };
   } catch {
     return null;
