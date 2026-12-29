@@ -106,7 +106,7 @@ function sampleData(overrides = {}) {
     kakao: { state: "connected", checkedAt: "2026-12-12T01:04:32.480Z" },
     products: [{ title: "테스트 신상품", url: "https://example.com/product", date: "2026년 12월 14일" }],
     raffles: [{ title: "테스트 추첨", url: "https://example.com/event", date: "2026년 12월 14일" }],
-    tournaments: [{ title: "테스트 카드 대회", url: "https://example.com/tournament", date: "2026년 12월 15일" }],
+    tournaments: [{ title: "테스트 카드 대회", url: "https://example.com/tournament", date: "2026년 12월 15일", eventDate: "2026년 12월 27일 14시", venue: "포켓몬 카드샵 송도", registration: "온라인 예약", fee: "무료" }],
     officialEvents: [{ title: "테스트 공식 이벤트", url: "https://example.com/official-event", date: "2026년 12월 16일" }],
     schedule: [{ title: "예정 일정", date: "2027년 1월 3일", url: "https://example.com/schedule" }],
     ...overrides
@@ -141,6 +141,10 @@ test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다",
   assert.equal(await page.locator("#raffles .notice-item").count(), 3);
   assert.match(await page.locator("#raffles").innerText(), /카드 대회/);
   assert.match(await page.locator("#raffles").innerText(), /공식 이벤트/);
+  assert.match(await page.locator("#raffles").innerText(), /일정: 2026년 12월 27일 14시/);
+  assert.match(await page.locator("#raffles").innerText(), /장소: 포켓몬 카드샵 송도/);
+  assert.match(await page.locator("#raffles").innerText(), /참가·신청: 온라인 예약/);
+  assert.match(await page.locator("#raffles").innerText(), /참가비: 무료/);
   await page.locator('[data-tab="schedule"]').click();
   assert.equal(await page.locator("#schedulePanel").isVisible(), true);
   assert.equal(await page.locator("#schedule .schedule-item").count(), 1);
