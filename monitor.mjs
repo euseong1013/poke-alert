@@ -11,7 +11,7 @@ const DATA = process.env.MONITOR_DATA || 'docs/data.json'; // 설정이 없으�
 const STATE = process.env.MONITOR_STATE || 'data/state.json'; // 설정이 없으면 기존 경로
 const CATS = ['카드 게임', '애니 & 영화', '애니메이션', '게임', '상품', '이벤트', '뉴스'];
 // 알림(pending)을 만드는 종류. notice(일반 공지 등)는 감지해서 기록만 하고 알림은 만들지 않습니다.
-const ALERT_KINDS = new Set(['product', 'raffle']);
+const ALERT_KINDS = new Set(['product', 'raffle', 'tournament', 'official_event']);
 const PRODUCT_RETENTION_DAYS = 14;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -26,7 +26,7 @@ const text = h => h
   .replace(/\s+/g, ' ').trim();
 
 // ── 파일 읽기: 손상된 파일은 절대 덮어쓰지 않습니다 ─────────────────────
-const defaultData = () => ({ updatedAt: null, monitor: { state: 'idle' }, kakao: { state: 'not_connected' }, products: [], raffles: [], schedule: [] });
+const defaultData = () => ({ updatedAt: null, monitor: { state: 'idle' }, kakao: { state: 'not_connected' }, products: [], raffles: [], tournaments: [], officialEvents: [], schedule: [] });
 const defaultState = () => ({ seen: {}, pending: [], errors: [] });
 
 function checkData(d) {
@@ -266,9 +266,12 @@ function parseList(html) {
 // 카드 관련 글(분류가 '카드 게임'이거나 제목에 '카드')만 상품/추첨으로 봅니다. 나머지는 notice.
 const isCard = (title, category) => category === '카드 게임' || /카드/.test(title);
 const kindOf = (title, category = '') => {
-  if (!isCard(title, category)) return 'notice';
-  if (/추첨|응모|래플|당첨/.test(title)) return 'raffle';
-  if (/발매|출시|예약|판매|확장팩|덱 세트|카드 세트/.test(title)) return 'product';
+  const card = isCard(title, category);
+  // 카드 게임 대회 제목에 '발매 기념'이 들어가도 상품으로 잘못 분류하지 않도록 대회를 먼저 판별합니다.
+  if (card && /토너먼트|대회|리그|배틀|선발전/.test(title)) return 'tournament';
+  if (card && /추첨|응모|래플|당첨/.test(title)) return 'raffle';
+  if (card && /발매|출시|예약|판매|확장팩|덱 세트|카드 세트/.test(title)) return 'product';
+  if (category === '이벤트') return 'official_event';
   return 'notice';
 };
 
@@ -420,7 +423,7 @@ async function main() {
       }
       return list.slice(0, 6);
     };
-    Object.assign(data, { updatedAt: now, monitor: { state: 'ok' }, products: by('product'), raffles: by('raffle') });
+    Object.assign(data, { updatedAt: now, monitor: { state: 'ok' }, products: by('product'), raffles: by('raffle'), tournaments: by('tournament'), officialEvents: by('official_event') });
     st = work;
     console.log(`소식 ${items.length}개 확인${baseline ? ' (첫 실행: 기준선 저장)' : ''}, 알림 대기 ${st.pending.length}건${noticeOnly ? ` (새 일반 공지 ${noticeOnly}건은 감지만 하고 알림 제외)` : ''}`);
   } catch (e) {
