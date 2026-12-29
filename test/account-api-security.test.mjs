@@ -56,6 +56,15 @@ test("account data stays blocked until guardian approval and both reviewed polic
   assert.equal(noPolicies.reason, "POLICY_REVIEW_REQUIRED");
 });
 
+test("Kakao account creation stays disabled until reviewed policy versions are configured", async () => {
+  const source = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
+  const gate = source.match(/function authEnabled\(env\) \{([\s\S]*?)\n\}/)?.[1] || "";
+  assert.match(gate, /ACCOUNT_POLICIES_APPROVED === "true"/);
+  assert.match(gate, /TERMS_POLICY_VERSION/);
+  assert.match(gate, /PRIVACY_POLICY_VERSION/);
+  assert.match(source, /if \(!authEnabled\(env\)\) return apiError\("ACCOUNT_LOGIN_NOT_CONFIGURED", 503\)/);
+});
+
 test("API derives ownership from the verified session and rate-limits guardian approval", async () => {
   const source = await readFile(new URL("../functions/api/[[path]].js", import.meta.url), "utf8");
   assert.match(source, /getAccount\(request, env\)/);
