@@ -323,11 +323,11 @@ function eventDetailsFromHtml(html) {
   const stop = Object.values(labels).flat().join('|');
   const result = {};
   for (const [key, candidates] of Object.entries(labels)) {
-    const re = new RegExp('(?:^|\\\\s)(?:' + candidates.join('|') + ')\\\\s*[:：]?\\\\s*(.{1,180}?)(?=\\\\s+(?:' + stop + ')\\\\s*[:：]?|$)', 'i');
+    const re = new RegExp('(?:^|\\s)(?:' + candidates.join('|') + ')\\s*[:：]?\\s*(.{1,180}?)(?=\\s+(?:' + stop + ')\\s*[:：]?|$)', 'i');
     const match = body.match(re);
     if (!match) continue;
     const value = match[1].replace(/^[：:·\\s]+|[\\s·]+$/g, '').trim();
-    if (!value || value.length > 160 || /^(?:-+|미정|추후\\s*공지|해당\\s*없음)$/i.test(value)) continue;
+    if (!value || value.length > 160 || /^(?:-+|미정|추후\s*공지|해당\s*없음)$/i.test(value)) continue;
     result[key] = value;
   }
   return Object.keys(result).length ? result : null;
