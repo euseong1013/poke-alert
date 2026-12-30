@@ -111,6 +111,13 @@
       "date": "2026년 12월 23일",
       "modified": null,
       "firstSeen": "2026-12-23T07:54:57.349Z"
+    },
+    "https://pokemoncard.co.kr/card/1016": {
+      "title": "포켓몬 카드 게임 주변 상품「MORNING SUN」시리즈 발매!",
+      "kind": "product",
+      "date": "2026년 12월 30일",
+      "modified": null,
+      "firstSeen": "2026-12-30T03:40:23.430Z"
     }
   },
   "pending": [],
@@ -119,6 +126,10 @@
     {
       "id": "new|https://www.pokemonkorea.co.kr/M7_tournament",
       "at": "2026-12-22T07:55:39.071Z"
+    },
+    {
+      "id": "new|https://pokemoncard.co.kr/card/1016",
+      "at": "2026-12-30T03:40:30.803Z"
     }
   ]
 }
