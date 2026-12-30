@@ -468,6 +468,18 @@ export default {
         )) &&
         (!item.releaseDate || isValidDateOnly(item.releaseDate)) &&
         (!item.endDate || isValidDateOnly(item.endDate)) &&
+        (item.eventDetails === undefined || (
+          (item.kind === "tournament" || item.kind === "official_event") &&
+          item.eventDetails && typeof item.eventDetails === "object" &&
+          !Array.isArray(item.eventDetails) &&
+          Object.keys(item.eventDetails).length >= 1 &&
+          Object.keys(item.eventDetails).every(key =>
+            ["schedule", "venue", "registration", "fee"].includes(key) &&
+            typeof item.eventDetails[key] === "string" &&
+            item.eventDetails[key].trim().length > 0 &&
+            item.eventDetails[key].length <= 160
+          )
+        )) &&
         isOfficialAnnouncement(item)
       );
       if (!valid) return json({ error: "invalid_announcement" }, 400);
@@ -500,14 +512,14 @@ export default {
           const sourceKey = await sha256(`${category}|${sourceIdentity}`);
           const id = await sha256(`announcement|${sourceKey}`);
           statements.push(env.DB.prepare(
-            "INSERT INTO announcements (id, source_key, title, url, kind, category, published_at, release_date, application_end_at, active) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1) " +
+            "INSERT INTO announcements (id, source_key, title, url, kind, category, published_at, release_date, application_end_at, event_details, active) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1) " +
             "ON CONFLICT(source_key) DO UPDATE SET title = excluded.title, url = excluded.url, " +
             "published_at = excluded.published_at, release_date = excluded.release_date, " +
-            "application_end_at = excluded.application_end_at, active = 1, " +
+            "application_end_at = excluded.application_end_at, event_details = excluded.event_details, active = 1, " +
             "updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
           ).bind(id, sourceKey, item.title.trim(), item.url, legacyKind, category, published.toISOString(),
-            item.releaseDate || null, item.endDate || null));
+            item.releaseDate || null, item.endDate || null, item.eventDetails ? JSON.stringify(item.eventDetails) : null));
           // Queue once per eligible account; the unique user/announcement key prevents duplicates.
           deliveryItems.push({ id, kind: category });
         }
@@ -1154,13 +1166,23 @@ export default {
         }
         const query = kind
           ? env.DB.prepare(
-              "SELECT id, title, url, COALESCE(category, kind) AS kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 AND COALESCE(category, kind) = ? ORDER BY published_at DESC LIMIT ?"
+              "SELECT id, title, url, COALESCE(category, kind) AS kind, published_at, release_date, application_end_at, event_details FROM announcements WHERE active = 1 AND COALESCE(category, kind) = ? ORDER BY published_at DESC LIMIT ?"
             ).bind(kind, limit)
           : env.DB.prepare(
-              "SELECT id, title, url, COALESCE(category, kind) AS kind, published_at, release_date, application_end_at FROM announcements WHERE active = 1 ORDER BY published_at DESC LIMIT ?"
+              "SELECT id, title, url, COALESCE(category, kind) AS kind, published_at, release_date, application_end_at, event_details FROM announcements WHERE active = 1 ORDER BY published_at DESC LIMIT ?"
             ).bind(limit);
         const result = await query.all();
-        return json({ announcements: (result.results || []).filter(isOfficialAnnouncement) }, 200, origin);
+        const announcements = (result.results || []).filter(isOfficialAnnouncement).map(item => {
+          let event_details = null;
+          if (typeof item.event_details === "string") {
+            try {
+              const parsed = JSON.parse(item.event_details);
+              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) event_details = parsed;
+            } catch { /* ignore malformed legacy detail payload */ }
+          }
+          return { ...item, event_details };
+        });
+        return json({ announcements }, 200, origin);
       } catch {
         return json({ error: "service_unavailable" }, 503, origin);
       }
