@@ -32,8 +32,65 @@ function makeEnv(rows = []) {
     success: true,
     meta: { changes: 1 },
   }));
-  return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
+  return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
+
+test("Kakao login is fail-closed until both account approval flags and policy versions are present", async () => {
+  const { env, calls } = makeEnv();
+  env.KAKAO_REST_API_KEY = "test-rest-key";
+  env.KAKAO_REDIRECT_URI = "https://api.example.test/auth/kakao/callback";
+
+  env.ACCOUNT_AUTH_ENABLED = "false";
+  let response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0, "disabled login must not create OAuth state");
+
+  env.ACCOUNT_AUTH_ENABLED = "true";
+  env.ACCOUNT_POLICIES_APPROVED = "false";
+  response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0, "unapproved policies must keep OAuth disabled");
+
+  env.ACCOUNT_POLICIES_APPROVED = "true";
+  delete env.PRIVACY_VERSION;
+  response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 503, "missing policy versions must fail closed");
+  assert.equal(calls.length, 0);
+
+  env.PRIVACY_VERSION = "1.0";
+  response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("location"), /^https:\/\/kauth\.kakao\.com\/oauth\/authorize/);
+  assert.equal(calls.some(call => call.sql.includes("INSERT INTO oauth_states")), true);
+});
+
+test("disabled account access blocks callbacks and existing sessions without touching account data", async () => {
+  const { env, calls } = makeEnv();
+  env.ACCOUNT_AUTH_ENABLED = "false";
+
+  const callback = await worker.fetch(
+    new Request("https://api.example.test/auth/kakao/callback?code=test-code&state=" + "a".repeat(64), {
+      headers: { Cookie: "__Host-poke_oauth_state=" + "a".repeat(64) },
+    }),
+    env,
+  );
+  assert.equal(callback.status, 302);
+  assert.match(callback.headers.get("location"), /login=unavailable/);
+  assert.match(callback.headers.get("set-cookie"), /__Host-poke_oauth_state=;.*Max-Age=0/);
+
+  const session = await worker.fetch(
+    new Request("https://api.example.test/api/v1/session", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "8".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(session.status, 401);
+  assert.deepEqual(await session.json(), { error: "unauthorized" });
+  assert.equal(calls.length, 0, "disabled account access must not query session or consent records");
+});
 
 test("API bounds streamed preference request bodies before JSON parsing", async () => {
   const { env, calls } = makeEnv();
