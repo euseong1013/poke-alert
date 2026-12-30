@@ -43,7 +43,7 @@ test("consent history returns only the latest minimized consent fields for the a
   const response = await worker.fetch(new Request(
     "https://api.example.test/api/v1/consents",
     { headers: { Cookie: `__Host-poke_session=${token}` } },
-  ), { DB });
+  ), { DB, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" });
 
   assert.equal(response.status, 200);
   const body = await response.json();
