@@ -306,6 +306,14 @@ export default function App() {
             const publishedDate = /^\d{4}-\d{2}-\d{2}/.test(item.published_at) ? item.published_at.slice(0, 10) : '';
             const releaseDate = item.release_date && /^\d{4}-\d{2}-\d{2}/.test(item.release_date) ? item.release_date.slice(0, 10) : undefined;
             const applicationEnd = item.application_end_at && /^\d{4}-\d{2}-\d{2}/.test(item.application_end_at) ? item.application_end_at.slice(0, 10) : undefined;
+            const eventDetails = item.event_details && typeof item.event_details === 'object' ? item.event_details : null;
+            const detailLabels = [
+              ['schedule', '일정'], ['venue', '장소'],
+              ['registration', '참가·신청'], ['fee', '참가비'],
+            ] as const;
+            const verifiedDetails = detailLabels
+              .filter(([key]) => typeof eventDetails?.[key] === 'string' && eventDetails[key]!.trim())
+              .map(([key, label]) => `${label}: ${eventDetails![key]}`);
             return {
               id: item.id, kind: isProduct ? 'product' : 'event',
               category: isProduct ? 'official' : item.kind === 'raffle' ? 'raffle' : item.kind === 'tournament' ? 'tournament' : 'official_event',
@@ -314,10 +322,10 @@ export default function App() {
               summary: isProduct ? '포켓몬코리아 공식 신상품 안내입니다. 상품 구성과 발매 세부 정보는 원문에서 확인해 주세요.'
                 : '포켓몬코리아 공식 일정 안내입니다. 날짜와 참여 조건은 공식 원문에서 확인해 주세요.',
               publishedDate,
-              eventDateLabel: releaseDate ? '발매일 ' + releaseDate : applicationEnd ? '응모 마감 ' + applicationEnd : '공식 공지 확인',
+              eventDateLabel: releaseDate ? '발매일 ' + releaseDate : applicationEnd ? '응모 마감 ' + applicationEnd : eventDetails?.schedule ? eventDetails.schedule : '공식 공지 확인',
               calendarDate: releaseDate || applicationEnd,
               status: 'info', statusLabel: '공식 안내',
-              details: ['세부 상품 정보와 일정은 공식 원문에서 확인해 주세요.'],
+              details: verifiedDetails.length ? verifiedDetails : ['세부 정보는 공식 원문에서 확인해 주세요.'],
               sourceName: '포켓몬코리아 공식', sourceUrl: item.url, characterId: 'saeromi',
             };
           });
