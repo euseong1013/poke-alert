@@ -29,7 +29,7 @@ function envWithTwoAccounts() {
     },
   };
   return {
-    env: { DB, ALLOWED_ORIGINS: origin },
+    env: { DB, ALLOWED_ORIGINS: origin, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" },
     deletedUsers,
   };
 }
