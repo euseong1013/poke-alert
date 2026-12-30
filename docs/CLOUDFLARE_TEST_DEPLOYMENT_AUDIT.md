@@ -17,7 +17,7 @@
 
 ## 배포 기록과 브랜치 미리보기의 중요한 차이
 
-PR #42의 최신 커밋 `2ac2c387d9424994861ef6b63b8354aa9cc4d0f7`에 대해 Cloudflare Pages 봇이 **Deploy successful**을 기록했습니다.
+PR #42의 최신 커밋 `01665596ba2b9666f3b2b98c8fda21050b62a954`에 대해 Cloudflare Pages 봇이 **Deploy successful**을 기록했습니다.
 
 - PR: https://github.com/euseong1013/poke-alert/pull/42
 - 브랜치 미리보기: https://feat-verified-event-calendar.poke-alert-test.pages.dev
@@ -66,3 +66,24 @@ npx wrangler d1 execute poke-alert-test-db --remote --command "SELECT name FROM 
 - [ ] 계정 격리·실제 OAuth·실제 기기 푸시 검증은 승인된 테스트 환경에서 별도로 수행
 
 GitHub Pages는 정적 화면을 제공할 수 있지만 Pages Functions를 실행하지 않으므로, GitHub Pages 주소에서 계정 API·OAuth가 작동한다고 간주하면 안 됩니다. 이 문서는 설정 대조용 기록이며, 원격 D1 적용·실서비스 배포·법률 검토를 대신하지 않습니다.
+
+
+## PR 스택 간 아키텍처 충돌 점검 (2026-12-30)
+
+열린 PR #38~#42의 실제 base/head 관계와 설정 파일을 다시 대조했습니다.
+
+- PR #38 → #39 → #41 → #42는 계정 도감 연동, 공식 소식 수집, 행사 상세, 달력 날짜 기능을 순서대로 쌓는 체인입니다. PR #42의 base는 PR #41의 head 브랜치입니다.
+- PR #40은 위 체인에 연결되지 않고 `main`을 base로 하는 별도 구현입니다. 자체 `wrangler.toml`, `functions/api/[[path]].js`, `migrations/`를 사용합니다.
+- PR #42의 현재 통합 경로는 `wrangler.jsonc`, `functions/[[path]].js`, `workers/api/src/index.js`, `workers/api/migrations/`를 사용합니다.
+- 두 경로는 API 라우팅, 마이그레이션 디렉터리와 파일 체계가 다르므로 PR #40을 현재 체인에 그대로 병합하거나 두 설정 파일을 동시에 활성화하면 안 됩니다. 특히 PR #40의 별도 마이그레이션을 현재 D1에 추가 적용하지 않습니다.
+
+### PR #40 처리 원칙
+
+PR #40은 다인용 기능의 대체 구현/비교 자료로만 보류합니다. 현재 통합 체인의 기능을 보강할 필요가 있으면 코드와 테스트를 항목별로 검토해 현재 Worker 기반 경로에 필요한 변경만 이식해야 합니다. PR #40 자체의 병합, base 변경, D1 마이그레이션 적용은 별도 검토와 명시적 승인이 필요합니다.
+
+### 최신 자동 검증 상태
+
+- PR #42 head: `01665596ba2b9666f3b2b98c8fda21050b62a954`
+- PR #42는 Draft / open 상태이며 아직 병합되지 않았습니다.
+- 이 head SHA에 연결된 GitHub Actions run `52743143754`의 결론은 `success`입니다.
+- Cloudflare Pages 봇의 Deploy successful 기록은 이 커밋의 미리보기 배포 성공을 나타냅니다. 실제 D1 연결, API 런타임, OAuth, 두 계정 간 격리, 실기기 푸시 검증을 뜻하지는 않습니다.
