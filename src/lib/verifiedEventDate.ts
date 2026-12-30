@@ -6,8 +6,8 @@ export function parseVerifiedEventCalendarDate(value: unknown): string | undefin
   if (typeof value !== 'string' || !value.trim()) return undefined;
 
   const text = value.trim();
-  const korean = text.match(/(?:^|[^0-9])(\\d{4})\\s*년\\s*(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일/);
-  const numeric = text.match(/(?:^|[^0-9])(\\d{4})[-./]\\s*(\\d{1,2})[-./]\\s*(\\d{1,2})(?!\\d)/);
+  const korean = text.match(/(?:^|[^0-9])(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  const numeric = text.match(/(?:^|[^0-9])(\d{4})[-./]\s*(\d{1,2})[-./]\s*(\d{1,2})(?!\d)/);
   const match = korean ?? numeric;
   if (!match) return undefined;
 
@@ -23,5 +23,5 @@ export function parseVerifiedEventCalendarDate(value: unknown): string | undefin
     return undefined;
   }
 
-  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  return \`\${String(year).padStart(4, '0')}-\${String(month).padStart(2, '0')}-\${String(day).padStart(2, '0')}\`;
 }
