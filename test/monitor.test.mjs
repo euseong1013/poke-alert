@@ -688,6 +688,47 @@ test('32. 응모 마감일이 지난 추첨은 숨기고, 진행 중이거나 �
   ok(!raffles.some(x => x.url === NEWS(52001)), '마감된 응모는 숨겨야 함');
 });
 
+test('33. 공식 대회·이벤트 상세 페이지에서 명시된 일정·장소·참가 방법·참가비만 추출한다', () => {
+  const sb = sandbox();
+  const event = {
+    href: '/news/2/53001',
+    title: '포켓몬 카드 게임 공식 토너먼트 안내',
+    cat: '카드 게임',
+    date: '2026년 12월 20일',
+  };
+  const details = {
+    [NEWS(53001)]: '<p>일정: 2026년 12월 27일 14:00</p><p>장소: 포켓몬 카드샵 송도</p><p>참가 방법: 온라인 예약 12월 22일~26일</p><p>참가비: 무료</p>',
+  };
+  setFixture(sb, { items: [event], details, robots: 'User-agent: *\\nAllow: /news/' });
+  eq(run(sb).code, 0);
+  const item = readJson(sb.data).tournaments[0];
+  eq(item.eventDetails, {
+    schedule: '2026년 12월 27일 14:00',
+    venue: '포켓몬 카드샵 송도',
+    registration: '온라인 예약 12월 22일~26일',
+    fee: '무료',
+  });
+});
+
+test('34. 공식 이벤트 상세 정보가 없는 필드는 임의로 채우지 않는다', () => {
+  const sb = sandbox();
+  const event = {
+    href: '/news/2/53002',
+    title: '포켓몬 공식 체험 행사 안내',
+    cat: '이벤트',
+    date: '2026년 12월 20일',
+  };
+  setFixture(sb, {
+    items: [event],
+    details: { [NEWS(53002)]: '<p>장소: 포켓몬 센터</p><p>참가 방법: 현장 접수</p>' },
+    robots: 'User-agent: *\\nAllow: /news/',
+  });
+  eq(run(sb).code, 0);
+  const item = readJson(sb.data).officialEvents[0];
+  eq(item.eventDetails, { venue: '포켓몬 센터', registration: '현장 접수' });
+  ok(!('schedule' in item.eventDetails) && !('fee' in item.eventDetails), '없는 값은 생략');
+});
+
 // ── 실행 ────────────────────────────────────────────────
 let failed = 0, skipped = 0;
 for (const t of tests) {
