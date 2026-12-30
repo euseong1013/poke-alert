@@ -371,11 +371,15 @@ async function main() {
       if (!sameElsewhere && ALERT_KINDS.has(kind) && /pokemonkorea\.co\.kr\/news\//.test(it.url) && detail < 6 && allowedBy(rules, it.url)) {
         if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
         detail++;
-        const detailHtml = await getPage(it.url);
-        modified = modifiedDateFromHtml(detailHtml) ?? modified;
-        if (kind === 'tournament' || kind === 'official_event') {
-          const eventDetails = eventDetailsFromHtml(detailHtml);
-          if (eventDetails) eventDetailsByUrl.set(it.url, eventDetails);
+        try {
+          const detailHtml = await getPage(it.url);
+          modified = modifiedDateFromHtml(detailHtml) ?? modified;
+          if (kind === 'tournament' || kind === 'official_event') {
+            const eventDetails = eventDetailsFromHtml(detailHtml);
+            if (eventDetails) eventDetailsByUrl.set(it.url, eventDetails);
+          }
+        } catch (e) {
+          console.warn(`[상세 정보] 조회 실패: ${it.url} — ${e.message}`);
         }
       }
       if (!old) {
