@@ -58,6 +58,8 @@ test("preference reads are isolated by the authenticated user for two accounts",
   const env = {
     DB,
     ALLOWED_ORIGINS: ORIGIN,
+    ACCOUNT_AUTH_ENABLED: "true",
+    ACCOUNT_POLICIES_APPROVED: "true",
     TERMS_VERSION: "1.0",
     PRIVACY_VERSION: "1.0",
   };
@@ -95,6 +97,8 @@ test("preference reads do not expose data when required consent is missing", asy
   const env = {
     DB,
     ALLOWED_ORIGINS: ORIGIN,
+    ACCOUNT_AUTH_ENABLED: "true",
+    ACCOUNT_POLICIES_APPROVED: "true",
     TERMS_VERSION: "1.0",
     PRIVACY_VERSION: "1.0",
   };
@@ -111,6 +115,8 @@ test("client-supplied account identifiers cannot switch the authenticated accoun
   const env = {
     DB,
     ALLOWED_ORIGINS: ORIGIN,
+    ACCOUNT_AUTH_ENABLED: "true",
+    ACCOUNT_POLICIES_APPROVED: "true",
     TERMS_VERSION: "1.0",
     PRIVACY_VERSION: "1.0",
   };
@@ -143,6 +149,8 @@ test("client-supplied account identifiers cannot switch delivery history to anot
   const env = {
     DB,
     ALLOWED_ORIGINS: ORIGIN,
+    ACCOUNT_AUTH_ENABLED: "true",
+    ACCOUNT_POLICIES_APPROVED: "true",
     TERMS_VERSION: "1.0",
     PRIVACY_VERSION: "1.0",
   };
