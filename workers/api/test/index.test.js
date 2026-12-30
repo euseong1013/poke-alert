@@ -87,8 +87,8 @@ test("disabled account access blocks callbacks and existing sessions without tou
     }),
     env,
   );
-  assert.equal(session.status, 401);
-  assert.deepEqual(await session.json(), { error: "unauthorized" });
+  assert.equal(session.status, 200);
+  assert.deepEqual(await session.json(), { authenticated: false });
   assert.equal(calls.length, 0, "disabled account access must not query session or consent records");
 });
 
@@ -1051,6 +1051,10 @@ test("Kakao callback never issues a session when atomic account initialization f
   try {
     const env = {
       DB,
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
+      TERMS_VERSION: "1.0",
+      PRIVACY_VERSION: "1.0",
       KAKAO_REST_API_KEY: "test-rest-key",
       KAKAO_CLIENT_SECRET: "test-client-secret",
       KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
@@ -1596,6 +1600,10 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     const env = {
       DB,
       ALLOWED_ORIGINS: "https://euseong1013.github.io",
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
+      TERMS_VERSION: "1.0",
+      PRIVACY_VERSION: "1.0",
       KAKAO_REST_API_KEY: "test-rest-key",
       KAKAO_CLIENT_SECRET: "test-client-secret",
       KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
