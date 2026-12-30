@@ -16,6 +16,7 @@ test('does not invent a date from partial, malformed, or ambiguous text', () => 
   assert.equal(parseVerifiedEventCalendarDate('2월 8일'), undefined);
   assert.equal(parseVerifiedEventCalendarDate('2027년 2월 30일'), undefined);
   assert.equal(parseVerifiedEventCalendarDate('2027-02-29'), undefined);
+  assert.equal(parseVerifiedEventCalendarDate('2027-02.08'), undefined);
   assert.equal(parseVerifiedEventCalendarDate('오후 1시부터 진행'), undefined);
   assert.equal(parseVerifiedEventCalendarDate(null), undefined);
 });
