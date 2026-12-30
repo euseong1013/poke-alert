@@ -14,6 +14,7 @@ on:
     branches:
       - main
       - feature/codex-account-selection-integration
+      - feature/official-event-ingestion
     paths:
       - 'monitor.mjs'
       - 'test/monitor.test.mjs'
