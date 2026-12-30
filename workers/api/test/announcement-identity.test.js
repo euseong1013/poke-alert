@@ -117,7 +117,7 @@ test("explicit event details are persisted as JSON for tournament/event announce
   assert.equal(response.status, 200);
   const insert = prepared.find(item => item.sql.startsWith("INSERT INTO announcements"));
   assert.ok(insert);
-  assert.equal(JSON.parse(insert.values[9]), JSON.stringify(details));
+  assert.deepEqual(JSON.parse(insert.values[9]), details);
 });
 
 test("event details reject unknown keys, non-string values, and product categories", async () => {
