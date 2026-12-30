@@ -48,6 +48,7 @@ async function openApp(width) {
       { id: 'b'.repeat(64), title: '테스트 추첨', url: 'https://pokemoncard.co.kr/', kind: 'raffle', published_at: '2026-12-25T00:00:00.000Z' },
       { id: 'c'.repeat(64), title: '테스트 공식 대회', url: 'https://pokemoncard.co.kr/', kind: 'tournament', published_at: '2026-12-25T00:00:00.000Z' },
       { id: 'd'.repeat(64), title: '테스트 공식 이벤트', url: 'https://pokemoncard.co.kr/', kind: 'official_event', published_at: '2026-12-25T00:00:00.000Z' },
+      { id: 'e'.repeat(64), title: '날짜가 확인된 공식 이벤트', url: 'https://pokemoncard.co.kr/', kind: 'official_event', published_at: '2026-12-25T00:00:00.000Z', event_details: { schedule: '2026년 12월 31일 오후 2시', venue: '공식 행사장' } },
     ] }),
   }));
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -116,6 +117,21 @@ test('all four announcement categories are mapped correctly in the event tab', a
     'announcements without verified status must not be shown as active');
   await page.getByRole('button', { name: '상태 미확인' }).click();
   assert.equal(await page.getByText('테스트 추첨').count(), 1);
+  await context.close();
+});
+
+test('explicit official event schedule dates appear on the matching calendar day', async () => {
+  const { page, context } = await openApp(390);
+  await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '이벤트' }).click();
+  await page.getByRole('heading', { name: '이벤트 · 추첨 일정' }).waitFor();
+  const day = page.getByRole('button', { name: '31', exact: true });
+  await day.waitFor();
+  assert.match(await day.getAttribute('class'), /bg-\[#FCEEF3\]/,
+    'an event with an explicitly verified date should mark its calendar day');
+  await day.click();
+  await page.getByText('날짜가 확인된 공식 이벤트').waitFor();
+  assert.equal(await page.getByText('테스트 공식 이벤트').count(), 0,
+    'selecting a date should filter to the event scheduled on that date');
   await context.close();
 });
 
