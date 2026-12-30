@@ -6,6 +6,7 @@ on:
       - feature/multi-user-foundation
       - feature/account-bookmarks
       - feature/account-codex-progress-clean
+      - feat/official-event-details
     paths:
       - 'workers/api/**'
       - 'functions/**'
