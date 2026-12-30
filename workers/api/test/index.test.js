@@ -153,6 +153,26 @@ test("all authenticated JSON endpoints enforce their own streaming body limit", 
   }
 });
 
+test("internal push dispatch is disabled until account and policy approval gates are enabled", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "test-ingest-secret";
+  env.ACCOUNT_POLICIES_APPROVED = "false";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-ingest-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ limit: 5 }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "account_access_disabled" });
+  assert.equal(calls.length, 0, "disabled push dispatch must not touch the database");
+});
+
 test("internal push dispatch enforces its streaming body limit", async () => {
   const { env } = makeEnv();
   env.INGEST_SECRET = "test-ingest-secret";
