@@ -33,7 +33,7 @@ test("consent history reads are scoped to the authenticated account", async () =
       return statement;
     },
   };
-  const env = { DB, ALLOWED_ORIGINS: ORIGIN };
+  const env = { DB, ALLOWED_ORIGINS: ORIGIN, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" };
 
   async function read(token) {
     return worker.fetch(new Request("https://api.example.test/api/v1/consents", {
@@ -62,7 +62,7 @@ test("logout invalidates only the current account's session token", async () => 
       return statement;
     },
   };
-  const env = { DB, ALLOWED_ORIGINS: ORIGIN };
+  const env = { DB, ALLOWED_ORIGINS: ORIGIN, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" };
   const response = await worker.fetch(new Request("https://api.example.test/api/v1/logout", {
     method: "POST",
     headers: { Origin: ORIGIN, Cookie: `__Host-poke_session=${tokens.a}` },
