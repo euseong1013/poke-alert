@@ -1712,6 +1712,8 @@ test("두 계정의 알림 기록 조회는 서로의 데이터가 섞이지 않
   const env = {
     DB,
     ALLOWED_ORIGINS: "https://euseong1013.github.io",
+    ACCOUNT_AUTH_ENABLED: "true",
+    ACCOUNT_POLICIES_APPROVED: "true",
     TERMS_VERSION: "1.0",
     PRIVACY_VERSION: "1.0",
   };
