@@ -305,11 +305,32 @@ async function raffleEndDateOf(url, rules) {
   }
 }
 
-async function modifiedOf(url) {
-  try {
-    const m = text(await getPage(url)).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
-    return m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
-  } catch { return null; }
+function modifiedDateFromHtml(html) {
+  const m = text(html).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+  return m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
+}
+
+// Extract only values that follow explicit official-page labels.
+// Missing or ambiguous fields are omitted rather than guessed.
+function eventDetailsFromHtml(html) {
+  const body = text(html);
+  const labels = {
+    schedule: ['대회\\s*일정', '행사\\s*일정', '개최\\s*일시', '일정'],
+    venue: ['개최\\s*장소', '대회\\s*장소', '장소'],
+    registration: ['참가\\s*방법', '참가\\s*신청', '신청\\s*기간', '접수\\s*기간', '예약\\s*기간', '응모\\s*기간', '신청\\s*방법', '접수\\s*방법'],
+    fee: ['참가비', '참가\\s*요금', '참가\\s*가격', '입장료'],
+  };
+  const stop = Object.values(labels).flat().join('|');
+  const result = {};
+  for (const [key, candidates] of Object.entries(labels)) {
+    const re = new RegExp('(?:^|\\s)(?:' + candidates.join('|') + ')\\s*[:：]?\\s*(.{1,180}?)(?=\\s+(?:' + stop + ')\\s*[:：]?|$)', 'i');
+    const match = body.match(re);
+    if (!match) continue;
+    const value = match[1].replace(/^[：:·]+|[·]+$/g, '').trim();
+    if (!value || value.length > 160 || /^(?:-+|미정|추후\s*공지|해당\s*없음)$/i.test(value)) continue;
+    result[key] = value;
+  }
+  return Object.keys(result).length ? result : null;
 }
 
 async function main() {
@@ -339,6 +360,7 @@ async function main() {
     const baseline = Object.keys(work.seen).length === 0; // 첫 실행은 기준선만 저장하고 알림은 만들지 않음
     const seenContent = new Set(Object.values(work.seen).map(v => `${v.title}|${v.date}`));
     let detail = 0;
+    const eventDetailsByUrl = new Map();
     let noticeOnly = 0; // 감지만 하고 알림에서 제외한 새 일반 공지 수
     for (const it of items) {
       const kind = kindOf(it.title, it.category);
@@ -349,7 +371,16 @@ async function main() {
       if (!sameElsewhere && ALERT_KINDS.has(kind) && /pokemonkorea\.co\.kr\/news\//.test(it.url) && detail < 6 && allowedBy(rules, it.url)) {
         if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
         detail++;
-        modified = (await modifiedOf(it.url)) ?? modified;
+        try {
+          const detailHtml = await getPage(it.url);
+          modified = modifiedDateFromHtml(detailHtml) ?? modified;
+          if (kind === 'tournament' || kind === 'official_event') {
+            const eventDetails = eventDetailsFromHtml(detailHtml);
+            if (eventDetails) eventDetailsByUrl.set(it.url, eventDetails);
+          }
+        } catch (e) {
+          console.warn(`[상세 정보] 조회 실패: ${it.url} — ${e.message}`);
+        }
       }
       if (!old) {
         work.seen[it.url] = { title: it.title, kind, date: it.date, modified, firstSeen: now };
@@ -419,6 +450,9 @@ async function main() {
         const item = { title: i.title, url: i.url, date: i.date };
         if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
         if (k === 'raffle' && raffleEndDate) item.endDate = raffleEndDate;
+        if ((k === 'tournament' || k === 'official_event') && eventDetailsByUrl.has(i.url)) {
+          item.eventDetails = eventDetailsByUrl.get(i.url);
+        }
         list.push(item);
       }
       return list.slice(0, 6);

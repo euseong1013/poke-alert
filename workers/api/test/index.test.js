@@ -737,6 +737,43 @@ test("announcement endpoint only returns official HTTPS source links", async () 
   assert.deepEqual(body.announcements.map(item => item.id), ["a"]);
 });
 
+test("announcement endpoint parses stored official event details into a safe object", async () => {
+  const details = {
+    schedule: "2026년 12월 27일 14:00",
+    venue: "포켓몬 카드샵 송도",
+    registration: "온라인 예약",
+    fee: "무료",
+  };
+  const { env, calls } = makeEnv([{
+    id: "event-1",
+    title: "공식 대회 안내",
+    url: "https://pokemonkorea.co.kr/news/2/53001",
+    kind: "tournament",
+    published_at: "2026-12-20T00:00:00.000Z",
+    event_details: JSON.stringify(details),
+  }]);
+  const response = await worker.fetch(new Request("https://api.example.test/api/v1/announcements"), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.announcements[0].event_details, details);
+  assert.match(calls[0].sql, /event_details/);
+});
+
+test("malformed stored event detail JSON is omitted instead of breaking public announcements", async () => {
+  const { env } = makeEnv([{
+    id: "event-2",
+    title: "공식 행사 안내",
+    url: "https://pokemonkorea.co.kr/news/2/53002",
+    kind: "official_event",
+    published_at: "2026-12-20T00:00:00.000Z",
+    event_details: "{bad json",
+  }]);
+  const response = await worker.fetch(new Request("https://api.example.test/api/v1/announcements"), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.announcements[0].event_details, null);
+});
+
 test("announcement endpoint rejects unknown categories", async () => {
   const { env, calls } = makeEnv();
   const response = await worker.fetch(

@@ -38,6 +38,7 @@ const announcements = [
   kind: item.kind,
   ...(item.releaseDate ? { releaseDate: item.releaseDate } : {}),
   ...(item.endDate ? { endDate: item.endDate } : {}),
+  ...(item.eventDetails ? { eventDetails: item.eventDetails } : {}),
 }));
 
 const endpoint = new URL("/internal/v1/announcements/sync", base);

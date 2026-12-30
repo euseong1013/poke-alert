@@ -2,6 +2,7 @@
 export interface WorkerAnnouncement {
   id: string; title: string; url: string; kind: 'product' | 'raffle' | 'tournament' | 'official_event';
   published_at: string; release_date?: string | null; application_end_at?: string | null;
+  event_details?: { schedule?: string; venue?: string; registration?: string; fee?: string } | null;
 }
 export interface WorkerSession {
   authenticated: boolean; required_consents_accepted?: boolean; user?: { created_at: string };

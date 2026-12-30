@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - feature/multi-user-foundation
+      - feature/official-event-ingestion
       - feature/account-bookmarks
       - feature/account-codex-progress-clean
+      - feat/official-event-details
     paths:
       - 'workers/api/**'
       - 'functions/**'

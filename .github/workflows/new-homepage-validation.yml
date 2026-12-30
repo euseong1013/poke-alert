@@ -2,9 +2,9 @@ name: New homepage integration validation
 
 on:
   pull_request:
-    branches: [feature/notification-category-expansion, feature/new-homepage-integration, feature/codex-account-selection-integration]
+    branches: [feature/notification-category-expansion, feature/new-homepage-integration, feature/codex-account-selection-integration, feature/official-event-ingestion]
   push:
-    branches: [feature/new-homepage-integration, feature/codex-account-selection-integration, feature/official-event-ingestion]
+    branches: [feature/new-homepage-integration, feature/codex-account-selection-integration, feature/official-event-ingestion, feat/official-event-details]
 
 permissions:
   contents: read

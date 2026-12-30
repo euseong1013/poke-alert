@@ -99,3 +99,42 @@ test("announcements without sourceId retain URL-path identity", async () => {
   const insertB = b.prepared.find(item => item.sql.startsWith("INSERT INTO announcements"));
   assert.equal(insertA.values[1], insertB.values[1], "tracking query parameters must not change identity");
 });
+
+test("explicit event details are persisted as JSON for tournament/event announcements only", async () => {
+  const { env, prepared } = makeEnv();
+  const details = {
+    schedule: "2026년 12월 27일 14:00",
+    venue: "포켓몬 카드샵 송도",
+    registration: "온라인 예약",
+    fee: "무료",
+  };
+  const response = await sync(env, [{
+    ...base,
+    sourceId: "pokemonkorea:tournament:53001",
+    url: "https://pokemonkorea.co.kr/news/2/53001",
+    eventDetails: details,
+  }]);
+  assert.equal(response.status, 200);
+  const insert = prepared.find(item => item.sql.startsWith("INSERT INTO announcements"));
+  assert.ok(insert);
+  assert.deepEqual(JSON.parse(insert.values[9]), details);
+});
+
+test("event details reject unknown keys, non-string values, and product categories", async () => {
+  for (const [kind, eventDetails] of [
+    ["tournament", { secret: "unexpected" }],
+    ["official_event", { venue: 42 }],
+    ["product", { venue: "not applicable" }],
+  ]) {
+    const { env, batches } = makeEnv();
+    const response = await sync(env, [{
+      ...base,
+      kind,
+      url: "https://pokemonkorea.co.kr/news/2/53002",
+      eventDetails,
+    }]);
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { error: "invalid_announcement" });
+    assert.equal(batches.length, 0);
+  }
+});

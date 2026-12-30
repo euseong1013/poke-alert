@@ -46,6 +46,7 @@
 7. `0007_codex_visits.sql`
 8. `0009_notification_categories.sql`
 9. `0010_codex_profiles.sql`
+10. `0011_announcement_event_details.sql`
 
 **주의:** `0008_codex_profiles.sql`은 이전 PR #35의 중복 구현입니다. 현재 통합 경로는 PR #38의 `0010_codex_profiles.sql`을 사용하므로 0008을 추가 적용하지 않습니다. 번호가 연속되지 않는 것은 의도된 상태입니다.
 
@@ -63,7 +64,7 @@ npx wrangler d1 migrations list poke-alert-test-db --remote
 ```
 
 - 출력된 적용 완료/미적용 마이그레이션 목록을 이 문서의 2절 순서와 대조합니다.
-- 예상 대상은 0001~0007, 0009, 0010입니다. 0008은 적용하지 않습니다.
+- 예상 대상은 0001~0007, 0009~0011입니다. 0008은 적용하지 않습니다.
 - 데이터베이스 이름 또는 ID가 다르거나 목록이 예상과 다르면 즉시 중단합니다.
 - 이 목록 명령은 실제 테이블 구조 전체를 증명하지 않으므로, 적용 상태 확인과 스키마 확인은 별개로 기록합니다.
 
@@ -79,7 +80,7 @@ npx wrangler d1 execute poke-alert-test-db --remote --command "SELECT name FROM 
 npx wrangler d1 migrations apply poke-alert-test-db --remote
 ```
 
-적용 후에는 마이그레이션 목록을 다시 조회하고, 테이블/컬럼과 계정 격리 테스트를 별도로 확인합니다. Python의 `schema.test.py` 통과는 로컬 SQLite 메모리 DB에서 마이그레이션 SQL을 검증한 결과이며, 원격 Cloudflare D1에 적용됐다는 증거가 아닙니다.
+적용 후에는 마이그레이션 목록을 다시 조회하고, 테이블/컬럼과 계정 격리 테스트를 별도로 확인합니다. Python의 `schema.test.py` 통과는 로컬 SQLite 메모리 DB에서 마이그레이션 SQL을 검증한 결과이며, 원격 Cloudflare D1에 적용됐다는 증거가 아닙니다. `0011_announcement_event_details.sql`은 공식 대회·이벤트 상세 필드를 보관하는 `event_details` 컬럼을 추가합니다.
 
 ## 3. Worker 및 Pages 환경 설정 대조
 
