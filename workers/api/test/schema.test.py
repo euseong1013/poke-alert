@@ -15,6 +15,7 @@ for filename in (
     "0007_codex_visits.sql",
     "0009_notification_categories.sql",
     "0010_codex_profiles.sql",
+    "0011_announcement_event_details.sql",
 ):
     db.executescript((root / "migrations" / filename).read_text(encoding="utf-8"))
 
@@ -29,6 +30,8 @@ required = {
 }
 assert required <= tables, f"Missing tables: {required - tables}"
 assert "oauth_tokens" not in tables, "Unused OAuth token table should be dropped"
+announcement_columns = {row[1] for row in db.execute("PRAGMA table_info(announcements)")}
+assert "event_details" in announcement_columns, "Missing structured event details column"
 
 # Reapplying the idempotent table/index migrations must be safe for an already-current schema. The one-time ALTER TABLE migration 0009 is intentionally excluded.
 for filename in (
