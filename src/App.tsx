@@ -16,6 +16,7 @@ import { SettingsTab } from './components/SettingsTab.tsx';
 import { WelcomeGuideModal } from './components/WelcomeGuideModal.tsx';
 import { WorkerAccountSettings } from './components/WorkerAccountSettings.tsx';
 import { CHARACTER_LIST } from './data/characters.ts';
+import { parseVerifiedEventCalendarDate } from './lib/verifiedEventDate.ts';
 import { getWorkerAnnouncements, getWorkerBookmarks, getWorkerSession, recordWorkerCodexVisit, removeWorkerBookmark, saveWorkerCodexSelection, saveWorkerBookmark } from './lib/cloudflareWorkerApi.ts';
 import type {
   AuthStatusResponse,
@@ -323,7 +324,7 @@ export default function App() {
                 : '포켓몬코리아 공식 일정 안내입니다. 날짜와 참여 조건은 공식 원문에서 확인해 주세요.',
               publishedDate,
               eventDateLabel: releaseDate ? '발매일 ' + releaseDate : applicationEnd ? '응모 마감 ' + applicationEnd : eventDetails?.schedule ? eventDetails.schedule : '공식 공지 확인',
-              calendarDate: releaseDate || applicationEnd,
+              calendarDate: releaseDate || applicationEnd || parseVerifiedEventCalendarDate(eventDetails?.schedule),
               status: 'info', statusLabel: '공식 안내',
               details: verifiedDetails.length ? verifiedDetails : ['세부 정보는 공식 원문에서 확인해 주세요.'],
               sourceName: '포켓몬코리아 공식', sourceUrl: item.url, characterId: 'saeromi',
