@@ -326,7 +326,7 @@ function eventDetailsFromHtml(html) {
     const re = new RegExp('(?:^|\\s)(?:' + candidates.join('|') + ')\\s*[:：]?\\s*(.{1,180}?)(?=\\s+(?:' + stop + ')\\s*[:：]?|$)', 'i');
     const match = body.match(re);
     if (!match) continue;
-    const value = match[1].replace(/^[：:·\\s]+|[\\s·]+$/g, '').trim();
+    const value = match[1].replace(/^[：:·]+|[·]+$/g, '').trim();
     if (!value || value.length > 160 || /^(?:-+|미정|추후\s*공지|해당\s*없음)$/i.test(value)) continue;
     result[key] = value;
   }
