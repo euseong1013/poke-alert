@@ -194,6 +194,8 @@ test("Kakao account creation, required consent, session, and private preferences
     const env = {
       DB,
       ALLOWED_ORIGINS: ORIGIN,
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
       KAKAO_REST_API_KEY: "test-rest-key",
       KAKAO_CLIENT_SECRET: "test-client-secret",
       KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
