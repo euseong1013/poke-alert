@@ -575,6 +575,7 @@ export default {
       if (!secret || authorization !== `Bearer ${secret}`) {
         return json({ error: "unauthorized" }, 401);
       }
+      if (!accountAccessEnabled(env)) return json({ error: "account_access_disabled" }, 503);
       if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415);
       let body;
       try {
