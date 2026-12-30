@@ -75,7 +75,7 @@ function request(token, method = "GET", suffix = "progress", body) {
 }
 
 const envFor = DB => ({
-  DB, ALLOWED_ORIGINS: ORIGIN, TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0",
+  DB, ALLOWED_ORIGINS: ORIGIN, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0",
 });
 
 test("server records one Korea-date visit per account per day", async () => {
