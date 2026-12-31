@@ -1,14 +1,20 @@
 {
-  "updatedAt": "2026-12-31T07:59:07.711Z",
+  "updatedAt": "2026-12-31T11:38:00.480Z",
   "monitor": {
     "state": "ok"
   },
   "kakao": {
     "state": "connected",
-    "checkedAt": "2026-12-30T03:40:30.803Z",
-    "lastSentAt": "2026-12-30T03:40:30.803Z"
+    "checkedAt": "2026-12-31T11:38:11.123Z",
+    "lastSentAt": "2026-12-31T11:38:11.123Z"
   },
   "products": [
+    {
+      "title": "포켓몬 카드 게임 컬렉션 파일 프리미엄 9종 발매!",
+      "url": "https://pokemoncard.co.kr/card/1017",
+      "date": "2026년 12월 31일",
+      "releaseDate": "2027-01-04"
+    },
     {
       "title": "포켓몬 카드 게임 주변 상품「MORNING SUN」시리즈 발매!",
       "url": "https://pokemoncard.co.kr/card/1016",

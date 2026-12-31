@@ -118,6 +118,13 @@
       "date": "2026년 12월 30일",
       "modified": null,
       "firstSeen": "2026-12-30T03:40:23.430Z"
+    },
+    "https://pokemoncard.co.kr/card/1017": {
+      "title": "포켓몬 카드 게임 컬렉션 파일 프리미엄 9종 발매!",
+      "kind": "product",
+      "date": "2026년 12월 31일",
+      "modified": null,
+      "firstSeen": "2026-12-31T11:38:00.480Z"
     }
   },
   "pending": [],
@@ -130,6 +137,10 @@
     {
       "id": "new|https://pokemoncard.co.kr/card/1016",
       "at": "2026-12-30T03:40:30.803Z"
+    },
+    {
+      "id": "new|https://pokemoncard.co.kr/card/1017",
+      "at": "2026-12-31T11:38:11.123Z"
     }
   ]
 }
