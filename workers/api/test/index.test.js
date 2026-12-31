@@ -339,7 +339,7 @@ test("Web Push subscription requires current notification consent and stores enc
   const transfer = calls.find(call => call.sql.startsWith("UPDATE push_subscriptions") &&
     call.sql.includes("endpoint_hash = ? AND user_id <> ?"));
   assert.ok(transfer, "the endpoint must be revoked from any previous account");
-  assert.deepEqual(transfer.values.slice(1), [insert.values[2], "user-1"]);
+  assert.deepEqual(transfer.values.slice(1), [insert.values[2], "user-1", "user-1", insert.values[2]]);
   assert.equal(insert.values[1], "user-1");
   assert.match(insert.values[2], /^[a-f0-9]{64}$/);
   assert.match(insert.values[3], /^[A-Za-z0-9_-]+$/);
