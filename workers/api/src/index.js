@@ -347,7 +347,8 @@ async function completeKakaoLogin(request, env) {
       env.DB.prepare(
         "INSERT INTO sessions (token_hash, user_id, expires_at) " +
         "SELECT ?, id, ? FROM users WHERE kakao_user_id = ? AND status = 'active'"
-      ).bind(sessionHash, sessionExpiresAt, kakaoUserId),    ]);
+      ).bind(sessionHash, sessionExpiresAt, kakaoUserId),
+    ]);
     if (!Number(accountResults?.[0]?.meta?.changes)) {
       return redirect(frontendUrl(env, "?login=unavailable"));
     }
@@ -696,7 +697,8 @@ export default {
       try {
         const current = await env.DB.prepare(
           "SELECT notifications_enabled, product_enabled, raffle_enabled, tournament_enabled, official_event_enabled FROM preferences WHERE user_id = ?"
-        ).bind(user.id).first();        if (!current) return json({ error: "preferences_not_found" }, 404, origin);
+        ).bind(user.id).first();
+        if (!current) return json({ error: "preferences_not_found" }, 404, origin);
         const next = {
           notifications_enabled: body.notifications_enabled ?? Boolean(current.notifications_enabled),
           product_enabled: body.product_enabled ?? Boolean(current.product_enabled),
@@ -1047,7 +1049,8 @@ export default {
         const parsed = await readTextLimited(request, 512);
         if (parsed.tooLarge) return json({ error: "payload_too_large" }, 413, origin);
         body = JSON.parse(parsed.text);
-      } catch {        return json({ error: "invalid_bookmark" }, 400, origin);
+      } catch {
+        return json({ error: "invalid_bookmark" }, 400, origin);
       }
       if (!body || Array.isArray(body) ||
           Object.keys(body).length !== 1 || typeof body.announcement_id !== "string" ||
