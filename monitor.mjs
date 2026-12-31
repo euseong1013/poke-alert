@@ -335,7 +335,7 @@ async function detailInfoOf(url) {
 
   // Keep modified-date parsing independent from optional event parsing.
   // Unexpected event markup must never erase a valid modified date.
-  const m = text(html).match(/수정일\\s*(\\d{4})년\\s*(\\d{1,2})월\\s*(\\d{1,2})일/);
+  const m = text(html).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
   const modified = m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
   let eventDetails = {};
   try {
