@@ -39,7 +39,7 @@
   const previousCount=days.length;
   if(!visitedToday) days.push(today);
   days.sort();
-  const count=days.length;
+  let count=days.length;
   const newlyUnlocked=!visitedToday
     ? characters.find(c=>c.unlockAt>1&&c.unlockAt>previousCount&&c.unlockAt<=count&&!announced.includes(c.name)&&sessionStorage.getItem("poke-alert-unlock:"+c.name)!=="1")||null
     : null;
@@ -48,9 +48,9 @@
     try{sessionStorage.setItem("poke-alert-unlock:"+newlyUnlocked.name,"1");}catch(_){}
   }
   try{localStorage.setItem(KEY,JSON.stringify({days,announced}));}catch(_){}
-  const unlocked=characters.filter(c=>count>=c.unlockAt);
-  const next=characters.find(c=>count<c.unlockAt);
-  const percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
+  let unlocked=characters.filter(c=>count>=c.unlockAt);
+  let next=characters.find(c=>count<c.unlockAt);
+  let percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
   const style=document.createElement("style");
   style.textContent=[
     ".collection-panel{margin:18px 0 20px;padding:20px;background:#fffdfb;border:1px solid #eee4ef;border-radius:20px;box-shadow:0 8px 24px #78618a12;color:#493e55}",
@@ -132,9 +132,7 @@
     ".saeromi-welcome-card h2{margin:0;color:#57934b;font-size:clamp(25px,6vw,34px);font-weight:950}",
     ".saeromi-welcome-card img{display:block;width:min(220px,58vw);height:min(190px,48vw);object-fit:contain;margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633);animation:none}",
     ".saeromi-animation-stage{position:relative;display:block;width:min(220px,58vw);height:min(190px,48vw);margin:8px auto;filter:drop-shadow(0 8px 10px #315b2633)}",
-    ".saeromi-animation-stage img{position:absolute;inset:0;width:100%;height:100%;margin:0;object-fit:contain;animation:none}",
-    ".saeromi-animation-stage .saeromi-rest{z-index:0}",
-    ".saeromi-animation-stage .saeromi-motion{z-index:1;opacity:1;transition:opacity 500ms ease}",
+    ".saeromi-animation-stage img{display:block;width:100%;height:100%;margin:0;object-fit:contain;animation:none}",
 
     ".saeromi-welcome-copy{min-height:58px;margin:8px auto 16px;font-size:15px;font-weight:750;line-height:1.65}",
     ".saeromi-welcome-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}",
@@ -247,13 +245,13 @@
     modal.setAttribute("role","dialog");
     modal.setAttribute("aria-modal","true");
     modal.setAttribute("aria-labelledby","saeromi-welcome-title");
-    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2>'+(firstVisit?'<span class="saeromi-animation-stage"><img class="saeromi-rest" src="'+assetBase+'sprout.png?v=20261220" alt=""><img class="saeromi-motion" src="'+assetBase+'saeromi-website.gif?v=20261220" alt="새로미"></span>':'<img src="'+assetBase+'sprout.png?v=20261220" alt="새로미">')+'<p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
-    // GIF와 정지 이미지를 겹쳐 놓고 GIF만 페이드아웃해 자연스럽게 멈춘 모습으로 연결합니다.
+    modal.innerHTML='<div class="saeromi-welcome-card"><h2 id="saeromi-welcome-title">안녕! 나는 새로미야!</h2>'+(firstVisit?'<span class="saeromi-animation-stage"><img class="saeromi-motion" src="'+assetBase+'saeromi-website.gif?v=20261220" alt="새로미"></span>':'<img src="'+assetBase+'sprout.png?v=20261220" alt="새로미">')+'<p class="saeromi-welcome-copy"></p><div class="saeromi-welcome-actions"><button type="button" class="secondary saeromi-prev">이전</button><button type="button" class="saeromi-next">다음</button><button type="button" class="secondary saeromi-skip">닫기</button></div></div>';
+    // GIF가 끝난 뒤 같은 이미지 요소를 정지 그림으로 바꿔 중복 캐릭터가 보이지 않게 합니다.
     const welcomeMotion=modal.querySelector(".saeromi-motion");
     if(firstVisit&&welcomeMotion){
       welcomeMotion.addEventListener("load",()=>{
         window.setTimeout(()=>{
-          if(modal.isConnected) welcomeMotion.style.opacity="0";
+          if(modal.isConnected) welcomeMotion.src=assetBase+"sprout.png?v=20261220";
         },2880);
       },{once:true});
     }
@@ -286,6 +284,12 @@
     showFirstWelcome=!localStorage.getItem("poke-alert-onboarding-v1");
   }catch(_){}
 
+  let accountCollectionReady=false;
+  const characterIds={
+    "새로미":"saeromi","노란 번개":"yellow-lightning","노란 종":"yellow-bell",
+    "하얀 고양이":"white-cat","하얀 토끼":"white-rabbit","검은 몬스터":"black-monster",
+    "갈색 둥근이":"brown-round","회색 찡그리":"gray-stone","보라 드래곤":"purple-dragon"
+  };
   function selectCharacter(character){
     guideCharacter=character;
     speechIndex=0;
@@ -309,9 +313,53 @@
     });
     showSpeech();
     startSpeechTimer();
+    if(accountCollectionReady){
+      fetch("/api/collection",{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({characterId:characterIds[character.name]})}).catch(()=>{});
+    }
   }
-  panel.querySelectorAll(".collection-character:not(:disabled)").forEach(card=>{
+  async function syncAccountCollection(){
+    try{
+      const meResponse=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
+      if(!meResponse.ok)return;
+      const me=await meResponse.json();
+      if(!me.authenticated||me.status!=="ready")return;
+      const visitResponse=await fetch("/api/visits",{method:"POST",credentials:"same-origin",cache:"no-store"});
+      if(!visitResponse.ok)return;
+      const visit=await visitResponse.json();
+      const allowed=new Set(Array.isArray(visit.unlockedCharacterIds)?visit.unlockedCharacterIds:[]);
+      unlocked=characters.filter(character=>allowed.has(characterIds[character.name]));
+      count=Number(visit.visitCount)||0;
+      next=characters.find(character=>!allowed.has(characterIds[character.name]));
+      percent=next?Math.min(100,Math.round(count/next.unlockAt*100)):100;
+      const countNode=panel.querySelector(".collection-count");
+      const progress=panel.querySelector(".collection-progress");
+      const nextNode=panel.querySelector(".collection-next");
+      if(countNode)countNode.textContent=unlocked.length+" / "+characters.length+"마리 해금";
+      if(progress){progress.style.setProperty("--progress",percent+"%");progress.setAttribute("aria-valuenow",String(percent));}
+      if(nextNode)nextNode.textContent=next
+        ?"다음 캐릭터까지 "+Math.max(0,next.unlockAt-count)+"일 더 방문해 주세요. ("+count+" / "+next.unlockAt+"회)"
+        :"축하해요! 모든 캐릭터를 만났어요.";
+      panel.querySelectorAll(".collection-character").forEach(card=>{
+        const character=characters.find(item=>item.name===card.dataset.character);
+        if(!character)return;
+        const isUnlocked=allowed.has(characterIds[character.name]);
+        card.disabled=!isUnlocked;
+        card.classList.toggle("locked",!isUnlocked);
+        const small=card.querySelector("small");
+        if(small)small.textContent=isUnlocked?"해금 완료":character.unlockAt+"회 방문 시 해금";
+      });
+      const collectionResponse=await fetch("/api/collection",{credentials:"same-origin",cache:"no-store"});
+      if(!collectionResponse.ok)return;
+      const saved=await collectionResponse.json();
+      const selectedRow=(saved.characters||[]).find(item=>Number(item.selected)===1);
+      const selectedCharacter=characters.find(item=>characterIds[item.name]===selectedRow?.character_id);
+      accountCollectionReady=true;
+      if(selectedCharacter)selectCharacter(selectedCharacter);
+    }catch(_){}
+  }
+  panel.querySelectorAll(".collection-character").forEach(card=>{
     card.addEventListener("click",()=>{
+      if(card.disabled)return;
       const character=characters.find(item=>item.name===card.dataset.character);
       if(character) selectCharacter(character);
     });
@@ -326,6 +374,7 @@
     showSpeech();
     startSpeechTimer();
   });
+  syncAccountCollection();
   fetch("data.json?t="+Date.now(),{cache:"no-store"})
     .then(response=>response.ok?response.json():null)
     .then(data=>{

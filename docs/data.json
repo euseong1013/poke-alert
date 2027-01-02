@@ -8,7 +8,10 @@
     "checkedAt": "2026-12-31T11:38:11.123Z",
     "lastSentAt": "2026-12-31T11:38:11.123Z"
   },
-  "products": [
+  "products": [],
+  "raffles": [],
+  "schedule": [],
+  "tournaments": [
     {
       "title": "포켓몬 카드 게임 컬렉션 파일 프리미엄 9종 발매!",
       "url": "https://pokemoncard.co.kr/card/1017",
@@ -27,6 +30,5 @@
       "date": "2026년 12월 22일"
     }
   ],
-  "raffles": [],
-  "schedule": []
+  "officialEvents": []
 }

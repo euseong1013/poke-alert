@@ -679,6 +679,15 @@ body[data-page="home"] #page-view-heading{display:none!important}
 }
 
 </style>
+<style>
+#guardian-approval-form,#account-consent-form{display:grid;gap:10px;margin-top:12px}
+#guardian-approval-form input,#account-consent-form input[type="checkbox"],#account-preferences-row input[type="checkbox"]{accent-color:#bd5878}
+#guardian-approval-form input[type="password"]{width:100%;padding:11px 12px;border:1px solid #e7dce8;border-radius:12px;font:inherit}
+#account-consent-form label,#account-preferences-row label{display:block;padding:5px 0;font-size:13px}
+#account-error{display:block;color:#b42318;margin-top:8px}
+#account-preferences-row{display:grid;gap:8px}
+#account-preferences-row[hidden],#guardian-approval-form[hidden],#account-consent-form[hidden]{display:none!important}
+</style>
 </head>
 
 <body>
@@ -764,7 +773,7 @@ body[data-page="home"] #page-view-heading{display:none!important}
 
   <section class="panel" id="raffles-panel">
     <div class="panel-heading yellow">
-      <h2>최근 추첨 이벤트</h2>
+      <h2>최근 이벤트 · 대회</h2>
       <span>EVENT</span>
     </div>
     <div class="panel-content">
@@ -783,6 +792,43 @@ body[data-page="home"] #page-view-heading{display:none!important}
 
 
 <section class="settings-card" id="settings-panel" hidden>
+  <h2>계정 및 기기 동기화</h2>
+  <div class="settings-row" id="account-auth-row">
+    <strong>카카오 계정 연결</strong>
+    <small id="account-status" role="status" aria-live="polite">계정 연결 상태를 확인하고 있어요.</small>
+    <div class="setting-options">
+      <button type="button" class="setting-choice" id="account-login" hidden>카카오로 로그인</button>
+      <button type="button" class="setting-choice" id="account-logout" hidden>로그아웃</button>
+      <button type="button" class="setting-choice" id="account-delete" hidden>계정 삭제</button>
+    </div>
+    <form id="guardian-approval-form" hidden>
+      <small>보호자와 함께 확인하는 개발용 잠금 단계입니다. 승인 코드 입력만으로 법정대리인 본인 확인이나 법적 동의가 완료되는 것은 아니며, 정식 운영 전 별도의 적법한 확인 절차가 필요합니다.</small>
+      <input id="guardian-approval-code" type="password" autocomplete="off" maxlength="128" placeholder="보호자 승인 코드" aria-label="보호자 승인 코드">
+      <button type="submit" class="setting-choice">보호자 승인 확인</button>
+    </form>
+    <form id="account-consent-form" hidden>
+      <small>보호자가 최종 검토한 문서를 읽은 뒤 필수 동의를 선택해 주세요.</small>
+      <label><input type="checkbox" id="terms-consent"> <a class="settings-link" href="/terms.html" target="_blank" rel="noopener noreferrer">서비스 이용약관</a>에 동의합니다.</label>
+      <label><input type="checkbox" id="privacy-consent"> <a class="settings-link" href="/privacy.html" target="_blank" rel="noopener noreferrer">개인정보 처리 안내</a>를 확인하고 동의합니다.</label>
+      <button type="submit" class="setting-choice">동의 저장</button>
+    </form>
+    <small id="account-error" role="alert" hidden></small>
+  </div>
+  <div class="settings-row" id="account-preferences-row" hidden>
+    <strong>내 알림 관심 분야</strong>
+    <small>선택한 항목은 로그인한 계정에 저장돼요. 실제 알림 발송 연결은 별도 작업이 필요해요.</small>
+    <label><input type="checkbox" data-account-pref="product_alerts"> 카드 신상품</label>
+    <label><input type="checkbox" data-account-pref="raffle_alerts"> 카드 추첨·응모</label>
+    <label><input type="checkbox" data-account-pref="tournament_alerts"> 포켓몬 카드 대회</label>
+    <label><input type="checkbox" data-account-pref="official_event_alerts"> 공식 이벤트</label>
+    <button type="button" class="setting-choice" id="account-preferences-save">관심 분야 저장</button>
+    <div class="settings-row" style="padding:12px 0 0;border-bottom:0">
+      <strong>휴대폰·PC 푸시 알림</strong>
+      <small>기기에서 알림을 허용하면 새 소식을 받을 수 있어요. 브라우저별로 한 번씩 설정해야 해요.</small>
+      <button type="button" class="setting-choice" id="push-subscription-toggle" hidden>푸시 알림 켜기</button>
+      <small id="push-status" role="status" aria-live="polite"></small>
+    </div>
+  </div>
   <h2>화면 설정</h2>
   <div class="settings-row"><strong>테마 선택</strong><small>원하는 화면 모드를 선택해 주세요.</small>
     <div class="setting-options" role="group" aria-label="화면 테마">
@@ -966,11 +1012,23 @@ function fillList(id,items,emptyText,category) {
       li.appendChild(releaseDate);
     }
 
+    if (["tournament", "official_event"].includes(item.category || category)) {
+      for (const [key, label] of [["eventDate", "일정"], ["venue", "장소"], ["registration", "참가·신청"], ["fee", "참가비"]]) {
+        const value = typeof item[key] === "string" ? item[key].trim() : "";
+        if (!value) continue;
+        const detail = document.createElement("div");
+        detail.className = "notice-date event-detail";
+        detail.textContent = `${label}: ${value}`;
+        li.appendChild(detail);
+      }
+    }
+
     const tag = document.createElement("span");
-    tag.className = category === "raffle"
+    tag.className = ["raffle", "official_event"].includes(item.category || category)
       ? "category-tag yellow-tag"
       : "category-tag";
-    tag.textContent = category === "raffle" ? "추첨 이벤트" : "신상품";
+    const labels = { product: "신상품", raffle: "추첨·응모", tournament: "카드 대회", official_event: "공식 이벤트" };
+    tag.textContent = labels[item.category] || labels[category] || "공식 소식";
 
     li.appendChild(tag);
     ul.appendChild(li);
@@ -1082,8 +1140,12 @@ function render(data) {
   fillList("products",data.products,
     "아직 감지된 신상품이 없어요.","product");
 
-  fillList("raffles",data.raffles,
-    "아직 감지된 추첨 이벤트가 없어요.","raffle");
+  fillList("raffles",[
+    ...(Array.isArray(data.raffles) ? data.raffles.map(item => ({ ...item, _kind: "raffle" })) : []),
+    ...(Array.isArray(data.tournaments) ? data.tournaments.map(item => ({ ...item, _kind: "tournament" })) : []),
+    ...(Array.isArray(data.officialEvents) ? data.officialEvents.map(item => ({ ...item, _kind: "official_event" })) : [])
+  ].map(item => ({ ...item, category: item._kind })),
+    "아직 감지된 이벤트나 대회가 없어요.","event");
 
   const releaseSchedule = Array.isArray(data.products)
     ? data.products
@@ -1201,6 +1263,164 @@ document.addEventListener("DOMContentLoaded",()=>{
     try{interval.value=localStorage.getItem("poke-alert-speech-interval")||"10";}catch(_){}
     interval.addEventListener("change",()=>window.dispatchEvent(new CustomEvent("poke-alert-speech-interval",{detail:interval.value})));
   }
+  const accountStatus=$("account-status");
+  const accountLogin=$("account-login");
+  const accountLogout=$("account-logout");
+  const accountDelete=$("account-delete");
+  const guardianForm=$("guardian-approval-form");
+  const consentForm=$("account-consent-form");
+  const accountError=$("account-error");
+  const accountPreferences=$("account-preferences-row");
+  const accountMessage=message=>{
+    if(!accountError)return;
+    accountError.textContent=message||"";
+    accountError.hidden=!message;
+  };
+  async function accountRequest(path,options={}){
+    const response=await fetch(path,{credentials:"same-origin",cache:"no-store",...options});
+    const data=await response.json().catch(()=>({ok:false,error:"INVALID_RESPONSE"}));
+    if(!response.ok)throw new Error(data.error||"REQUEST_FAILED");
+    return data;
+  }
+  async function refreshAccount(){
+    if(!accountStatus)return;
+    try{
+      const data=await accountRequest("/api/me");
+      accountMessage("");
+      guardianForm.hidden=true;
+      consentForm.hidden=true;
+      accountPreferences.hidden=true;
+      accountLogout.hidden=!data.authenticated;
+      accountDelete.hidden=!data.authenticated;
+      accountLogin.hidden=!!data.authenticated||!data.loginEnabled;
+      if(!data.authenticated){
+        accountStatus.textContent=data.loginEnabled
+          ?"카카오 계정으로 로그인할 수 있어요."
+          :"계정 기능은 보호자 검토와 서버 설정이 끝날 때까지 잠겨 있어요.";
+        return;
+      }
+      if(data.status==="guardian_approval_required"){
+        accountStatus.textContent="로그인 확인 완료. 보호자 승인 전에는 계정 데이터를 저장하거나 불러오지 않아요.";
+        guardianForm.hidden=false;
+      }else if(data.status==="policy_review_required"){
+        accountStatus.textContent="보호자 승인 확인 완료. 서비스 약관과 개인정보 처리 안내를 최종 검토 중이에요.";
+      }else if(data.status==="consent_required"){
+        accountStatus.textContent="보호자가 검토한 약관과 개인정보 처리 안내를 읽고 필수 동의를 진행해 주세요.";
+        consentForm.hidden=false;
+      }else if(data.status==="ready"){
+        accountStatus.textContent="계정 연결 완료. 알림 관심 분야를 이 계정에 저장할 수 있어요.";
+        accountPreferences.hidden=false;
+        const prefs=await accountRequest("/api/preferences");
+        await updatePushControl();
+        document.querySelectorAll("[data-account-pref]").forEach(input=>{
+          input.checked=Number(prefs.preferences[input.dataset.accountPref])===1;
+        });
+      }else{
+        accountStatus.textContent="계정 상태를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.";
+      }
+    }catch(error){
+      accountStatus.textContent="계정 연결 상태를 불러오지 못했어요.";
+      accountMessage("서버 연결 상태를 확인한 뒤 다시 시도해 주세요.");
+    }
+  }
+  accountLogin?.addEventListener("click",()=>{location.href="/api/auth/kakao/start";});
+  accountLogout?.addEventListener("click",async()=>{
+    try{await accountRequest("/api/auth/logout",{method:"POST"});await refreshAccount();}
+    catch(_){accountMessage("로그아웃에 실패했어요. 다시 시도해 주세요.");}
+  });
+  accountDelete?.addEventListener("click",async()=>{
+    if(!window.confirm("POKÉ ALERT 계정을 삭제할까요? 이 계정의 도감, 방문 기록, 알림 설정과 동의 기록이 삭제됩니다. 카카오 계정 자체는 삭제되지 않으며, 카카오 연결 권한은 별도로 해제해야 해요."))return;
+    try{
+      await accountRequest("/api/account/delete",{method:"POST"});
+      accountMessage("POKÉ ALERT 계정 데이터가 삭제됐어요. 카카오 연결 권한은 카카오 계정 설정에서 별도로 해제해 주세요.");
+      await refreshAccount();
+    }catch(_){accountMessage("계정을 삭제하지 못했어요. 다시 시도해 주세요.");}
+  });
+  guardianForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const code=$("guardian-approval-code").value;
+    try{
+      await accountRequest("/api/guardian/approve",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({code})});
+      $("guardian-approval-code").value="";
+      await refreshAccount();
+    }catch(error){accountMessage(error.message==="GUARDIAN_APPROVAL_INVALID"?"보호자 승인 코드를 확인해 주세요.":"보호자 승인 확인에 실패했어요.");}
+  });
+  consentForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    try{
+      await accountRequest("/api/consents",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({terms:$("terms-consent").checked,privacy:$("privacy-consent").checked})});
+      await refreshAccount();
+    }catch(error){accountMessage(error.message==="REQUIRED_CONSENT_MISSING"?"필수 동의 항목을 모두 확인해 주세요.":"동의 저장에 실패했어요. 보호자 검토 상태를 확인해 주세요.");}
+  });
+
+  const pushButton=$("push-subscription-toggle");
+  const pushStatus=$("push-status");
+  function bytesToUrlSafe(bytes){
+    let binary="";
+    for(const byte of bytes)binary+=String.fromCharCode(byte);
+    return btoa(binary).replaceAll("=","").replaceAll("+","-").replaceAll("/","_");
+  }
+  function urlSafeToBytes(value){
+    const normalized=value.replace(/-/g,"+").replace(/_/g,"/");
+    const padded=normalized+"=".repeat((4-normalized.length%4)%4);
+    return Uint8Array.from(atob(padded),char=>char.charCodeAt(0));
+  }
+  async function updatePushControl(){
+    if(!pushButton)return;
+    const supported="serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    if(!supported){pushButton.hidden=true;if(pushStatus)pushStatus.textContent="이 브라우저에서는 푸시 알림을 지원하지 않아요.";return;}
+    try{
+      const key=await accountRequest("/api/push/public-key");
+      const registration=await navigator.serviceWorker.register("/service-worker.js");
+      const subscription=await registration.pushManager.getSubscription();
+      pushButton.hidden=false;
+      pushButton.textContent=subscription?"푸시 알림 끄기":"푸시 알림 켜기";
+      if(pushStatus)pushStatus.textContent=Notification.permission==="denied"?"브라우저 설정에서 알림 권한을 허용해 주세요.":subscription?"이 기기에서 푸시 알림을 받을 준비가 됐어요.":"이 기기에서 푸시 알림을 설정할 수 있어요.";
+    }catch(_){
+      pushButton.hidden=true;
+      if(pushStatus)pushStatus.textContent="푸시 알림 서버 설정이 아직 완료되지 않았어요.";
+    }
+  }
+  pushButton?.addEventListener("click",async()=>{
+    pushButton.disabled=true;
+    try{
+      const registration=await navigator.serviceWorker.register("/service-worker.js");
+      let subscription=await registration.pushManager.getSubscription();
+      if(subscription){
+        await accountRequest("/api/push/subscriptions",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:subscription.endpoint})});
+        await subscription.unsubscribe();
+        if(pushStatus)pushStatus.textContent="이 기기의 푸시 알림을 껐어요.";
+      }else{
+        const permission=await Notification.requestPermission();
+        if(permission!=="granted")throw new Error("NOTIFICATION_PERMISSION_DENIED");
+        const key=await accountRequest("/api/push/public-key");
+        subscription=await registration.pushManager.subscribe({
+          userVisibleOnly:true,
+          applicationServerKey:urlSafeToBytes(key.publicKey)
+        });
+        const json=subscription.toJSON();
+        try{
+          await accountRequest("/api/push/subscriptions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
+            endpoint:subscription.endpoint,p256dh:json.keys&&json.keys.p256dh,auth:json.keys&&json.keys.auth,contentEncoding:"aes128gcm"
+          })});
+        }catch(error){await subscription.unsubscribe();throw error;}
+        if(pushStatus)pushStatus.textContent="푸시 알림을 켰어요. 이 기기가 계정에 연결됐어요.";
+      }
+      await updatePushControl();
+    }catch(error){
+      if(pushStatus)pushStatus.textContent=error.message==="NOTIFICATION_PERMISSION_DENIED"?"브라우저 알림 권한을 허용해야 사용할 수 있어요.":"푸시 알림 설정에 실패했어요. 계정 상태와 브라우저 권한을 확인해 주세요.";
+    }finally{pushButton.disabled=false;}
+  });
+
+  $("account-preferences-save")?.addEventListener("click",async()=>{
+    const preferences={};
+    document.querySelectorAll("[data-account-pref]").forEach(input=>preferences[input.dataset.accountPref]=input.checked);
+    try{
+      await accountRequest("/api/preferences",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(preferences)});
+      accountMessage("관심 분야를 계정에 저장했어요.");
+    }catch(_){accountMessage("관심 분야를 저장하지 못했어요. 다시 시도해 주세요.");}
+  });
+  refreshAccount();
   showTab("home");
 });
 </script>

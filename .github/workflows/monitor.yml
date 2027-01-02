@@ -42,6 +42,13 @@ jobs:
       - name: 공식 홈페이지 확인
         run: node monitor.mjs
 
+      - name: 기기별 웹 푸시 알림 발송
+        continue-on-error: true
+        run: node push-send.mjs
+        env:
+          PUSH_API_ORIGIN: ${{ secrets.PUSH_API_ORIGIN }}
+          PUSH_DISPATCH_SECRET: ${{ secrets.PUSH_DISPATCH_SECRET }}
+
       - name: 카카오톡 알림 발송
         run: node kakao-send.mjs
         env:

@@ -662,6 +662,32 @@ test('32. 응모 마감일이 지난 추첨은 숨기고, 진행 중이거나 �
   ok(!raffles.some(x => x.url === NEWS(52001)), '마감된 응모는 숨겨야 함');
 });
 
+test('33. 카드 대회와 공식 이벤트를 신상품으로 오분류하지 않고 각각 감지·표시 데이터로 저장한다', () => {
+  const sb = sandbox();
+  const tournament = {
+    href: '/news/2/53001',
+    title: 'MEGA 확장팩 「파동시커」 발매 기념 토너먼트 개최!',
+    cat: '카드 게임',
+    date: '2026년 12월 22일'
+  };
+  const officialEvent = {
+    href: '/news/6/53002',
+    title: '포켓몬 공식 겨울 페스티벌 개최 안내',
+    cat: '이벤트',
+    date: '2026년 12월 22일'
+  };
+  setFixture(sb, { items: BASE_ITEMS });
+  eq(run(sb).code, 0);
+  setFixture(sb, { items: [tournament, officialEvent, ...BASE_ITEMS] });
+  eq(run(sb).code, 0);
+  const state = readJson(sb.state);
+  eq(state.pending.map(item => item.kind).sort(), ['official_event', 'tournament']);
+  const data = readJson(sb.data);
+  eq(data.tournaments.map(item => item.title), [tournament.title]);
+  eq(data.officialEvents.map(item => item.title), [officialEvent.title]);
+  ok(!data.products.some(item => item.title === tournament.title), '발매 기념 토너먼트는 신상품에 들어가면 안 됨');
+});
+
 // ── 실행 ────────────────────────────────────────────────
 let failed = 0, skipped = 0;
 for (const t of tests) {
@@ -697,4 +723,37 @@ test('31. 게시일 기준 14일 이상 지난 신제품은 홈페이지 목록�
   eq(run(sb, { now: '2026-12-19T12:00:00.000Z' }).code, 0);
   const products = readJson(sb.data).products;
   eq(products.map(x => x.url), [NEWS(51003)], '14일 이상 된 신제품은 사라지고 13일 된 신제품은 남아야 함');
+});
+
+ 
+test('34. 공식 대회 상세 페이지에서 명시된 일정·장소·접수·참가비만 구조화한다', () => {
+  const sb = sandbox();
+  const tournament = {
+    href: '/news/2/53003',
+    title: '포켓몬 카드 게임 공식 대회 개최 안내',
+    cat: '카드 게임',
+    date: '2026년 12월 22일'
+  };
+  const detail = '<p>수정일 2026년 12월 22일</p><p>대회명 | 겨울 대회</p><p>일정 | 2026년 12월 27일(일) 14시</p><p>장소 | 포켓몬 카드샵 송도</p><p>참가 방법 | 온라인 예약 : 2026년 12월 22일 ~ 26일</p><p>참가비 | 무료</p>';
+  setFixture(sb, { items: [tournament], details: { [NEWS(53003)]: detail }, robots: 'User-agent: *\\nAllow: /' });
+  eq(run(sb).code, 0);
+  const item = readJson(sb.data).tournaments[0];
+  eq(item.eventDate, '2026년 12월 27일(일) 14시');
+  eq(item.venue, '포켓몬 카드샵 송도');
+  eq(item.registration, '온라인 예약 : 2026년 12월 22일 ~ 26일');
+  eq(item.fee, '무료');
+});
+
+test('35. 상세 페이지에 없는 행사 정보는 만들어내지 않는다', () => {
+  const sb = sandbox();
+  const event = {
+    href: '/news/6/53004',
+    title: '포켓몬 공식 행사 개최 안내',
+    cat: '이벤트',
+    date: '2026년 12월 22일'
+  };
+  setFixture(sb, { items: [event], details: { [NEWS(53004)]: '<p>수정일 2026년 12월 22일</p><p>행사 안내를 확인해 주세요.</p>' }, robots: 'User-agent: *\\nAllow: /' });
+  eq(run(sb).code, 0);
+  const item = readJson(sb.data).officialEvents[0];
+  ok(!('eventDate' in item) && !('venue' in item) && !('registration' in item) && !('fee' in item), '원문에 없는 정보는 생략해야 함');
 });

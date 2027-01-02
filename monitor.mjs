@@ -11,7 +11,7 @@ const DATA = process.env.MONITOR_DATA || 'docs/data.json'; // 설정이 없으�
 const STATE = process.env.MONITOR_STATE || 'data/state.json'; // 설정이 없으면 기존 경로
 const CATS = ['카드 게임', '애니 & 영화', '애니메이션', '게임', '상품', '이벤트', '뉴스'];
 // 알림(pending)을 만드는 종류. notice(일반 공지 등)는 감지해서 기록만 하고 알림은 만들지 않습니다.
-const ALERT_KINDS = new Set(['product', 'raffle']);
+const ALERT_KINDS = new Set(['product', 'raffle', 'tournament', 'official_event']);
 const PRODUCT_RETENTION_DAYS = 14;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -26,7 +26,7 @@ const text = h => h
   .replace(/\s+/g, ' ').trim();
 
 // ── 파일 읽기: 손상된 파일은 절대 덮어쓰지 않습니다 ─────────────────────
-const defaultData = () => ({ updatedAt: null, monitor: { state: 'idle' }, kakao: { state: 'not_connected' }, products: [], raffles: [], schedule: [] });
+const defaultData = () => ({ updatedAt: null, monitor: { state: 'idle' }, kakao: { state: 'not_connected' }, products: [], raffles: [], tournaments: [], officialEvents: [], schedule: [] });
 const defaultState = () => ({ seen: {}, pending: [], errors: [] });
 
 function checkData(d) {
@@ -266,9 +266,13 @@ function parseList(html) {
 // 카드 관련 글(분류가 '카드 게임'이거나 제목에 '카드')만 상품/추첨으로 봅니다. 나머지는 notice.
 const isCard = (title, category) => category === '카드 게임' || /카드/.test(title);
 const kindOf = (title, category = '') => {
-  if (!isCard(title, category)) return 'notice';
-  if (/추첨|응모|래플|당첨/.test(title)) return 'raffle';
-  if (/발매|출시|예약|판매|확장팩|덱 세트|카드 세트/.test(title)) return 'product';
+  const card = isCard(title, category);
+  // 카드 게임 대회 제목에 '발매 기념'이 들어가도 상품으로 잘못 분류하지 않도록 대회를 먼저 판별합니다.
+  if (card && /토너먼트|대회|리그|배틀|선발전/.test(title)) return 'tournament';
+  if (card && /추첨|응모|래플|당첨/.test(title)) return 'raffle';
+  if (card && /발매|출시|예약|판매|확장팩|덱 세트|카드 세트/.test(title)) return 'product';
+  if (category === '이벤트' && /추첨|응모|래플|당첨/.test(title)) return 'notice';
+  if (category === '이벤트') return 'official_event';
   return 'notice';
 };
 
@@ -302,11 +306,44 @@ async function raffleEndDateOf(url, rules) {
   }
 }
 
-async function modifiedOf(url) {
+// 공식 상세 페이지의 명시적 항목만 읽습니다. 날짜·장소 등을 추측하거나 제목에서 만들어내지 않습니다.
+function eventDetailsFromHtml(html) {
+  const body = text(html);
+  const field = (label, nextLabels) => {
+    const next = nextLabels.map(x => `(?:${x})`).join('|');
+    const re = new RegExp(`(?:${label})\\s*\\|\\s*(.*?)(?=\\s+(?:${next})\\s*\\||$)`, 'i');
+    const match = body.match(re);
+    if (!match) return null;
+    const value = match[1].replace(/\s+/g, ' ').trim();
+    return value && value.length <= 240 ? value : null;
+  };
+  const labels = ['대회명','참가 대상','일정','장소','인원','참가 방법','참가비','접수 기간','신청 기간','응모 기간'];
+  const eventDate = field('일정', labels.filter(x => x !== '일정'));
+  const venue = field('장소', labels.filter(x => x !== '장소'));
+  const registration = field('참가 방법|접수 기간|신청 기간|응모 기간', labels.filter(x => !['참가 방법','접수 기간','신청 기간','응모 기간'].includes(x)));
+  const fee = field('참가비', labels.filter(x => x !== '참가비'));
+  return Object.fromEntries(Object.entries({ eventDate, venue, registration, fee }).filter(([, value]) => value));
+}
+
+async function detailInfoOf(url) {
+  let html;
   try {
-    const m = text(await getPage(url)).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
-    return m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
-  } catch { return null; }
+    html = await getPage(url);
+  } catch {
+    return { modified: null, eventDetails: {} };
+  }
+
+  // Keep modified-date parsing independent from optional event parsing.
+  // Unexpected event markup must never erase a valid modified date.
+  const m = text(html).match(/수정일\s*(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일/);
+  const modified = m && validDate(+m[1], +m[2], +m[3]) ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : null;
+  let eventDetails = {};
+  try {
+    eventDetails = eventDetailsFromHtml(html);
+  } catch (error) {
+    console.warn('[행사 상세정보] 형식 확인 실패: ' + error.message);
+  }
+  return { modified, eventDetails };
 }
 
 async function main() {
@@ -336,6 +373,7 @@ async function main() {
     const baseline = Object.keys(work.seen).length === 0; // 첫 실행은 기준선만 저장하고 알림은 만들지 않음
     const seenContent = new Set(Object.values(work.seen).map(v => `${v.title}|${v.date}`));
     let detail = 0;
+    const eventDetailsByUrl = new Map();
     let noticeOnly = 0; // 감지만 하고 알림에서 제외한 새 일반 공지 수
     for (const it of items) {
       const kind = kindOf(it.title, it.category);
@@ -346,7 +384,9 @@ async function main() {
       if (!sameElsewhere && ALERT_KINDS.has(kind) && /pokemonkorea\.co\.kr\/news\//.test(it.url) && detail < 6 && allowedBy(rules, it.url)) {
         if (!fixtureInfo()) await sleep(1500); // 실제 사이트에는 천천히 요청
         detail++;
-        modified = (await modifiedOf(it.url)) ?? modified;
+        const detailInfo = await detailInfoOf(it.url);
+        modified = detailInfo.modified ?? modified;
+        if (['tournament', 'official_event'].includes(kind) && Object.keys(detailInfo.eventDetails).length) eventDetailsByUrl.set(it.url, detailInfo.eventDetails);
       }
       if (!old) {
         work.seen[it.url] = { title: it.title, kind, date: it.date, modified, firstSeen: now };
@@ -414,13 +454,14 @@ async function main() {
         const raffleEndDate = k === 'raffle' ? raffleEndDates.get(i.url) : null;
         if (raffleEndDate && raffleEndDate < now.slice(0, 10)) continue;
         const item = { title: i.title, url: i.url, date: i.date };
+        if (['tournament', 'official_event'].includes(k) && eventDetailsByUrl.has(i.url)) Object.assign(item, eventDetailsByUrl.get(i.url));
         if (k === 'product' && releaseDates.has(i.url)) item.releaseDate = releaseDates.get(i.url);
         if (k === 'raffle' && raffleEndDate) item.endDate = raffleEndDate;
         list.push(item);
       }
       return list.slice(0, 6);
     };
-    Object.assign(data, { updatedAt: now, monitor: { state: 'ok' }, products: by('product'), raffles: by('raffle') });
+    Object.assign(data, { updatedAt: now, monitor: { state: 'ok' }, products: by('product'), raffles: by('raffle'), tournaments: by('tournament'), officialEvents: by('official_event') });
     st = work;
     console.log(`소식 ${items.length}개 확인${baseline ? ' (첫 실행: 기준선 저장)' : ''}, 알림 대기 ${st.pending.length}건${noticeOnly ? ` (새 일반 공지 ${noticeOnly}건은 감지만 하고 알림 제외)` : ''}`);
   } catch (e) {

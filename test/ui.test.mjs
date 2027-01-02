@@ -6,14 +6,66 @@ import { chromium } from "playwright";
 
 const html = await readFile(new URL("../docs/index.html", import.meta.url), "utf8");
 const charactersJs = await readFile(new URL("../docs/characters.js", import.meta.url), "utf8");
+const serviceWorkerJs = await readFile(new URL("../docs/service-worker.js", import.meta.url), "utf8");
 const tinyGif = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 let fixture;
+let accountFixture = { ok: true, authenticated: false, loginEnabled: false };
+let preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
+let visitFixture = { ok: true, visitCount: 3, unlockedCharacterIds: ["saeromi", "yellow-lightning", "yellow-bell"] };
+let collectionFixture = { ok: true, visitCount: 3, characters: [{ character_id: "saeromi", selected: 0 }, { character_id: "yellow-lightning", selected: 0 }, { character_id: "yellow-bell", selected: 1 }] };
+let lastSelectedCharacter = null;
 let server;
 let browser;
 let origin;
 
 before(async () => {
   server = http.createServer((req, res) => {
+    if (req.url === "/api/push/public-key") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, publicKey: "B".repeat(87) }));
+      return;
+    }
+    if (req.url === "/service-worker.js") {
+      res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "service-worker-allowed": "/" });
+      res.end(serviceWorkerJs);
+      return;
+    }
+    if (req.url === "/api/me") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(accountFixture));
+      return;
+    }
+    if (req.url === "/api/account/delete" && req.method === "POST") {
+      accountFixture = { ok: true, authenticated: false, loginEnabled: false };
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, accountDeleted: true }));
+      return;
+    }
+    if (req.url === "/api/preferences") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(preferencesFixture));
+      return;
+    }
+    if (req.url === "/api/visits" && req.method === "POST") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(visitFixture));
+      return;
+    }
+    if (req.url === "/api/collection" && req.method === "GET") {
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+      res.end(JSON.stringify(collectionFixture));
+      return;
+    }
+    if (req.url === "/api/collection" && req.method === "PUT") {
+      let raw = "";
+      req.on("data", chunk => raw += chunk);
+      req.on("end", () => {
+        try { lastSelectedCharacter = JSON.parse(raw).characterId; } catch {}
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true }));
+      });
+      return;
+    }
     if (req.url.startsWith("/docs/data.json")) {
       if (fixture === "network-error") {
         res.writeHead(503, { "content-type": "application/json" });
@@ -54,6 +106,8 @@ function sampleData(overrides = {}) {
     kakao: { state: "connected", checkedAt: "2026-12-12T01:04:32.480Z" },
     products: [{ title: "테스트 신상품", url: "https://example.com/product", date: "2026년 12월 14일" }],
     raffles: [{ title: "테스트 추첨", url: "https://example.com/event", date: "2026년 12월 14일" }],
+    tournaments: [{ title: "테스트 카드 대회", url: "https://example.com/tournament", date: "2026년 12월 15일", eventDate: "2026년 12월 27일 14시", venue: "포켓몬 카드샵 송도", registration: "온라인 예약", fee: "무료" }],
+    officialEvents: [{ title: "테스트 공식 이벤트", url: "https://example.com/official-event", date: "2026년 12월 16일" }],
     schedule: [{ title: "예정 일정", date: "2027년 1월 3일", url: "https://example.com/schedule" }],
     ...overrides
   };
@@ -84,7 +138,13 @@ test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다",
   assert.match(await page.locator("#mon").innerText(), /모니터링 정상/);
   assert.match(await page.locator("#kko").innerText(), /연결됨/);
   assert.equal(await page.locator("#products .notice-item").count(), 1);
-  assert.equal(await page.locator("#raffles .notice-item").count(), 1);
+  assert.equal(await page.locator("#raffles .notice-item").count(), 3);
+  assert.match(await page.locator("#raffles").innerText(), /카드 대회/);
+  assert.match(await page.locator("#raffles").innerText(), /공식 이벤트/);
+  assert.match(await page.locator("#raffles").innerText(), /일정: 2026년 12월 27일 14시/);
+  assert.match(await page.locator("#raffles").innerText(), /장소: 포켓몬 카드샵 송도/);
+  assert.match(await page.locator("#raffles").innerText(), /참가·신청: 온라인 예약/);
+  assert.match(await page.locator("#raffles").innerText(), /참가비: 무료/);
   await page.locator('[data-tab="schedule"]').click();
   assert.equal(await page.locator("#schedulePanel").isVisible(), true);
   assert.equal(await page.locator("#schedule .schedule-item").count(), 1);
@@ -93,9 +153,9 @@ test("테스트 데이터로 신상품·추첨·일정·상태를 표시한다",
 });
 
 test("빈 목록은 안내 문구로 표시하고 일정 패널은 숨긴다", async () => {
-  const { page, context } = await openPage(sampleData({ products: [], raffles: [], schedule: [] }));
+  const { page, context } = await openPage(sampleData({ products: [], raffles: [], tournaments: [], officialEvents: [], schedule: [] }));
   assert.match(await page.locator("#products").innerText(), /아직 감지된 신상품이 없어요/);
-  assert.match(await page.locator("#raffles").innerText(), /아직 감지된 추첨 이벤트가 없어요/);
+  assert.match(await page.locator("#raffles").innerText(), /아직 감지된 이벤트나 대회가 없어요/);
   assert.equal(await page.locator("#schedulePanel").isVisible(), false);
   await context.close();
 });
@@ -230,5 +290,132 @@ test("새 캐릭터 해금 시 축하 화면을 한 번만 표시한다", async 
   assert.equal(await page.locator(".unlock-celebration").count(), 0);
   await page.reload();
   assert.equal(await page.locator(".unlock-celebration").count(), 0);
+  await context.close();
+});
+
+
+test("계정 설정은 서버가 로그인 기능을 허용할 때만 카카오 로그인 버튼을 표시한다", async () => {
+  accountFixture = { ok: true, authenticated: false, loginEnabled: false };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-status").waitFor();
+  assert.match(await page.locator("#account-status").innerText(), /보호자 검토/);
+  assert.equal(await page.locator("#account-login").isVisible(), false);
+  assert.equal(await page.locator("#guardian-approval-form").isVisible(), false);
+  await context.close();
+});
+
+test("보호자 승인 대기 계정에는 로그인 버튼 대신 보호자 확인 입력을 표시한다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "guardian_approval_required", guardianApproved: false };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#guardian-approval-form").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#account-login").isVisible(), false);
+  assert.equal(await page.locator("#account-logout").isVisible(), true);
+  assert.match(await page.locator("#account-status").innerText(), /보호자 승인 전/);
+  await context.close();
+});
+
+test("동의가 완료된 계정에는 계정별 알림 관심 분야를 불러온다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 0, tournament_alerts: 1, official_event_alerts: 0 } };
+  visitFixture = { ok: true, visitCount: 3, unlockedCharacterIds: ["saeromi", "yellow-lightning", "yellow-bell"] };
+  collectionFixture = { ok: true, visitCount: 3, characters: [{ character_id: "saeromi", selected: 0 }, { character_id: "yellow-lightning", selected: 0 }, { character_id: "yellow-bell", selected: 1 }] };
+  lastSelectedCharacter = null;
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-preferences-row").waitFor({ state: "visible" });
+  assert.equal(await page.locator('[data-account-pref="product_alerts"]').isChecked(), true);
+  assert.equal(await page.locator('[data-account-pref="raffle_alerts"]').isChecked(), false);
+  assert.equal(await page.locator('[data-account-pref="tournament_alerts"]').isChecked(), true);
+  await context.close();
+});
+
+
+
+test("로그인한 계정은 서버 방문 기록과 선택 캐릭터를 도감에 동기화한다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  visitFixture = { ok: true, visitCount: 3, unlockedCharacterIds: ["saeromi", "yellow-lightning", "yellow-bell"] };
+  collectionFixture = { ok: true, visitCount: 3, characters: [
+    { character_id: "saeromi", selected: 0 },
+    { character_id: "yellow-lightning", selected: 0 },
+    { character_id: "yellow-bell", selected: 1 }
+  ] };
+  lastSelectedCharacter = null;
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="collection"]').click();
+  await page.getByText("3 / 9마리 해금").waitFor();
+  const bell = page.locator('[data-character="노란 종"][aria-pressed="true"]');
+  await bell.waitFor({ state: "visible" });
+  assert.equal(await page.locator('[data-character="하얀 고양이"]').isDisabled(), true);
+  const selectionRequest = page.waitForRequest(request =>
+    request.url().endsWith("/api/collection") && request.method() === "PUT"
+  );
+  await page.locator('[data-character="노란 번개"]').click();
+  const request = await selectionRequest;
+  assert.deepEqual(JSON.parse(request.postData()), { characterId: "yellow-lightning" });
+  await context.close();
+});
+
+
+
+test("로그인한 사용자는 푸시 알림 설정 버튼을 볼 수 있다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-preferences-row").waitFor({ state: "visible" });
+  await page.locator("#push-subscription-toggle").waitFor({ state: "visible" });
+  assert.match(await page.locator("#push-subscription-toggle").innerText(), /푸시 알림 켜기|푸시 알림 끄기/);
+  await context.close();
+});
+
+test("로그인 계정에서 삭제 확인 후 계정 삭제 API를 호출한다", async () => {
+  accountFixture = { ok: true, authenticated: true, loginEnabled: true, status: "ready", guardianApproved: true };
+  preferencesFixture = { ok: true, preferences: { product_alerts: 1, raffle_alerts: 1, tournament_alerts: 0, official_event_alerts: 0 } };
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator("#account-delete").waitFor({ state: "visible" });
+  page.on("dialog", dialog => dialog.accept());
+  const deletion = page.waitForRequest(request =>
+    request.url().endsWith("/api/account/delete") && request.method() === "POST"
+  );
+  await page.locator("#account-delete").click();
+  await deletion;
+  await page.waitForFunction(() =>
+    document.querySelector("#account-status")?.textContent.includes("계정 기능은 보호자 검토")
+  );
+  assert.equal(await page.locator("#account-delete").isVisible(), false);
+  assert.equal(await page.locator("#account-login").isVisible(), false);
+  await context.close();
+});
+
+
+test("설정 화면에서 하단 메뉴로 홈과 다른 화면으로 바로 이동할 수 있다", async () => {
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  assert.equal(await page.locator("#settings-panel").isVisible(), true);
+  await page.locator('[data-tab="home"]').click();
+  assert.equal(await page.locator("#settings-panel").isVisible(), false);
+  assert.equal(await page.locator("#home-poster").isVisible(), true);
+  assert.equal(await page.locator('[data-tab="home"]').getAttribute("aria-current"), "page");
+  await page.locator('[data-tab="collection"]').click();
+  assert.equal(await page.locator(".collection-panel").isVisible(), true);
+  assert.equal(await page.locator('[data-tab="collection"]').getAttribute("aria-current"), "page");
+  await context.close();
+});
+
+test("화이트·다크 테마 선택을 적용하고 다시 방문해도 유지한다", async () => {
+  const { page, context } = await openPage(sampleData());
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator('[data-theme-choice="dark"]').click();
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "dark");
+  assert.equal(await page.locator('[data-theme-choice="dark"]').getAttribute("aria-pressed"), "true");
+  await page.reload();
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "dark");
+  await page.locator('[data-tab="settings"]').click();
+  await page.locator('[data-theme-choice="light"]').click();
+  assert.equal(await page.locator("body").getAttribute("data-theme"), "light");
+  assert.equal(await page.locator('[data-theme-choice="light"]').getAttribute("aria-pressed"), "true");
   await context.close();
 });
