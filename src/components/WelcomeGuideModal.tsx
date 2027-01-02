@@ -224,7 +224,7 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
               onClick={() => onComplete(preferences)}
               className="flex-1 min-h-[46px] px-5 rounded-2xl bg-[#7C5CBF] hover:bg-[#6A4AAE] dark:bg-[#B8A1F5] dark:hover:bg-[#A68CF0] text-white dark:text-[#1D162B] text-sm font-semibold transition-colors"
             >
-              {isLast ? '선택 저장하고 시작하기' : '시작하기'}
+              선택 저장하고 시작하기
             </button>
           ) : (
             <button
