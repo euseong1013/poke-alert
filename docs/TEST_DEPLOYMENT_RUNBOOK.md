@@ -87,7 +87,7 @@ npx wrangler d1 migrations apply poke-alert-test-db --remote
 비밀값은 값 자체가 아니라 **이름과 저장 위치만** 대조합니다.
 
 Worker 변수/Secret의 코드 참조 이름:
-- 변수: `ALLOWED_ORIGINS`, `FRONTEND_URL`, `KAKAO_REDIRECT_URI`, `TERMS_VERSION`, `PRIVACY_VERSION`, `NOTIFICATION_VERSION`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `PUSH_ENCRYPTION_KEY_VERSION`
+- 변수: `ALLOWED_ORIGINS`, `FRONTEND_URL`, `KAKAO_REDIRECT_URI`, `ACCOUNT_AUTH_ENABLED`, `ACCOUNT_POLICIES_APPROVED`, `TERMS_VERSION`, `PRIVACY_VERSION`, `NOTIFICATION_VERSION`, `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT`, `PUSH_ENCRYPTION_KEY_VERSION`
 - Secret: `KAKAO_REST_API_KEY`, `KAKAO_CLIENT_SECRET`, `INGEST_SECRET`, `VAPID_PRIVATE_KEY`, `PUSH_ENCRYPTION_KEY`
 
 GitHub Actions에서 사용하는 설정:
@@ -95,6 +95,8 @@ GitHub Actions에서 사용하는 설정:
 - Secrets: `POKE_ALERT_API_URL`, `POKE_ALERT_INGEST_SECRET`
 - 기존 운영자 카카오 알림이 필요한 경우에만 해당 workflow가 참조하는 카카오 Secret 이름을 확인합니다.
 
+- `ACCOUNT_AUTH_ENABLED`와 `ACCOUNT_POLICIES_APPROVED`는 모두 `false`를 기본값으로 유지합니다. Worker는 두 값이 모두 명시적으로 `true`이고 약관·개인정보 버전이 설정된 경우에만 카카오 로그인 시작/콜백, 기존 세션의 계정 API 접근, 내부 푸시 발송을 허용합니다.
+- 이 두 환경 변수는 운영자의 수동 활성화 잠금일 뿐, 보호자 본인 확인이나 법적 보호자 동의를 구현·증명하지 않습니다. 보호자 검토와 적절한 동의 절차가 별도로 완료되기 전에는 값을 `true`로 바꾸지 않습니다.
 - 허용 Origin, 프론트엔드 URL, 카카오 Redirect URI는 모두 테스트 도메인과 정확히 일치해야 합니다.
 - `INGEST_SECRET`와 `POKE_ALERT_INGEST_SECRET`는 같은 테스트용 비밀값이어야 합니다.
 - 공지 동기화는 `POKE_ALERT_ENABLE_ANNOUNCEMENT_SYNC=true`일 때만 실행됩니다. Web Push 발송은 별도로 `POKE_ALERT_ENABLE_PUSH_DISPATCH=true`일 때만 실행됩니다. 두 Repository Variable은 테스트 계정·기기 검증을 승인한 뒤 각각 따로 켭니다. 기본값에서는 DB 동기화와 실제 푸시 발송이 모두 중지됩니다.

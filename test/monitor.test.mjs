@@ -79,6 +79,7 @@ const GOODS_RAFFLE = { href: '/news/4/30006', title: '포켓몬센터 굿즈 추
 const T_NEW = { href: '/news/2/30007', title: '포켓몬 카드 게임 로드 투 플레이 대회 안내', cat: '카드 게임', date: '2026년 12월 10일', isNew: true };
 const T_APPLICATION = { href: '/news/2/30009', title: '포켓몬 카드 게임 지역 대회 참가 응모 안내', cat: '카드 게임', date: '2026년 12월 10일', isNew: true };
 const E_NEW = { href: '/news/7/30008', title: '포켓몬 카드샵 송도 오픈 안내', cat: '이벤트', date: '2026년 12월 10일', isNew: true };
+const T_TEAM_MASTERS = { href: '/news/2/30010', title: '「Pokémon Team Masters」 개최 결정!', cat: '카드 게임', date: '2026년 9월 28일', isNew: true };
 
 const BASE_ITEMS = [P_OLD, N_OLD];
 const pend = f => readJson(f).pending;
@@ -171,6 +172,15 @@ test('6-2. 카드 대회 참가 응모는 일반 추첨이 아닌 tournament로 
   setFixture(sb, { items: [T_APPLICATION, ...BASE_ITEMS] }); eq(run(sb).code, 0);
   eq(pend(sb.state).map(item => item.kind), ['tournament']);
   eq(readJson(sb.data).tournaments.map(item => item.url), [NEWS(30009)]);
+  eq(readJson(sb.data).raffles, []);
+});
+
+test('6-3. Pokémon Team Masters 개최 안내는 카드 대회(tournament)로 분류한다', () => {
+  const sb = sandbox();
+  setFixture(sb, { items: BASE_ITEMS }); eq(run(sb).code, 0);
+  setFixture(sb, { items: [T_TEAM_MASTERS, ...BASE_ITEMS] }); eq(run(sb).code, 0);
+  eq(pend(sb.state).map(item => item.kind), ['tournament']);
+  eq(readJson(sb.data).tournaments.map(item => item.url), [NEWS(30010)]);
   eq(readJson(sb.data).raffles, []);
 });
 

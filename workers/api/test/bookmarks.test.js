@@ -68,7 +68,7 @@ function request(token, method = "GET", body) {
   });
 }
 
-const envFor = DB => ({ DB, ALLOWED_ORIGINS: ORIGIN, TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" });
+const envFor = DB => ({ DB, ALLOWED_ORIGINS: ORIGIN, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" });
 
 test("bookmark reads are isolated to each authenticated account", async () => {
   const { DB, calls } = fixture();

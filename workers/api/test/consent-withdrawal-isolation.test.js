@@ -30,7 +30,7 @@ test("notification-consent withdrawal only changes the signed-in account's recor
       return statements.map(() => ({ success: true, meta: { changes: 1 } }));
     },
   };
-  const env = { DB, ALLOWED_ORIGINS: ORIGIN };
+  const env = { DB, ALLOWED_ORIGINS: ORIGIN, ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0" };
 
   const response = await worker.fetch(new Request(
     "https://api.example.test/api/v1/consents/notification/withdraw",

@@ -16,7 +16,8 @@ import { SettingsTab } from './components/SettingsTab.tsx';
 import { WelcomeGuideModal } from './components/WelcomeGuideModal.tsx';
 import { WorkerAccountSettings } from './components/WorkerAccountSettings.tsx';
 import { CHARACTER_LIST } from './data/characters.ts';
-import { getWorkerAnnouncements, getWorkerBookmarks, getWorkerSession, recordWorkerCodexVisit, removeWorkerBookmark, saveWorkerCodexSelection, saveWorkerBookmark } from './lib/cloudflareWorkerApi.ts';
+import { parseVerifiedEventCalendarDate } from './lib/verifiedEventDate.ts';
+import { getWorkerAnnouncements, getWorkerBookmarks, getWorkerSession, recordWorkerCodexVisit, removeWorkerBookmark, saveWorkerCodexSelection, saveWorkerBookmark, updateWorkerPreferences } from './lib/cloudflareWorkerApi.ts';
 import type {
   AuthStatusResponse,
   CharacterEntry,
@@ -77,10 +78,23 @@ export default function App() {
     }
   });
 
-  const handleCloseGuide = useCallback(() => {
+  const handleCloseGuide = useCallback((preferences?: {
+    product_enabled: boolean;
+    raffle_enabled: boolean;
+    tournament_enabled: boolean;
+    official_event_enabled: boolean;
+  }) => {
     setGuideOpen(false);
     try {
       window.localStorage.setItem('poke-alert-onboarding-done', '1');
+      // Keep first-visit choices pending until a signed-in account has accepted
+      // the required terms. Category choices are not legal notification consent.
+      if (preferences) {
+        window.localStorage.setItem(
+          'poke-alert-pending-notification-preferences',
+          JSON.stringify(preferences),
+        );
+      }
     } catch {
       // ignore storage errors
     }
@@ -233,6 +247,28 @@ export default function App() {
         const accountReady = session.authenticated && Boolean(session.required_consents_accepted);
         setWorkerAccountReady(accountReady);
         if (accountReady) {
+          // Apply first-visit category choices only after this account is authenticated
+          // and required consents are accepted. The optional notification consent remains
+          // separate; this updates category preferences only, never grants consent.
+          try {
+            const pendingRaw = window.localStorage.getItem('poke-alert-pending-notification-preferences');
+            if (pendingRaw) {
+              const pending = JSON.parse(pendingRaw) as Record<string, unknown>;
+              const keys = ['product_enabled', 'raffle_enabled', 'tournament_enabled', 'official_event_enabled'] as const;
+              if (keys.every((key) => typeof pending[key] === 'boolean')) {
+                await updateWorkerPreferences({
+                  product_enabled: pending.product_enabled as boolean,
+                  raffle_enabled: pending.raffle_enabled as boolean,
+                  tournament_enabled: pending.tournament_enabled as boolean,
+                  official_event_enabled: pending.official_event_enabled as boolean,
+                });
+                window.localStorage.removeItem('poke-alert-pending-notification-preferences');
+              }
+            }
+          } catch {
+            // Keep the pending selection for a later authenticated retry.
+          }
+          if (refreshId !== authRefreshSequence.current) return;
           try {
             const bookmarks = await getWorkerBookmarks();
             if (refreshId !== authRefreshSequence.current) return;
@@ -323,7 +359,7 @@ export default function App() {
                 : '포켓몬코리아 공식 일정 안내입니다. 날짜와 참여 조건은 공식 원문에서 확인해 주세요.',
               publishedDate,
               eventDateLabel: releaseDate ? '발매일 ' + releaseDate : applicationEnd ? '응모 마감 ' + applicationEnd : eventDetails?.schedule ? eventDetails.schedule : '공식 공지 확인',
-              calendarDate: releaseDate || applicationEnd,
+              calendarDate: releaseDate || applicationEnd || parseVerifiedEventCalendarDate(eventDetails?.schedule),
               status: 'info', statusLabel: '공식 안내',
               details: verifiedDetails.length ? verifiedDetails : ['세부 정보는 공식 원문에서 확인해 주세요.'],
               sourceName: '포켓몬코리아 공식', sourceUrl: item.url, characterId: 'saeromi',

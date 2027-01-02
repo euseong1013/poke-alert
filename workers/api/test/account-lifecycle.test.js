@@ -28,6 +28,8 @@ test("정지·삭제 상태의 계정은 기존 세션으로 다시 인증되지
     {
       DB,
       ALLOWED_ORIGINS: "https://euseong1013.github.io",
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
       TERMS_VERSION: "1.0",
       PRIVACY_VERSION: "1.0",
     },
@@ -68,6 +70,8 @@ test("회원 탈퇴는 현재 로그인 계정만 삭제하고 세션 쿠키를 
     {
       DB,
       ALLOWED_ORIGINS: "https://euseong1013.github.io",
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
       TERMS_VERSION: "1.0",
       PRIVACY_VERSION: "1.0",
     },

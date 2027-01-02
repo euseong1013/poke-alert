@@ -224,8 +224,15 @@ function frontendUrl(env, path = "/") {
   return new URL(path.replace(/^\//, ""), base).toString();
 }
 
+function accountAccessEnabled(env) {
+  return env.ACCOUNT_AUTH_ENABLED === "true" &&
+    env.ACCOUNT_POLICIES_APPROVED === "true" &&
+    typeof env.TERMS_VERSION === "string" && env.TERMS_VERSION.trim().length > 0 &&
+    typeof env.PRIVACY_VERSION === "string" && env.PRIVACY_VERSION.trim().length > 0;
+}
+
 async function startKakaoLogin(env) {
-  if (!env.KAKAO_REST_API_KEY || !env.KAKAO_REDIRECT_URI) {
+  if (!accountAccessEnabled(env) || !env.KAKAO_REST_API_KEY || !env.KAKAO_REDIRECT_URI) {
     return new Response(
       '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>로그인 준비 중 | POKÉ ALERT</title></head><body style="font-family:system-ui,sans-serif;max-width:560px;margin:12vh auto;padding:24px;color:#493e55;background:#f7f2fa"><main style="padding:28px;border:1px solid #eee4ef;border-radius:20px;background:#fffdfb"><h1>카카오 로그인을 준비하고 있어요</h1><p>테스트 사이트의 카카오 로그인 설정이 아직 완료되지 않았습니다.</p><p>잠시 후 다시 시도해 주세요.</p><a href="/account.html">계정 페이지로 돌아가기</a></main></body></html>',
       { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
@@ -292,6 +299,11 @@ async function fetchKakaoUser(accessToken) {
 }
 
 async function completeKakaoLogin(request, env) {
+  if (!accountAccessEnabled(env)) {
+    return redirect(frontendUrl(env, "?login=unavailable"), {
+      "Set-Cookie": oauthStateCookie("", 0),
+    });
+  }
   const url = new URL(request.url);
   const state = url.searchParams.get("state");
   const code = url.searchParams.get("code");
@@ -352,6 +364,7 @@ async function completeKakaoLogin(request, env) {
 }
 
 async function currentUser(request, env) {
+  if (!accountAccessEnabled(env)) return null;
   const token = cookieValue(request, SESSION_COOKIE);
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   const tokenHash = await sha256(token);
@@ -562,6 +575,7 @@ export default {
       if (!secret || authorization !== `Bearer ${secret}`) {
         return json({ error: "unauthorized" }, 401);
       }
+      if (!accountAccessEnabled(env)) return json({ error: "account_access_disabled" }, 503);
       if (!hasJsonContentType(request)) return json({ error: "json_required" }, 415);
       let body;
       try {
@@ -911,8 +925,10 @@ export default {
         const statements = [
           env.DB.prepare(
             "UPDATE push_subscriptions SET revoked_at = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') " +
-            "WHERE endpoint_hash = ? AND user_id <> ? AND revoked_at IS NULL"
-          ).bind(now, endpointHash, user.id),
+            "WHERE endpoint_hash = ? AND user_id <> ? AND revoked_at IS NULL " +
+            "AND (SELECT COUNT(*) FROM push_subscriptions target WHERE target.user_id = ? " +
+            "AND target.revoked_at IS NULL AND target.endpoint_hash <> ?) < 10"
+          ).bind(now, endpointHash, user.id, user.id, endpointHash),
           env.DB.prepare(
             "INSERT INTO push_subscriptions " +
             "(id, user_id, endpoint_hash, payload_ciphertext, payload_iv, encryption_key_version) " +

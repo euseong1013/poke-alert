@@ -32,8 +32,65 @@ function makeEnv(rows = []) {
     success: true,
     meta: { changes: 1 },
   }));
-  return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
+  return { env: { DB, ALLOWED_ORIGINS: "https://euseong1013.github.io", ACCOUNT_AUTH_ENABLED: "true", ACCOUNT_POLICIES_APPROVED: "true", TERMS_VERSION: "1.0", PRIVACY_VERSION: "1.0", NOTIFICATION_VERSION: "1.0" }, calls };
 }
+
+test("Kakao login is fail-closed until both account approval flags and policy versions are present", async () => {
+  const { env, calls } = makeEnv();
+  env.KAKAO_REST_API_KEY = "test-rest-key";
+  env.KAKAO_REDIRECT_URI = "https://api.example.test/auth/kakao/callback";
+
+  env.ACCOUNT_AUTH_ENABLED = "false";
+  let response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0, "disabled login must not create OAuth state");
+
+  env.ACCOUNT_AUTH_ENABLED = "true";
+  env.ACCOUNT_POLICIES_APPROVED = "false";
+  response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, 0, "unapproved policies must keep OAuth disabled");
+
+  env.ACCOUNT_POLICIES_APPROVED = "true";
+  delete env.PRIVACY_VERSION;
+  response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 503, "missing policy versions must fail closed");
+  assert.equal(calls.length, 0);
+
+  env.PRIVACY_VERSION = "1.0";
+  response = await worker.fetch(new Request("https://api.example.test/auth/kakao/start"), env);
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("location"), /^https:\/\/kauth\.kakao\.com\/oauth\/authorize/);
+  assert.equal(calls.some(call => call.sql.includes("INSERT INTO oauth_states")), true);
+});
+
+test("disabled account access blocks callbacks and existing sessions without touching account data", async () => {
+  const { env, calls } = makeEnv();
+  env.ACCOUNT_AUTH_ENABLED = "false";
+
+  const callback = await worker.fetch(
+    new Request("https://api.example.test/auth/kakao/callback?code=test-code&state=" + "a".repeat(64), {
+      headers: { Cookie: "__Host-poke_oauth_state=" + "a".repeat(64) },
+    }),
+    env,
+  );
+  assert.equal(callback.status, 302);
+  assert.match(callback.headers.get("location"), /login=unavailable/);
+  assert.match(callback.headers.get("set-cookie"), /__Host-poke_oauth_state=;.*Max-Age=0/);
+
+  const session = await worker.fetch(
+    new Request("https://api.example.test/api/v1/session", {
+      headers: {
+        Origin: "https://euseong1013.github.io",
+        Cookie: "__Host-poke_session=" + "8".repeat(64),
+      },
+    }),
+    env,
+  );
+  assert.equal(session.status, 200);
+  assert.deepEqual(await session.json(), { authenticated: false });
+  assert.equal(calls.length, 0, "disabled account access must not query session or consent records");
+});
 
 test("API bounds streamed preference request bodies before JSON parsing", async () => {
   const { env, calls } = makeEnv();
@@ -94,6 +151,26 @@ test("all authenticated JSON endpoints enforce their own streaming body limit", 
     assert.deepEqual(await response.json(), { error: "payload_too_large" }, item.path);
     assert.equal(calls.some(call => /^(INSERT|UPDATE|DELETE) /.test(call.sql)), false, item.path);
   }
+});
+
+test("internal push dispatch is disabled until account and policy approval gates are enabled", async () => {
+  const { env, calls } = makeEnv();
+  env.INGEST_SECRET = "test-ingest-secret";
+  env.ACCOUNT_POLICIES_APPROVED = "false";
+  const response = await worker.fetch(
+    new Request("https://api.example.test/internal/v1/push/dispatch", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-ingest-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ limit: 5 }),
+    }),
+    env,
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "account_access_disabled" });
+  assert.equal(calls.length, 0, "disabled push dispatch must not touch the database");
 });
 
 test("internal push dispatch enforces its streaming body limit", async () => {
@@ -262,7 +339,8 @@ test("Web Push subscription requires current notification consent and stores enc
   const transfer = calls.find(call => call.sql.startsWith("UPDATE push_subscriptions") &&
     call.sql.includes("endpoint_hash = ? AND user_id <> ?"));
   assert.ok(transfer, "the endpoint must be revoked from any previous account");
-  assert.deepEqual(transfer.values.slice(1), [insert.values[2], "user-1"]);
+  assert.deepEqual(transfer.values.slice(1), [insert.values[2], "user-1", "user-1", insert.values[2]]);
+  assert.match(transfer.sql, /\(SELECT COUNT\(\*\) FROM push_subscriptions target WHERE target\.user_id = \? AND target\.revoked_at IS NULL AND target\.endpoint_hash <> \?\) < 10/s);
   assert.equal(insert.values[1], "user-1");
   assert.match(insert.values[2], /^[a-f0-9]{64}$/);
   assert.match(insert.values[3], /^[A-Za-z0-9_-]+$/);
@@ -974,6 +1052,10 @@ test("Kakao callback never issues a session when atomic account initialization f
   try {
     const env = {
       DB,
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
+      TERMS_VERSION: "1.0",
+      PRIVACY_VERSION: "1.0",
       KAKAO_REST_API_KEY: "test-rest-key",
       KAKAO_CLIENT_SECRET: "test-client-secret",
       KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
@@ -1519,6 +1601,10 @@ test("Kakao callback consumes one-time state, creates a hashed session, and neve
     const env = {
       DB,
       ALLOWED_ORIGINS: "https://euseong1013.github.io",
+      ACCOUNT_AUTH_ENABLED: "true",
+      ACCOUNT_POLICIES_APPROVED: "true",
+      TERMS_VERSION: "1.0",
+      PRIVACY_VERSION: "1.0",
       KAKAO_REST_API_KEY: "test-rest-key",
       KAKAO_CLIENT_SECRET: "test-client-secret",
       KAKAO_REDIRECT_URI: "https://app.example.test/auth/kakao/callback",
@@ -1627,6 +1713,8 @@ test("두 계정의 알림 기록 조회는 서로의 데이터가 섞이지 않
   const env = {
     DB,
     ALLOWED_ORIGINS: "https://euseong1013.github.io",
+    ACCOUNT_AUTH_ENABLED: "true",
+    ACCOUNT_POLICIES_APPROVED: "true",
     TERMS_VERSION: "1.0",
     PRIVACY_VERSION: "1.0",
   };
