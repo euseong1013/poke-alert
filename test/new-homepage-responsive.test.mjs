@@ -116,9 +116,11 @@ async function openApp(width, {
     ] }),
   }));
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
-  // Persist onboarding completion and reload so the modal's initial React state is false.
-  await page.evaluate(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  // Existing responsive tests bypass onboarding; first-visit tests exercise it directly.
+  if (!firstVisit) {
+    await page.evaluate(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  }
   await page.getByRole('button', { name: /POKÉ\s*ALERT/ }).waitFor();
   await page.waitForFunction(() => {
     const main = document.querySelector('main');
@@ -262,6 +264,10 @@ test('account settings expose all four notification categories and persist each 
 test('first-visit guide lets users choose four notification categories with the requested defaults', async () => {
   const { page, context } = await openApp(390, { firstVisit: true });
   const dialog = page.getByRole('dialog');
+  await dialog.getByRole('heading', { name: 'POKÉ ALERT에 오신 걸 환영해요!' }).waitFor();
+  for (let step = 0; step < 4; step += 1) {
+    await dialog.getByRole('button', { name: '다음' }).click();
+  }
   await dialog.getByRole('heading', { name: '어떤 소식을 받아볼까요?' }).waitFor();
   const product = dialog.getByRole('checkbox', { name: '카드 신상품 소식' });
   const raffle = dialog.getByRole('checkbox', { name: '카드 추첨·응모 소식' });
