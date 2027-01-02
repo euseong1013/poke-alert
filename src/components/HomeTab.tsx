@@ -42,12 +42,12 @@ export function HomeTab({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
           <div className="lg:col-span-6 space-y-5 order-2 lg:order-1">
             <h1 className="text-[clamp(1.65rem,3.4vw,2.85rem)] leading-[1.26] text-[#241E2E] dark:text-[#F6F2FA] break-keep">
-              <span className="block">포켓몬 카드 신상품과</span>
-              <span className="block sm:whitespace-nowrap">추첨 소식, 가장 먼저 챙겨요</span>
+              <span className="block">포켓몬 카드 신상품부터</span>
+              <span className="block sm:whitespace-nowrap">대회·공식 이벤트까지 챙겨요</span>
             </h1>
 
             <p className="text-[15px] sm:text-base leading-relaxed text-[#574E66] dark:text-[#C5BCD6] max-w-xl">
-              POKÉ ALERT는 포켓몬코리아 공식 사이트의 신상품 출시 및 추첨·응모 공지를 모아
+              POKÉ ALERT는 포켓몬코리아 공식 사이트의 카드 신상품 출시, 추첨·응모, 카드 대회와 공식 이벤트 소식을 모아
               카카오톡과 웹 알림으로 안내하는 다인용 알림 서비스입니다.
             </p>
 
@@ -237,8 +237,8 @@ export function HomeTab({
                 카카오 계정 로그인 및 필수·선택 동의 구분
               </h3>
               <p className="mt-1 text-sm text-[#665D75] dark:text-[#B5ABC6] leading-relaxed">
-                이용약관과 개인정보 처리 동의는 필수로, 신상품·추첨 알림 수신은 선택으로 명확하게
-                나누어 안전하게 가입할 수 있습니다.
+                이용약관과 개인정보 처리 동의는 필수로, 신상품·추첨·대회·공식 이벤트 알림 수신은 선택으로
+                분리해 안전하게 가입할 수 있습니다.
               </p>
             </div>
           </div>
@@ -251,7 +251,7 @@ export function HomeTab({
                 나만의 알림 항목과 야간 방해 금지 시간 설정
               </h3>
               <p className="mt-1 text-sm text-[#665D75] dark:text-[#B5ABC6] leading-relaxed">
-                신상품 출시, 추첨·응모, 공식 대회 알림을 각각 켜고 끌 수 있으며 계정별 알림 기록은
+                신상품 출시, 추첨·응모, 카드 대회, 공식 이벤트 알림을 각각 켜고 끌 수 있으며 계정별 알림 기록은
                 서로 완전히 분리됩니다.
               </p>
             </div>
