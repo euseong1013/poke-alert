@@ -112,7 +112,7 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
           </span>
           <button
             type="button"
-            onClick={onComplete}
+            onClick={() => setStepIndex(GUIDE_STEPS.length - 1)}
             aria-label="안내 닫기"
             className="min-w-[38px] min-h-[38px] rounded-full flex items-center justify-center text-[#736983] dark:text-[#B5ABC6] hover:bg-[#F2ECF9] dark:hover:bg-[#2C253A] transition-colors"
           >
