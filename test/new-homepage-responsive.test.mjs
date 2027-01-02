@@ -5,6 +5,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const origin = 'http://127.0.0.1:4173';
+const calendarDate = new Date();
+calendarDate.setDate(15);
 let server;
 let browser;
 
@@ -101,7 +103,7 @@ async function openApp(width, {
       { id: 'b'.repeat(64), title: '테스트 추첨', url: 'https://pokemoncard.co.kr/', kind: 'raffle', published_at: '2026-12-25T00:00:00.000Z' },
       { id: 'c'.repeat(64), title: '테스트 공식 대회', url: 'https://pokemoncard.co.kr/', kind: 'tournament', published_at: '2026-12-25T00:00:00.000Z' },
       { id: 'd'.repeat(64), title: '테스트 공식 이벤트', url: 'https://pokemoncard.co.kr/', kind: 'official_event', published_at: '2026-12-25T00:00:00.000Z' },
-      { id: 'e'.repeat(64), title: '날짜가 확인된 공식 이벤트', url: 'https://pokemoncard.co.kr/', kind: 'official_event', published_at: '2026-12-25T00:00:00.000Z', event_details: { schedule: '2026년 12월 31일 오후 2시', venue: '공식 행사장' } },
+      { id: 'e'.repeat(64), title: '날짜가 확인된 공식 이벤트', url: 'https://pokemoncard.co.kr/', kind: 'official_event', published_at: '2026-12-25T00:00:00.000Z', event_details: { schedule: `${calendarDate.getFullYear()}년 ${calendarDate.getMonth() + 1}월 ${calendarDate.getDate()}일 오후 2시`, venue: '공식 행사장' } },
     ] }),
   }));
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -177,7 +179,7 @@ test('explicit official event schedule dates appear on the matching calendar day
   const { page, context } = await openApp(390);
   await page.locator('nav[aria-label="하단 탭 메뉴"]').getByRole('button', { name: '이벤트' }).click();
   await page.getByRole('heading', { name: '이벤트 · 추첨 일정' }).waitFor();
-  const day = page.getByRole('button', { name: '31', exact: true });
+  const day = page.getByRole('button', { name: String(calendarDate.getDate()), exact: true });
   await day.waitFor();
   assert.match(await day.getAttribute('class'), /bg-\[#FCEEF3\]/,
     'an event with an explicitly verified date should mark its calendar day');
