@@ -6,6 +6,14 @@
     "playwright": "1.56.1"
   },
   "scripts": {
-    "test:kakao": "node --test test/kakao-send.test.mjs"
+    "test:kakao": "node --test test/kakao-send.test.mjs",
+    "test:api": "node --test workers/api/test/*.test.js",
+    "test:account": "node --test test/account-client.test.mjs",
+    "test:push-sw": "node --test test/push-sw.test.mjs",
+    "test:push-client": "node --test test/push-client.test.mjs",
+    "test:pages-config": "node --test test/pages-config.test.mjs",
+    "test:web-push": "node --test workers/api/test/web-push.test.js",
+    "test:push-dispatch": "node --test test/dispatch-push.test.mjs",
+    "test:announcement-sync": "node --test test/sync-announcements.test.mjs"
   }
 }

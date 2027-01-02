@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "poke-alert-test",
+  "compatibility_date": "2026-12-20",
+  "pages_build_output_dir": "./docs",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "poke-alert-test-db",
+      "database_id": "fbd2c179-ed3c-4881-b523-14b98cd7b1fd",
+      "migrations_dir": "workers/api/migrations"
+    }
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://poke-alert-test.pages.dev",
+    "FRONTEND_URL": "https://poke-alert-test.pages.dev",
+    "KAKAO_REDIRECT_URI": "https://poke-alert-test.pages.dev/auth/kakao/callback",
+    "TERMS_VERSION": "1.0",
+    "PRIVACY_VERSION": "1.0",
+    "NOTIFICATION_VERSION": "1.0",
+    "PUSH_ENCRYPTION_KEY_VERSION": "1"
+  }
+}
