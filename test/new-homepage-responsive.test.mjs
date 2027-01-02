@@ -31,14 +31,67 @@ after(async () => {
   server?.kill('SIGTERM');
 });
 
-async function openApp(width) {
+async function openApp(width, {
+  session = { authenticated: false },
+  preferences = {
+    notifications_enabled: 1,
+    product_enabled: 1,
+    raffle_enabled: 1,
+    tournament_enabled: 0,
+    official_event_enabled: 0,
+  },
+} = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
-  await context.addInitScript(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+  let currentPreferences = { ...preferences };
+  await page.addInitScript(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
   await page.route('**/api/v1/session', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
-    body: JSON.stringify({ authenticated: false }),
+    body: JSON.stringify(session),
+  }));
+  await page.route('**/api/v1/preferences', async route => {
+    if (route.request().method() === 'POST') {
+      const patch = route.request().postDataJSON();
+      currentPreferences = {
+        ...currentPreferences,
+        ...Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, value ? 1 : 0])),
+      };
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ preferences: currentPreferences }),
+    });
+  });
+  await page.route('**/api/v1/consents', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      consents: session.required_consents_accepted ? [{
+        document_type: 'notification',
+        document_version: '1.0',
+        accepted_at: '2026-12-25T00:00:00.000Z',
+        withdrawn_at: null,
+      }] : [],
+    }),
+  }));
+  await page.route('**/api/v1/deliveries*', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ deliveries: [] }),
+  }));
+  await page.route('**/api/v1/bookmarks', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ bookmarks: [] }),
+  }));
+  await page.route('**/api/v1/codex/visit', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      visit_count: 1,
+      last_visit_date: '2026-12-25',
+      visited_today: true,
+      unlocked_character_ids: ['saeromi'],
+      selected_character_id: 'saeromi',
+    }),
   }));
   await page.route('**/api/v1/announcements*', route => route.fulfill({
     status: 200,
@@ -161,5 +214,35 @@ test('account settings show the Worker-backed login entry when logged out', asyn
   await page.locator('nav[aria-label="주요 메뉴"]').getByRole('button', { name: '설정' }).click();
   await page.getByText('카카오 계정', { exact: true }).waitFor();
   await page.getByRole('button', { name: '카카오로 로그인 / 회원가입' }).waitFor();
+  await context.close();
+});
+
+
+test('account settings expose all four notification categories and persist each category switch', async () => {
+  const { page, context } = await openApp(390, {
+    session: { authenticated: true, required_consents_accepted: true },
+  });
+  const tabs = page.locator('nav[aria-label="하단 탭 메뉴"]');
+  await tabs.getByRole('button', { name: '설정' }).click();
+  await page.getByRole('heading', { name: '계정별 알림 설정' }).waitFor();
+
+  const switches = page.locator('button[role="switch"]');
+  await switches.nth(1).waitFor();
+  assert.equal(await switches.count(), 5, 'global toggle plus four category toggles should be visible');
+  assert.deepEqual(await switches.evaluateAll(nodes => nodes.map(node => node.getAttribute('aria-checked'))),
+    ['true', 'true', 'true', 'false', 'false']);
+
+  await switches.nth(3).click();
+  await page.waitForFunction(() => {
+    const items = [...document.querySelectorAll('button[role="switch"]')];
+    return items[3]?.getAttribute('aria-checked') === 'true';
+  });
+  await switches.nth(4).click();
+  await page.waitForFunction(() => {
+    const items = [...document.querySelectorAll('button[role="switch"]')];
+    return items[4]?.getAttribute('aria-checked') === 'true';
+  });
+  assert.equal(await page.getByText('카드 대회 알림').count(), 1);
+  assert.equal(await page.getByText('공식 이벤트 알림').count(), 1);
   await context.close();
 });
