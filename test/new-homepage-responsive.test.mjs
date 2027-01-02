@@ -42,11 +42,19 @@ async function openApp(width, {
     tournament_enabled: 0,
     official_event_enabled: 0,
   },
+  firstVisit = false,
+  pendingPreferences = null,
 } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 900 } });
   const page = await context.newPage();
   let currentPreferences = { ...preferences };
-  await page.addInitScript(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+  const preferenceWrites = [];
+  await page.addInitScript(({ firstVisit, pendingPreferences }) => {
+    if (!firstVisit) localStorage.setItem('poke-alert-onboarding-done', '1');
+    if (pendingPreferences) {
+      localStorage.setItem('poke-alert-pending-notification-preferences', JSON.stringify(pendingPreferences));
+    }
+  }, { firstVisit, pendingPreferences });
   await page.route('**/api/v1/session', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -55,6 +63,7 @@ async function openApp(width, {
   await page.route('**/api/v1/preferences', async route => {
     if (route.request().method() === 'POST') {
       const patch = route.request().postDataJSON();
+      preferenceWrites.push(patch);
       currentPreferences = {
         ...currentPreferences,
         ...Object.fromEntries(Object.entries(patch).map(([key, value]) => [key, value ? 1 : 0])),
@@ -107,15 +116,17 @@ async function openApp(width, {
     ] }),
   }));
   await page.goto(origin, { waitUntil: 'domcontentloaded' });
-  // Persist onboarding completion and reload so the modal's initial React state is false.
-  await page.evaluate(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
-  await page.reload({ waitUntil: 'domcontentloaded' });
+  // Existing responsive tests bypass onboarding; first-visit tests exercise it directly.
+  if (!firstVisit) {
+    await page.evaluate(() => localStorage.setItem('poke-alert-onboarding-done', '1'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+  }
   await page.getByRole('button', { name: /POKÉ\s*ALERT/ }).waitFor();
   await page.waitForFunction(() => {
     const main = document.querySelector('main');
     return Boolean(main) && !main.textContent.includes('공식 소식을 불러오고 있어요...');
   });
-  return { page, context };
+  return { page, context, preferenceWrites };
 }
 
 test('Pages build preserves the existing monitor files and copies the homepage assets', async () => {
@@ -246,5 +257,52 @@ test('account settings expose all four notification categories and persist each 
   });
   assert.equal(await page.getByText('카드 대회 알림').count(), 1);
   assert.equal(await page.getByText('공식 이벤트 알림').count(), 1);
+  await context.close();
+});
+
+
+test('first-visit guide lets users choose four notification categories with the requested defaults', async () => {
+  const { page, context } = await openApp(390, { firstVisit: true });
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('heading', { name: 'POKÉ ALERT에 오신 걸 환영해요!' }).waitFor();
+  for (let step = 0; step < 4; step += 1) {
+    await dialog.getByRole('button', { name: '다음' }).click();
+  }
+  await dialog.getByRole('heading', { name: '어떤 소식을 받아볼까요?' }).waitFor();
+  const product = dialog.getByRole('checkbox', { name: '카드 신상품 소식' });
+  const raffle = dialog.getByRole('checkbox', { name: '카드 추첨·응모 소식' });
+  const tournament = dialog.getByRole('checkbox', { name: '포켓몬 카드 대회 소식' });
+  const official = dialog.getByRole('checkbox', { name: '포켓몬 공식 이벤트 소식' });
+  assert.equal(await product.isChecked(), true);
+  assert.equal(await raffle.isChecked(), true);
+  assert.equal(await tournament.isChecked(), false);
+  assert.equal(await official.isChecked(), false);
+  await dialog.getByRole('button', { name: '선택 저장하고 시작하기' }).click();
+  const saved = await page.evaluate(() => JSON.parse(
+    localStorage.getItem('poke-alert-pending-notification-preferences') || 'null',
+  ));
+  assert.deepEqual(saved, {
+    product_enabled: true,
+    raffle_enabled: true,
+    tournament_enabled: false,
+    official_event_enabled: false,
+  });
+  await context.close();
+});
+
+test('first-visit category choices are saved through the account API after required account consent', async () => {
+  const pendingPreferences = {
+    product_enabled: true,
+    raffle_enabled: true,
+    tournament_enabled: false,
+    official_event_enabled: false,
+  };
+  const { page, context, preferenceWrites } = await openApp(390, {
+    session: { authenticated: true, required_consents_accepted: true },
+    pendingPreferences,
+  });
+  await page.waitForFunction(() => localStorage.getItem('poke-alert-pending-notification-preferences') === null);
+  assert.equal(preferenceWrites.length, 1);
+  assert.deepEqual(preferenceWrites[0], pendingPreferences);
   await context.close();
 });

@@ -1,9 +1,16 @@
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+export interface WelcomeGuideNotificationPreferences {
+  product_enabled: boolean;
+  raffle_enabled: boolean;
+  tournament_enabled: boolean;
+  official_event_enabled: boolean;
+}
+
 interface WelcomeGuideModalProps {
   open: boolean;
-  onComplete: () => void;
+  onComplete: (preferences?: WelcomeGuideNotificationPreferences) => void;
 }
 
 const GUIDE_STEPS = [
@@ -49,10 +56,24 @@ const GUIDE_STEPS = [
       { src: '/assets/characters/rock_smile.png', alt: '회색 찡그리' },
     ],
   },
+  {
+    title: '어떤 소식을 받아볼까요?',
+    body: '관심 있는 소식을 선택해 주세요. 선택 내용은 로그인 후 해당 계정의 알림 설정에 저장돼요.',
+    hint: '선택 알림 수신 동의와 브라우저 알림 권한은 별도로 확인하며, 지금 선택만으로 알림이 발송되지는 않아요.',
+    bgLight: '#F2ECF9',
+    bgDark: '#251E33',
+    images: [],
+  },
 ];
 
 export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) {
   const [stepIndex, setStepIndex] = useState(0);
+  const [preferences, setPreferences] = useState<WelcomeGuideNotificationPreferences>({
+    product_enabled: true,
+    raffle_enabled: true,
+    tournament_enabled: false,
+    official_event_enabled: false,
+  });
 
   useEffect(() => {
     if (open) setStepIndex(0);
@@ -61,7 +82,7 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onComplete();
+      if (e.key === 'Escape') setStepIndex(GUIDE_STEPS.length - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -79,7 +100,7 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-guide-title"
-      onClick={onComplete}
+      onClick={() => setStepIndex(GUIDE_STEPS.length - 1)}
     >
       <div
         className="w-full max-w-md rounded-[32px] bg-white dark:bg-[#1E1A28] text-[#241E2E] dark:text-[#F4F0FA] pastel-shadow p-6 sm:p-7 animate-gentle-pop relative"
@@ -91,7 +112,7 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
           </span>
           <button
             type="button"
-            onClick={onComplete}
+            onClick={() => setStepIndex(GUIDE_STEPS.length - 1)}
             aria-label="안내 닫기"
             className="min-w-[38px] min-h-[38px] rounded-full flex items-center justify-center text-[#736983] dark:text-[#B5ABC6] hover:bg-[#F2ECF9] dark:hover:bg-[#2C253A] transition-colors"
           >
@@ -134,6 +155,34 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
           <p className="text-xs text-[#7B718B] dark:text-[#ABA1BD] pt-1">{step.hint}</p>
         </div>
 
+        {isLast && (
+          <fieldset className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-left">
+            <legend className="sr-only">받고 싶은 소식 선택</legend>
+            {([
+              ['product_enabled', '카드 신상품 소식'],
+              ['raffle_enabled', '카드 추첨·응모 소식'],
+              ['tournament_enabled', '포켓몬 카드 대회 소식'],
+              ['official_event_enabled', '포켓몬 공식 이벤트 소식'],
+            ] as const).map(([key, label]) => (
+              <label
+                key={key}
+                className="flex min-h-[48px] items-center gap-3 rounded-2xl border border-[#E8E0F1] dark:border-[#40364F] bg-[#FCFAFF] dark:bg-[#292333] px-3 py-2 text-sm font-medium"
+              >
+                <input
+                  type="checkbox"
+                  checked={preferences[key]}
+                  onChange={(event) => setPreferences((current) => ({
+                    ...current,
+                    [key]: event.target.checked,
+                  }))}
+                  className="h-5 w-5 accent-[#7C5CBF]"
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+
         {/* Step dots */}
         <div className="mt-5 flex items-center justify-center gap-1.5" aria-hidden="true">
           {GUIDE_STEPS.map((_, idx) => (
@@ -153,7 +202,7 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
           {isFirst ? (
             <button
               type="button"
-              onClick={onComplete}
+              onClick={() => setStepIndex(GUIDE_STEPS.length - 1)}
               className="min-h-[46px] px-4 rounded-2xl bg-[#F2ECF9] hover:bg-[#E7DDF4] dark:bg-[#2B2439] dark:hover:bg-[#362E48] text-[#5E3EA3] dark:text-[#E2D6FA] text-xs font-semibold whitespace-nowrap transition-colors"
             >
               건너뛰기
@@ -172,10 +221,10 @@ export function WelcomeGuideModal({ open, onComplete }: WelcomeGuideModalProps) 
           {isLast ? (
             <button
               type="button"
-              onClick={onComplete}
+              onClick={() => onComplete(preferences)}
               className="flex-1 min-h-[46px] px-5 rounded-2xl bg-[#7C5CBF] hover:bg-[#6A4AAE] dark:bg-[#B8A1F5] dark:hover:bg-[#A68CF0] text-white dark:text-[#1D162B] text-sm font-semibold transition-colors"
             >
-              시작하기
+              선택 저장하고 시작하기
             </button>
           ) : (
             <button
